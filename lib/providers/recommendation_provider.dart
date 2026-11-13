@@ -11,11 +11,15 @@ class RecommendationProvider extends ChangeNotifier {
 
   List<Map<String, dynamic>> _recommendations = [];
   List<Map<String, dynamic>> _relatedVideos = [];
+  List<Map<String, dynamic>> _tasteShelves = [];
+  List<String> _topArtists = [];
   bool _isLoading = false;
   String? _lastVideoId;
 
   List<Map<String, dynamic>> get recommendations => _recommendations;
   List<Map<String, dynamic>> get relatedVideos => _relatedVideos;
+  List<Map<String, dynamic>> get tasteShelves => _tasteShelves;
+  List<String> get topArtists => _topArtists;
   bool get isLoading => _isLoading;
   bool get autoQueueRecommendations => _autoQueueRecommendations;
 
@@ -146,6 +150,88 @@ class RecommendationProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> fetchTasteShelves(List<Map<String, dynamic>> history) async {
+    _topArtists = pickTopArtists(history);
+    final pages = await Future.wait(_topArtists.map((name) async {
+      final id = await _ytm.findArtistId(name);
+      return id == null ? null : await _ytm.getArtist(id);
+    }));
+    _tasteShelves = buildTasteShelves(pages.whereType<Map<String, dynamic>>());
+    notifyListeners();
+  }
+
+  static List<Map<String, dynamic>> rankShelves(
+      List<Map<String, dynamic>> shelves, List<String> artists) {
+    final names = artists.map((a) => a.toLowerCase()).toList();
+    int hits(Map<String, dynamic> shelf) =>
+        (shelf['items'] as List).where((it) {
+          final sub = (it['subtitle'] as String? ?? '').toLowerCase();
+          return names.any(sub.contains);
+        }).length;
+    final scored = [for (final s in shelves) (s, hits(s))];
+    final matched = scored.where((e) => e.$2 > 0).toList()
+      ..sort((a, b) => b.$2 - a.$2);
+    return [
+      for (final e in matched) e.$1,
+      for (final e in scored.where((e) => e.$2 == 0)) e.$1,
+    ];
+  }
+
+  static List<String> pickTopArtists(List<Map<String, dynamic>> history,
+      {int count = 3}) {
+    final plays = <String, int>{};
+    for (final e in history) {
+      final name = (e['artist'] as String? ?? '')
+          .replaceAll(RegExp(r'\s*-\s*Topic$'), '')
+          .trim();
+      if (name.isEmpty || name == 'Unknown') continue;
+      plays[name] = (plays[name] ?? 0) + 1;
+    }
+    final names = plays.keys.toList()
+      ..sort((a, b) => plays[b]!.compareTo(plays[a]!));
+    return names.take(count).toList();
+  }
+
+  // round robin across artists so one of them cannot fill a shelf
+  static List<Map<String, dynamic>> buildTasteShelves(
+      Iterable<Map<String, dynamic>> artistPages) {
+    final pages = artistPages.toList();
+    final own = {for (final p in pages) p['name']};
+    List<Map<String, dynamic>> pick(String type) {
+      final lists = [
+        for (final p in pages)
+          [
+            for (final shelf in (p['shelves'] as List? ?? const []))
+              for (final it in (shelf['items'] as List))
+                if (it['type'] == type)
+                  {
+                    ...it as Map<String, dynamic>,
+                    if (type == 'album')
+                      'subtitle': '${p['name']} • ${it['subtitle']}',
+                  }
+          ]
+      ];
+      final seen = <String>{};
+      final out = <Map<String, dynamic>>[];
+      for (var i = 0; lists.any((l) => i < l.length); i++) {
+        for (final l in lists) {
+          if (i < l.length &&
+              !own.contains(l[i]['title']) &&
+              seen.add(l[i]['playlistId'] as String)) {
+            out.add(l[i]);
+          }
+        }
+      }
+      return out.take(12).toList();
+    }
+
+    return [
+      {'title': 'Albums for you', 'items': pick('album')},
+      {'title': 'Artists for you', 'kind': 'artists', 'items': pick('artist')},
+      {'title': 'Playlists for you', 'items': pick('playlist')},
+    ].where((s) => (s['items'] as List).isNotEmpty).toList();
   }
 
   Future<void> _fetchLocalTrackRecommendations(Track track) async {
