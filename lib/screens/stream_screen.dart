@@ -122,6 +122,7 @@ class _StreamScreenState extends State<StreamScreen>
 
       if (audioProvider.streamHistory.isNotEmpty) {
         rec.fetchPersonalizedFromHistory(audioProvider.streamHistory);
+        rec.fetchTasteShelves(audioProvider.streamHistory);
       } else {
         rec.loadInitialRecommendations();
       }
@@ -178,6 +179,8 @@ class _StreamScreenState extends State<StreamScreen>
           audioProvider.streamHistory.isNotEmpty
               ? rec.fetchPersonalizedFromHistory(audioProvider.streamHistory)
               : rec.loadInitialRecommendations(force: true),
+        if (refresh && audioProvider.streamHistory.isNotEmpty)
+          rec.fetchTasteShelves(audioProvider.streamHistory),
         if (refresh) Future.delayed(const Duration(milliseconds: 600)),
       ]);
       if (!mounted) return;
@@ -792,12 +795,12 @@ class _StreamScreenState extends State<StreamScreen>
               if (rec.relatedVideos.isNotEmpty)
                 _buildRecCarousel(
                     'More like what you played', rec.relatedVideos),
-              for (var i = 0; i < _homeShelves.length; i++)
-                if (_homeShelves[i]['title'] != 'Quick picks')
-                  FadeRise(
-                    index: i,
-                    child: _buildPlaylistShelf(_homeShelves[i]),
-                  ),
+              for (final shelf in rec.tasteShelves) _buildPlaylistShelf(shelf),
+              for (final (i, shelf) in RecommendationProvider.rankShelves(
+                      _homeShelves, rec.topArtists)
+                  .indexed)
+                if (shelf['title'] != 'Quick picks')
+                  FadeRise(index: i, child: _buildPlaylistShelf(shelf)),
             ],
           ),
         ),
