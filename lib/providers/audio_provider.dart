@@ -146,6 +146,7 @@ class AudioProvider extends ChangeNotifier {
     debugPrint(
         '[Audio] Inserted track next at $targetIndex. Queue size: ${_queue.length}');
     notifyListeners();
+    _prefetchNext();
   }
 
   void clearQueueAfterCurrent() {
@@ -900,11 +901,22 @@ class AudioProvider extends ChangeNotifier {
   void _prefetchNext() {
     final next = _currentIndex + 1;
     if (next >= _queue.length) return;
-    final url = _queue[next].sourceUrl ?? _queue[next].path;
-    if (_extractVideoId(url) == null) return;
-    Future.delayed(const Duration(seconds: 2), () {
-      // warm whichever cache the resolve will actually read
-      YtdlWrapperService.resolveAudioStream(url).catchError((_) => null);
+    final track = _queue[next];
+    final watchUrl = _isWatchUrl(track.path) ? track.path : track.sourceUrl;
+    if (watchUrl == null || !_isWatchUrl(watchUrl)) return;
+    Future.delayed(const Duration(seconds: 2), () async {
+      final resolved = await _resolveWatchTrack(track);
+      if (resolved == null) return;
+      final index = _queue.indexWhere((t) => t.id == track.id);
+      if (index == -1 || index == _currentIndex) return;
+      final current = _queue[index];
+      _queue[index] = current.copyWith(
+        path: resolved.path,
+        duration: resolved.duration,
+        loudnessDb: resolved.loudnessDb,
+        title: current.title.isEmpty ? resolved.title : current.title,
+      );
+      notifyListeners();
     });
   }
 
