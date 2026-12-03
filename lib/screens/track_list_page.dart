@@ -3,10 +3,12 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
@@ -75,7 +77,8 @@ class _TrackListPageState extends State<TrackListPage> {
   }
 
   String _totalMinutes() {
-    final mins = widget.tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes);
+    final mins =
+        widget.tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes);
     return '$mins min';
   }
 
@@ -145,88 +148,92 @@ class _TrackListPageState extends State<TrackListPage> {
     // extra horizontal padding centers the content column on wide windows;
     // zero on mobile so the phone layout is untouched
     final width = MediaQuery.sizeOf(context).width;
-    final hPad = isDesktop
-        ? math.max(0.0, (width - _desktopMaxContentWidth) / 2)
-        : 0.0;
-    return Scaffold(
-      bottomNavigationBar: const PageMiniPlayer(),
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            leading: const BackChip(),
-            actions: [
-              IconButton(
-                tooltip: isDesktop
-                    ? (_grid ? 'Show as list' : 'Show as grid')
-                    : null,
-                icon: Icon(_grid
-                    ? Icons.view_list_rounded
-                    : Icons.grid_view_rounded),
-                onPressed: () => setState(() => _grid = !_grid),
-              ),
-              if (widget.onOptions != null)
+    final hPad =
+        isDesktop ? math.max(0.0, (width - _desktopMaxContentWidth) / 2) : 0.0;
+    return Selector<AudioProvider, bool>(
+      selector: (_, audio) => audio.currentTrack != null,
+      builder: (context, hasPlayer, _) => AppScaffold(
+        bottomNavigationBar: PageMiniPlayer(hasPlayer: hasPlayer),
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              backgroundColor: usesLiquidGlass(context)
+                  ? Colors.transparent
+                  : Theme.of(context).colorScheme.surface,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: const BackChip(),
+              actions: [
                 IconButton(
-                  tooltip: isDesktop ? 'More options' : null,
-                  icon: const Icon(Icons.more_vert_rounded),
-                  onPressed: widget.onOptions,
+                  tooltip: isDesktop
+                      ? (_grid ? 'Show as list' : 'Show as grid')
+                      : null,
+                  icon: Icon(_grid
+                      ? Icons.view_list_rounded
+                      : Icons.grid_view_rounded),
+                  onPressed: () => setState(() => _grid = !_grid),
                 ),
-            ],
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24 + hPad, 0, 24 + hPad, 8),
-              child: isDesktop
-                  ? _desktopHeader(context)
-                  : _mobileHeader(context),
-            ),
-          ),
-          if (_grid)
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16 + hPad, 8, 16 + hPad, 32),
-              sliver: SliverGrid(
-                gridDelegate: isDesktop
-                    ? const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 240,
-                        childAspectRatio: 0.72,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 20,
-                      )
-                    : const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.62,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 16,
-                      ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) =>
-                      _gridItem(context, widget.tracks[index]),
-                  childCount: widget.tracks.length,
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              // aligns the list content with the header on desktop
-              padding: EdgeInsets.symmetric(
-                  horizontal: hPad + (isDesktop ? 12 : 0)),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => TrackListItem(
-                    track: widget.tracks[index],
-                    index: index + 1,
-                    playlist: widget.tracks,
-                    playlistId: widget.playlistId,
+                if (widget.onOptions != null)
+                  IconButton(
+                    tooltip: isDesktop ? 'More options' : null,
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onPressed: widget.onOptions,
                   ),
-                  childCount: widget.tracks.length,
-                ),
+              ],
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24 + hPad, 0, 24 + hPad, 8),
+                child: isDesktop
+                    ? _desktopHeader(context)
+                    : _mobileHeader(context),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
-        ],
+            if (_grid)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16 + hPad, 8, 16 + hPad, 32),
+                sliver: SliverGrid(
+                  gridDelegate: isDesktop
+                      ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          childAspectRatio: 0.72,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 20,
+                        )
+                      : const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.62,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 16,
+                        ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) =>
+                        _gridItem(context, widget.tracks[index]),
+                    childCount: widget.tracks.length,
+                  ),
+                ),
+              )
+            else
+              SliverPadding(
+                // aligns the list content with the header on desktop
+                padding: EdgeInsets.symmetric(
+                    horizontal: hPad + (isDesktop ? 12 : 0)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) => TrackListItem(
+                      track: widget.tracks[index],
+                      index: index + 1,
+                      playlist: widget.tracks,
+                      playlistId: widget.playlistId,
+                    ),
+                    childCount: widget.tracks.length,
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          ],
+        ),
       ),
     );
   }

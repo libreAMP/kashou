@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../widgets/adaptive_controls.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:flutter/services.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -185,7 +187,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       )),
     );
 
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: scheme.surface,
       // desktop pointer users expect arrow keys to page through onboarding
       body: isDesktop
@@ -537,7 +539,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               child: Text('pure black',
                                   style: text.titleSmall
                                       ?.copyWith(fontWeight: FontWeight.w700))),
-                          Switch(
+                          AppSwitch(
                               value: theme.pureBlack,
                               onChanged: theme.setPureBlack),
                         ],

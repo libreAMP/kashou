@@ -1,4 +1,7 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/audio_provider.dart';
@@ -9,6 +12,7 @@ import '../widgets/m3e_cover_card.dart';
 import '../widgets/track_options_sheet.dart';
 import 'track_list_page.dart';
 import '../models/track.dart';
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'search_screen.dart';
@@ -37,7 +41,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return AppScaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: colorScheme.surface,
       body: SafeArea(
@@ -85,33 +89,76 @@ class HomeScreen extends StatelessWidget {
       );
 
   Widget _buildSearchBar(BuildContext context) {
+    void openSearch() {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          transitionDuration: const Duration(milliseconds: 280),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
+          pageBuilder: (_, animation, __) => const SearchScreen(),
+          transitionsBuilder: (_, animation, __, child) {
+            final move = Tween(
+              begin: const Offset(0, 0.03),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ));
+            return FadeTransition(
+              opacity: animation,
+              child: SlideTransition(position: move, child: child),
+            );
+          },
+        ),
+      );
+    }
+
+    if (usesLiquidGlass(context)) {
+      return _centeredContent(
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: openSearch,
+                  child: const AbsorbPointer(
+                    child: GlassSearchBar(
+                      placeholder: 'Search your music',
+                      enabled: false,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isDesktop)
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.refresh),
+                  semanticLabel: 'Refresh library',
+                  onPressed: () => Provider.of<LibraryProvider>(
+                    context,
+                    listen: false,
+                  ).scanLibrary(force: true),
+                ),
+              if (!isDesktop)
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.settings),
+                  semanticLabel: 'Settings',
+                  onPressed: () => Navigator.pushNamed(context, '/settings'),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return _centeredContent(Padding(
       padding: EdgeInsets.fromLTRB(16, isWideLayout ? 16 : 8, 16, 8),
       child: SizedBox(
         height: 56,
         child: TextField(
           readOnly: true,
-          onTap: () => Navigator.push(
-            context,
-            PageRouteBuilder(
-              transitionDuration: const Duration(milliseconds: 280),
-              reverseTransitionDuration: const Duration(milliseconds: 220),
-              pageBuilder: (_, animation, __) => const SearchScreen(),
-              transitionsBuilder: (_, animation, __, child) {
-                final move = Tween(
-                  begin: const Offset(0, 0.03),
-                  end: Offset.zero,
-                ).animate(CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                ));
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(position: move, child: child),
-                );
-              },
-            ),
-          ),
+          onTap: openSearch,
           style: Theme.of(context).textTheme.bodyLarge,
           decoration: searchDecoration(
             context,

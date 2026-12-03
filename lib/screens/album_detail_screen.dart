@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui';
@@ -93,7 +94,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   Widget build(BuildContext context) {
     final tracks = _tracks;
 
-    return Scaffold(
+    return AppScaffold(
       body: Stack(
         children: [
           // Background gradient
@@ -515,7 +516,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                         ),
                 ),
               ),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,7 +548,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                   ],
                 ),
               ),
-
               Text(
                 _formatDuration(track.duration),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -558,9 +557,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           .withValues(alpha: 0.6),
                     ),
               ),
-
               const SizedBox(width: 8),
-
               IconButton(
                 icon: const Icon(Icons.more_vert, size: 20),
                 tooltip: isDesktop ? 'More options' : null,
@@ -689,8 +686,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
   void _showTrackOptions(BuildContext context, Track track) {
     showTrackOptionsSheet(context, track,
-        playlistId:
-            widget.type == CollectionType.playlist ? widget.playlist?.id : null);
+        playlistId: widget.type == CollectionType.playlist
+            ? widget.playlist?.id
+            : null);
   }
 
   void _addToQueue(BuildContext context) {

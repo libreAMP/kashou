@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 
 import '../services/ytmusic_service.dart';
 import '../utils/platform.dart';
@@ -57,7 +58,7 @@ class _MoodCategoryScreenState extends State<MoodCategoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         leading: const BackChip(),
         title: Text(widget.title),

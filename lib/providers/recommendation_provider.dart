@@ -83,8 +83,7 @@ class RecommendationProvider extends ChangeNotifier {
   Future<void> _fetchRelatedVideos(String videoId) async {
     try {
       final radio = await _ytm.getSongRadio(videoId);
-      _relatedVideos =
-          radio.where((v) => v['id'] != videoId).take(15).toList();
+      _relatedVideos = radio.where((v) => v['id'] != videoId).take(15).toList();
       debugPrint(
           '[Recommendations] Found ${_relatedVideos.length} related tracks');
     } catch (e) {
@@ -332,6 +331,7 @@ class RecommendationProvider extends ChangeNotifier {
         sourceUrl: videoUrl,
         artistId: video['artistId'] as String?,
         views: video['views'] as String?,
+        thumbnailUrl: video['thumbnail'] as String?,
       );
 
       return track;
@@ -395,4 +395,3 @@ class RecommendationProvider extends ChangeNotifier {
     return uri.queryParameters['v'];
   }
 }
-

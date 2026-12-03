@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
 import '../theme/radii.dart';
@@ -38,6 +40,49 @@ class StreamSongRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    if (usesLiquidGlass(context)) {
+      return GestureDetector(
+        onSecondaryTapUp:
+            onSecondaryTap == null ? null : (_) => onSecondaryTap!(),
+        child: GlassListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 6,
+          ),
+          leading: MorphArt(art: artwork, current: isCurrent, playing: playing),
+          title: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          titleStyle: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: isDesktop ? 14.5 : 15,
+            color: isCurrent ? scheme.primary : scheme.onSurface,
+          ),
+          subtitleStyle: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: isDesktop ? 12.5 : 12,
+          ),
+          trailing: GlassIconButton(
+            icon: Icon(
+              playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+            ),
+            semanticLabel: playing ? 'Pause' : 'Play',
+            size: 40,
+            iconSize: 20,
+            onPressed: onTap,
+          ),
+          onTap: onTap,
+          onLongPress: onLongPress,
+        ),
+      );
+    }
     const outer = Radius.circular(rMd);
     const inner = Radius.circular(rSm);
     final radius = isDesktop
@@ -148,31 +193,38 @@ class MorphArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final content = SizedBox.square(
+      dimension: size,
+      child: Stack(
+        children: [
+          Positioned.fill(child: art),
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: playing ? 1 : 0,
+              duration: EMotion.medium,
+              child: ColoredBox(
+                color: scheme.primary.withValues(alpha: 0.55),
+                child: const Center(
+                  child: NowPlayingBars(color: Colors.white, size: 18),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (usesLiquidGlass(context)) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: content,
+      );
+    }
     return MorphShape(
       from: MaterialShapes.square,
       to: MaterialShapes.cookie9Sided,
       morphed: current,
       size: size,
-      child: SizedBox.square(
-        dimension: size,
-        child: Stack(
-          children: [
-            Positioned.fill(child: art),
-            Positioned.fill(
-              child: AnimatedOpacity(
-                opacity: playing ? 1 : 0,
-                duration: EMotion.medium,
-                child: ColoredBox(
-                  color: scheme.primary.withValues(alpha: 0.55),
-                  child: const Center(
-                    child: NowPlayingBars(color: Colors.white, size: 18),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: content,
     );
   }
 }

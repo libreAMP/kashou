@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,6 +220,60 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   Widget _buildSearchBar(BuildContext context) {
+    if (usesLiquidGlass(context)) {
+      return _centeredContent(
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, isDesktop ? 16 : 8, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 54,
+                  child: GlassSearchBar(
+                    controller: _searchController,
+                    placeholder: 'Search library...',
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isDesktop)
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.refresh),
+                  semanticLabel: 'Rescan library',
+                  onPressed: () => Provider.of<LibraryProvider>(
+                    context,
+                    listen: false,
+                  ).scanLibrary(force: true),
+                ),
+              Builder(
+                builder: (buttonContext) => GlassIconButton(
+                  icon: const Icon(CupertinoIcons.ellipsis),
+                  semanticLabel: 'Library options',
+                  onPressed: () {
+                    final box = buttonContext.findRenderObject() as RenderBox?;
+                    _showLibraryOptions(
+                      context,
+                      anchor: box == null
+                          ? null
+                          : box.localToGlobal(Offset.zero) & box.size,
+                    );
+                  },
+                ),
+              ),
+              if (!isDesktop) ...[
+                const SizedBox(width: 8),
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.settings),
+                  semanticLabel: 'Settings',
+                  onPressed: () => Navigator.pushNamed(context, '/settings'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     return _centeredContent(
       Padding(
         padding: EdgeInsets.fromLTRB(16, isDesktop ? 16 : 8, 16, 8),
@@ -329,7 +386,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    return AppScaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: scheme.surface,
       body: SafeArea(
@@ -399,8 +456,8 @@ class _LibraryScreenState extends State<LibraryScreen>
                                 ),
                                 SingleChildScrollView(
                                   scrollDirection: Axis.horizontal,
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 20),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 20),
                                   child: Row(
                                     children: [
                                       _statChip(

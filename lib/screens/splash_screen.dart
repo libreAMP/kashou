@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/library_provider.dart';
@@ -34,8 +35,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-            parent: _controller, curve: const Interval(0.0, 0.35)));
+        CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.35)));
     _badgePop = Tween<double>(begin: 0.6, end: 1.0).animate(CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.0, 0.72, curve: Curves.elasticOut)));
@@ -45,8 +45,8 @@ class _SplashScreenState extends State<SplashScreen>
     _kaUntwist = Tween<double>(begin: 0.09, end: 0.0).animate(CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.28, 1.0, curve: Curves.easeOutBack)));
-    _wordFade = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(
-        parent: _controller, curve: const Interval(0.55, 0.9)));
+    _wordFade = Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(parent: _controller, curve: const Interval(0.55, 0.9)));
 
     _controller.forward();
     _initialize();
@@ -121,7 +121,7 @@ class _SplashScreenState extends State<SplashScreen>
     final badgeSize = isDesktop ? 200.0 : 168.0;
     final badgePadding = isDesktop ? 45.0 : 38.0;
 
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: scheme.surface,
       body: Center(
         child: FadeTransition(

@@ -1,6 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'morph_shape.dart';
@@ -49,9 +52,11 @@ class _M3ECoverCardState extends State<M3ECoverCard> {
     // touch has no hover so the action stays out
     final showAction =
         widget.onPlay != null && (!isDesktop || lifted || widget.playing);
-    final radius = BorderRadius.circular(
-      _down ? 16 : (lifted ? 40 : widget.radius),
-    );
+    final radius = usesLiquidGlass(context)
+        ? BorderRadius.circular(16)
+        : BorderRadius.circular(
+            _down ? 16 : (lifted ? 40 : widget.radius),
+          );
 
     return FocusableActionDetector(
       onShowFocusHighlight: (f) => setState(() => _focused = f),
@@ -197,6 +202,17 @@ class _PlayAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (usesLiquidGlass(context)) {
+      return GlassIconButton(
+        icon: Icon(
+          playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+        ),
+        semanticLabel: playing ? 'Pause' : 'Play',
+        size: size + 6,
+        iconSize: size * 0.55,
+        onPressed: onTap,
+      );
+    }
     return Tooltip(
       message: playing ? 'Pause' : 'Play',
       child: MorphShape(

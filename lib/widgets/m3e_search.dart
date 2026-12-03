@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 
@@ -26,6 +28,40 @@ class M3ESearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (usesLiquidGlass(context)) {
+      return AnimatedPadding(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.fromLTRB(
+          docked ? 24 : 20,
+          isWideLayout ? 16 : 8,
+          docked ? 24 : 20,
+          8,
+        ),
+        child: SizedBox(
+          height: 54,
+          child: Row(
+            children: [
+              GlassIconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                semanticLabel: 'Back',
+                onPressed: onBack,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: GlassSearchBar(
+                  controller: controller,
+                  focusNode: focusNode,
+                  autofocus: !docked,
+                  placeholder: 'Search songs, artists',
+                  onChanged: onChanged,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return AnimatedPadding(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
@@ -93,6 +129,16 @@ class M3ESearchResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (docked) {
+      if (usesLiquidGlass(context)) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: GlassContainer.card(
+            surfaceStyle: GlassSurfaceStyle.solid,
+            padding: EdgeInsets.zero,
+            child: child,
+          ),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Material(

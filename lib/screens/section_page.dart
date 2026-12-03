@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:shimmer/shimmer.dart';
@@ -64,6 +65,7 @@ class _SectionPageState extends State<SectionPage> {
       duration: Duration(seconds: _asInt(video['duration'])),
       sourceUrl: videoUrl,
       artistId: (video['artistId'] ?? video['artistBrowseId']) as String?,
+      thumbnailUrl: video['thumbnail'] as String?,
     );
   }
 
@@ -98,7 +100,6 @@ class _SectionPageState extends State<SectionPage> {
       );
 
       await audioProvider.playTrack(finalTrack, playlist: tracks);
-
     } catch (e) {
       audioProvider.cancelPendingTrack(placeholderTrack.id);
       _showSnackBar('Error loading audio: $e');
@@ -221,48 +222,52 @@ class _SectionPageState extends State<SectionPage> {
                 ],
               );
 
-    return Scaffold(
-      bottomNavigationBar: const PageMiniPlayer(),
-      backgroundColor: colorScheme.surface,
-      appBar: AppBar(
-        leading: const BackChip(),
+    return Selector<AudioProvider, bool>(
+      selector: (_, audio) => audio.currentTrack != null,
+      builder: (context, hasPlayer, _) => AppScaffold(
+        bottomNavigationBar: PageMiniPlayer(hasPlayer: hasPlayer),
         backgroundColor: colorScheme.surface,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
-            onPressed: () {
-              setState(() {
-                _searchOpen = !_searchOpen;
-                if (!_searchOpen) _searchController.clear();
-              });
-            },
-            tooltip: 'Search',
-          ),
-          IconButton(
-            icon:
-                Icon(_viewMode == ViewMode.grid ? Icons.list : Icons.grid_view),
-            onPressed: () {
-              setState(() {
-                _viewMode =
-                    _viewMode == ViewMode.grid ? ViewMode.list : ViewMode.grid;
-              });
-            },
-            tooltip: _viewMode == ViewMode.grid ? 'List view' : 'Grid view',
-          ),
-          const SizedBox(width: 8),
-        ],
+        appBar: AppBar(
+          leading: const BackChip(),
+          backgroundColor: colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: colorScheme.onSurface,
+          elevation: 0,
+          actions: [
+            IconButton(
+              icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
+              onPressed: () {
+                setState(() {
+                  _searchOpen = !_searchOpen;
+                  if (!_searchOpen) _searchController.clear();
+                });
+              },
+              tooltip: 'Search',
+            ),
+            IconButton(
+              icon: Icon(
+                  _viewMode == ViewMode.grid ? Icons.list : Icons.grid_view),
+              onPressed: () {
+                setState(() {
+                  _viewMode = _viewMode == ViewMode.grid
+                      ? ViewMode.list
+                      : ViewMode.grid;
+                });
+              },
+              tooltip: _viewMode == ViewMode.grid ? 'List view' : 'Grid view',
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: isDesktop
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  child: body,
+                ),
+              )
+            : body,
       ),
-      body: isDesktop
-          ? Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-                child: body,
-              ),
-            )
-          : body,
     );
   }
 

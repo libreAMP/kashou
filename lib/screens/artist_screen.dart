@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
@@ -59,7 +60,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
       builder: (_) => SectionPage(
         title: pl['title'] as String? ?? 'Album',
         cover: pl['thumbnail'] as String?,
-        itemsFuture: isAlbum ? _ytm.getAlbumSongs(id) : _ytm.getPlaylistSongs(id),
+        itemsFuture:
+            isAlbum ? _ytm.getAlbumSongs(id) : _ytm.getPlaylistSongs(id),
         isListView: true,
       ),
     ));
@@ -69,14 +71,15 @@ class _ArtistScreenState extends State<ArtistScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final name = _artist?['name'] as String? ?? widget.name ?? 'Artist';
-    final songs = (_artist?['songs'] as List?)?.cast<Map<String, dynamic>>() ??
-        const [];
+    final songs =
+        (_artist?['songs'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
     final shelves =
-        (_artist?['shelves'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
+        (_artist?['shelves'] as List?)?.cast<Map<String, dynamic>>() ??
+            const [];
 
     // creators without a real artist page give us nothing to show
     if (!_loading && songs.isEmpty && shelves.isEmpty) {
-      return Scaffold(
+      return AppScaffold(
         appBar: AppBar(
           title: Text(name),
           backgroundColor: scheme.surface,
@@ -114,7 +117,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
       );
     }
 
-    return Scaffold(
+    return AppScaffold(
       body: _loading
           ? const Center(child: KashouLoader())
           : LayoutBuilder(
@@ -141,8 +144,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                       elevation: 0,
                       scrolledUnderElevation: 0,
                       leading: isDesktop
-                          ? const Tooltip(
-                              message: 'Back', child: BackChip())
+                          ? const Tooltip(message: 'Back', child: BackChip())
                           : const BackChip(),
                       actions: [
                         if (isDesktop)
@@ -240,6 +242,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
       sourceUrl: url,
       artistId: song['artistId'] as String? ?? widget.browseId,
       views: song['views'] as String?,
+      thumbnailUrl: song['thumbnail'] as String?,
     );
   }
 
@@ -254,8 +257,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
     final tile = ListTile(
       onTap: () => _play(song, all),
       onLongPress: () => showTrackOptionsSheet(context, track),
-      leading: SquareArt(
-          url: song['thumbnail'] as String?, size: 48, radius: rSm),
+      leading:
+          SquareArt(url: song['thumbnail'] as String?, size: 48, radius: rSm),
       title: Text(song['title'] as String? ?? '',
           maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(song['channel'] as String? ?? '',
@@ -343,4 +346,3 @@ class _ArtistScreenState extends State<ArtistScreen> {
     );
   }
 }
-

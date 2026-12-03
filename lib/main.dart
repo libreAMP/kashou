@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
@@ -39,6 +40,7 @@ import 'screens/settings_screen.dart';
 import 'screens/stream_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_scaffold.dart';
 import 'widgets/player_nav_bar.dart';
 
 // nudge the wallpaper seed a bit each launch so it doesnt sit on one shade
@@ -145,7 +147,24 @@ void main() async {
     );
   }
 
-  runApp(const KashouApp());
+  await LiquidGlassWidgets.initialize();
+  runApp(
+    LiquidGlassWidgets.wrap(
+      adaptiveQuality: false,
+      brightnessResolver: Theme.maybeBrightnessOf,
+      theme: GlassThemeData.simple(
+        blur: 4,
+        thickness: 10,
+        chromaticAberration: 0.01,
+        lightIntensity: 0.7,
+        ambientStrength: 0,
+        refractiveIndex: 1.2,
+        saturation: 1.2,
+        quality: GlassQuality.standard,
+      ),
+      child: const KashouApp(),
+    ),
+  );
 }
 
 class KashouApp extends StatelessWidget {
@@ -314,10 +333,12 @@ class KashouApp extends StatelessWidget {
                   theme: buildKashouTheme(
                     lightColorScheme,
                     getTextTheme(lightColorScheme),
+                    appearance: themeProvider.appearance,
                   ),
                   darkTheme: buildKashouTheme(
                     darkColorScheme,
                     getTextTheme(darkColorScheme),
+                    appearance: themeProvider.appearance,
                   ),
                   home: const SplashScreen(),
                   routes: {
@@ -494,6 +515,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             sourceUrl: s['url'] as String? ??
                 'https://www.youtube.com/watch?v=${s['id']}',
             duration: Duration.zero,
+            thumbnailUrl: s['thumbnail'] as String?,
           ),
       ],
       coverImage: cover,
@@ -636,7 +658,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
 
     if (isWideLayout) {
-      return Scaffold(
+      return AppScaffold(
         resizeToAvoidBottomInset: false,
         body: Column(
           children: [
@@ -680,7 +702,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       },
       child: SheetScope(
         open: _isSheetOpen,
-        child: Scaffold(
+        child: AppScaffold(
           resizeToAvoidBottomInset: false,
           extendBody: true,
           body: Stack(

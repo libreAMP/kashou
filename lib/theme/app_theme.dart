@@ -3,6 +3,26 @@ import 'package:flutter/material.dart';
 import '../utils/platform.dart';
 import 'radii.dart';
 
+enum AppAppearance { material, liquidGlass }
+
+class KashouAppearance extends ThemeExtension<KashouAppearance> {
+  const KashouAppearance(this.value);
+
+  final AppAppearance value;
+
+  @override
+  KashouAppearance copyWith({AppAppearance? value}) =>
+      KashouAppearance(value ?? this.value);
+
+  @override
+  KashouAppearance lerp(KashouAppearance? other, double t) =>
+      t < 0.5 ? this : (other ?? this);
+}
+
+bool usesLiquidGlass(BuildContext context) =>
+    Theme.of(context).extension<KashouAppearance>()?.value ==
+    AppAppearance.liquidGlass;
+
 // m3 expressive motion tokens
 abstract class EMotion {
   static const Duration fast = Duration(milliseconds: 200);
@@ -77,7 +97,11 @@ class StepDotTickMark extends SliderTickMarkShape {
   }
 }
 
-ThemeData buildKashouTheme(ColorScheme scheme, TextTheme text) {
+ThemeData buildKashouTheme(
+  ColorScheme scheme,
+  TextTheme text, {
+  AppAppearance appearance = AppAppearance.material,
+}) {
   var boldText = text.copyWith(
     headlineMedium: text.headlineMedium?.copyWith(
       fontWeight: FontWeight.w800,
@@ -108,6 +132,7 @@ ThemeData buildKashouTheme(ColorScheme scheme, TextTheme text) {
     useMaterial3: true,
     colorScheme: scheme,
     textTheme: boldText,
+    extensions: [KashouAppearance(appearance)],
     splashFactory: InkSparkle.splashFactory,
     dialogTheme: DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rXl)),

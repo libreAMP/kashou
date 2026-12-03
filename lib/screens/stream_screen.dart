@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -317,6 +320,7 @@ class _StreamScreenState extends State<StreamScreen>
       sourceUrl: videoUrl,
       artistId: video['artistId'] as String?,
       views: video['views'] as String?,
+      thumbnailUrl: _videoThumb(video),
     );
   }
 
@@ -396,7 +400,7 @@ class _StreamScreenState extends State<StreamScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _closeSearch();
       },
-      child: Scaffold(
+      child: AppScaffold(
         backgroundColor: scheme.surface,
         body: SafeArea(
           bottom: false,
@@ -453,6 +457,9 @@ class _StreamScreenState extends State<StreamScreen>
 
   Widget _buildSearchBar(BuildContext context) {
     final searching = _exploreOpen || _currentQuery.isNotEmpty;
+    if (usesLiquidGlass(context)) {
+      return _buildGlassSearchBar(context, searching);
+    }
 
     return _centeredContent(
       Padding(
@@ -523,6 +530,80 @@ class _StreamScreenState extends State<StreamScreen>
         ),
         searchSettingsButton(context),
       ],
+    );
+  }
+
+
+  Widget _buildGlassSearchBar(BuildContext context, bool searching) {
+    return _centeredContent(
+      Padding(
+        padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: DpadFocus(
+                child: SizedBox(
+                  height: 54,
+                  child: GlassSearchBar(
+                    controller: _searchController,
+                    focusNode: _searchFocus,
+                    placeholder: 'Search songs, artists',
+                    onChanged: _onSearchChanged,
+                    onSubmitted: (query) {
+                      context.read<SettingsProvider>().addSearchTerm(query);
+                      _search(query);
+                    },
+                    showsCancelButton: searching,
+                    onCancel: _closeSearch,
+                  ),
+                ),
+              ),
+            ),
+            if (!searching) ...[
+              const SizedBox(width: 8),
+              if (isDesktop)
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.refresh),
+                  semanticLabel: 'Refresh',
+                  onPressed: () => _loadDiscover(refresh: true),
+                ),
+              if (!isDesktop)
+                ListenableBuilder(
+                  listenable: DownloadManager.instance,
+                  builder: (context, _) {
+                    final active = DownloadManager.instance.jobs
+                        .where(
+                          (job) =>
+                              job.status != 'done' && job.status != 'failed',
+                        )
+                        .length;
+                    return M3EBadge(
+                      count: active,
+                      child: GlassIconButton(
+                        icon: const Icon(CupertinoIcons.arrow_down_to_line),
+                        semanticLabel: 'Downloads',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DownloadsScreen(),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              if (!isDesktop) ...[
+                const SizedBox(width: 8),
+                GlassIconButton(
+                  icon: const Icon(CupertinoIcons.settings),
+                  semanticLabel: 'Settings',
+                  onPressed: () => Navigator.pushNamed(context, '/settings'),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -1151,23 +1232,42 @@ class _StreamScreenState extends State<StreamScreen>
             title,
             trailing: items.isEmpty
                 ? null
-                : TextButton.icon(
-                    onPressed: () => _playQuickPicks(items),
-                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                    label: const Text('Play all'),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 4),
-                      backgroundColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onSecondaryContainer,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(rFull),
+                : usesLiquidGlass(context)
+                    ? GlassButton.custom(
+                        onTap: () => _playQuickPicks(items),
+                        label: 'Play all',
+                        width: 112,
+                        height: 38,
+                        shape: const LiquidRoundedSuperellipse(
+                          borderRadius: 19,
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(CupertinoIcons.play_fill, size: 16),
+                            SizedBox(width: 6),
+                            Text('Play all'),
+                          ],
+                        ),
+                      )
+                    : TextButton.icon(
+                        onPressed: () => _playQuickPicks(items),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                        label: const Text('Play all'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 4),
+                          backgroundColor:
+                              Theme.of(context).colorScheme.secondaryContainer,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(rFull),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
           ),
         ),
         LayoutBuilder(builder: (context, constraints) {

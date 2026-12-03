@@ -8,6 +8,7 @@ class Track {
   final String path;
   final Duration duration;
   final Uint8List? albumArt;
+  final String? thumbnailUrl;
   final int? trackNumber;
   final int? year;
   final String? genre;
@@ -39,6 +40,7 @@ class Track {
     required this.path,
     required this.duration,
     this.albumArt,
+    this.thumbnailUrl,
     this.trackNumber,
     this.year,
     this.genre,
@@ -59,6 +61,7 @@ class Track {
     String? path,
     Duration? duration,
     Uint8List? albumArt,
+    String? thumbnailUrl,
     int? trackNumber,
     int? year,
     String? genre,
@@ -78,6 +81,7 @@ class Track {
       path: path ?? this.path,
       duration: duration ?? this.duration,
       albumArt: albumArt ?? this.albumArt,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       trackNumber: trackNumber ?? this.trackNumber,
       year: year ?? this.year,
       genre: genre ?? this.genre,
@@ -102,6 +106,7 @@ class Track {
       albumArt: map['albumArt'] != null
           ? Uint8List.fromList((map['albumArt'] as List).cast<int>())
           : null,
+      thumbnailUrl: map['thumbnailUrl'] as String?,
       trackNumber: map['trackNumber'] as int?,
       year: map['year'] as int?,
       genre: map['genre'] as String?,
@@ -124,6 +129,7 @@ class Track {
       'path': path,
       'duration': duration.inMilliseconds,
       'albumArt': albumArt?.toList(),
+      'thumbnailUrl': thumbnailUrl,
       'trackNumber': trackNumber,
       'year': year,
       'genre': genre,

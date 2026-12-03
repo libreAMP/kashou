@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
@@ -37,6 +38,36 @@ class _M3EListRowState extends State<M3EListRow> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    if (usesLiquidGlass(context)) {
+      return ColoredBox(
+        color: widget.selected
+            ? scheme.primary.withValues(alpha: 0.14)
+            : Colors.transparent,
+        child: GlassListTile(
+          leading: widget.leading,
+          title: Text(widget.label),
+          subtitle: widget.supportingText == null
+              ? null
+              : Text(widget.supportingText!),
+          titleStyle: theme.textTheme.bodyLarge?.copyWith(
+            color: widget.selected ? scheme.primary : scheme.onSurface,
+            fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w400,
+          ),
+          subtitleStyle: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+          trailing: widget.trailingText == null
+              ? null
+              : Text(
+                  widget.trailingText!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+          onTap: widget.onTap,
+        ),
+      );
+    }
 
     // grouped rows keep the card fill so a pick still reads against it
     final bg = widget.selected

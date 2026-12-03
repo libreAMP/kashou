@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../theme/app_theme.dart';
 import 'm3e_menu.dart';
 
 class M3ESelect<T> extends StatefulWidget {
@@ -27,16 +29,24 @@ class _M3ESelectState<T> extends State<M3ESelect<T>> {
 
   @override
   Widget build(BuildContext context) {
+    if (usesLiquidGlass(context)) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 180),
+        child: GlassPicker(
+          value: widget.labelOf(widget.value),
+          width: 180,
+          height: 40,
+          onTap: () => _open(context),
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final radius = BorderRadius.circular(12);
 
-    final bg = _isOpen
-        ? scheme.secondaryContainer
-        : scheme.surfaceContainerHighest;
-    final fg = _isOpen
-        ? scheme.onSecondaryContainer
-        : scheme.onSurface;
+    final bg =
+        _isOpen ? scheme.secondaryContainer : scheme.surfaceContainerHighest;
+    final fg = _isOpen ? scheme.onSecondaryContainer : scheme.onSurface;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 180),

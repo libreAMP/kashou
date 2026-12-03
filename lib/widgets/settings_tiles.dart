@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import 'adaptive_controls.dart';
 
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
@@ -16,6 +18,23 @@ class SettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (usesLiquidGlass(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: GlassGroupedSection(
+          header: Text(
+            title.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          surfaceStyle: GlassSurfaceStyle.solid,
+          children: children,
+        ),
+      );
+    }
     const outer = Radius.circular(rMd);
     const inner = Radius.circular(rSm);
     final rows = <Widget>[];
@@ -93,9 +112,10 @@ class SettingsSwitchTile extends StatelessWidget {
       leading: Icon(icon),
       title: Text(title),
       subtitle: sub != null ? Text(sub) : null,
-      trailing: Switch(
+      trailing: AppSwitch(
         value: value,
         onChanged: onChanged,
+        semanticLabel: title,
       ),
     );
   }

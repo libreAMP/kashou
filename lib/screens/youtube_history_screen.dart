@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 
 import '../models/stream_history_entry.dart';
@@ -6,6 +7,7 @@ import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../services/download_manager.dart';
 import '../services/ytdl_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
 import '../widgets/m3e_menu.dart';
@@ -129,7 +131,9 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
       slivers: [
         SliverAppBar.large(
           title: const Text('History'),
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: usesLiquidGlass(context)
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -204,9 +208,9 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
       ],
     );
 
-    if (!isDesktop) return Scaffold(body: scrollView);
+    if (!isDesktop) return AppScaffold(body: scrollView);
 
-    return Scaffold(
+    return AppScaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _desktopMaxContentWidth),

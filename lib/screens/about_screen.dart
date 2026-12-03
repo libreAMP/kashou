@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -51,7 +52,7 @@ class AboutScreen extends StatelessWidget {
       child: AboutContent(),
     );
 
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: scheme.surface,
       appBar: AppBar(
         leading: const BackChip(),

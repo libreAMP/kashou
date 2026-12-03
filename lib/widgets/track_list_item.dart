@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
@@ -45,6 +47,91 @@ class _TrackListItemState extends State<TrackListItem> {
         final isCurrent = audio.currentTrack?.id == widget.track.id;
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
+        if (usesLiquidGlass(context)) {
+          return GestureDetector(
+            onSecondaryTapUp: isDesktop
+                ? (_) => showTrackOptionsSheet(
+                      context,
+                      widget.track,
+                      playlistId: widget.playlistId,
+                    )
+                : null,
+            child: GlassListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 6,
+              ),
+              leading: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.index != null) ...[
+                    SizedBox(
+                      width: isTv ? 32 : 24,
+                      child: Text(
+                        '${widget.index}',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: isCurrent
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                          fontSize: isTv ? 16 : null,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  _artwork(theme, isPlaying, isCurrent),
+                ],
+              ),
+              title: Text(
+                widget.track.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                _subtitle(widget.track),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              titleStyle: theme.textTheme.bodyLarge?.copyWith(
+                color: isCurrent ? colorScheme.primary : colorScheme.onSurface,
+                fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
+                fontSize: isTv ? 17 : null,
+              ),
+              subtitleStyle: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: isTv ? 14 : (isDesktop ? 12.5 : 12),
+              ),
+              trailing: GlassIconButton(
+                icon: const Icon(CupertinoIcons.ellipsis),
+                semanticLabel: 'More options',
+                size: 40,
+                iconSize: 20,
+                onPressed: () => showTrackOptionsSheet(
+                  context,
+                  widget.track,
+                  playlistId: widget.playlistId,
+                ),
+              ),
+              onTap: () {
+                final library = Provider.of<LibraryProvider>(
+                  context,
+                  listen: false,
+                );
+                audio.playTrack(
+                  widget.track,
+                  playlist: widget.playlist ?? library.allTracks,
+                );
+              },
+              onLongPress: () => showTrackOptionsSheet(
+                context,
+                widget.track,
+                playlistId: widget.playlistId,
+              ),
+            ),
+          );
+        }
 
         const outer = Radius.circular(rMd);
         const inner = Radius.circular(rSm);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
 
@@ -49,7 +50,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           slivers: [
             SliverAppBar.large(
               title: const Text('Downloads'),
-              backgroundColor: scheme.surface,
+              backgroundColor: usesLiquidGlass(context)
+                  ? Colors.transparent
+                  : scheme.surface,
               surfaceTintColor: Colors.transparent,
               scrolledUnderElevation: 0,
               leading: const BackChip(),
@@ -101,8 +104,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       },
     );
 
-    if (!isDesktop) return Scaffold(body: scrollView);
-    return Scaffold(
+    if (!isDesktop) return AppScaffold(body: scrollView);
+    return AppScaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxContentWidth),
@@ -174,9 +177,8 @@ class _JobCard extends StatelessWidget {
                 ? () => Provider.of<AudioProvider>(context, listen: false)
                     .playTrack(job.track)
                 : null,
-        onLongPress: done
-            ? () => showTrackOptionsSheet(context, job.track)
-            : null,
+        onLongPress:
+            done ? () => showTrackOptionsSheet(context, job.track) : null,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
           child: Row(

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'glass_surface.dart';
 import 'loading_indicator.dart';
 import 'pressable.dart';
 import 'scrolling_text.dart';
@@ -185,7 +187,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     _isSwipingHorizontal = false;
   }
 
-
   // desktop: click the progress strip to seek; the bar itself looks the same
   Widget _seekableProgress(int totalMillis, Widget progressBar) {
     return LayoutBuilder(
@@ -237,204 +238,210 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
         final settings = Provider.of<SettingsProvider>(context);
 
         Widget barCard = Material(
-                    color: widget.embedded
-                        ? Colors.transparent
-                        : colorScheme.surfaceContainerHigh,
-                    borderRadius: widget.embedded
-                        ? BorderRadius.zero
-                        : BorderRadius.circular(rMd),
-                    clipBehavior: widget.embedded ? Clip.none : Clip.antiAlias,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-                          child: Row(
-                            children: [
-                              Hero(
-                                tag: 'album_art_${track.id}',
-                                createRectTween: albumArtRectTween,
-                                flightShuttleBuilder:
-                                    albumArtFlightShuttleBuilder,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(rSm),
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.primaryContainer,
-                                    ),
-                                    child: SizedBox(
-                                      width: 46,
-                                      height: 46,
-                                      child: _miniArt(track, colorScheme),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    ScrollingText(
-                                      text: track.title,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                        color: colorScheme.onSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      track.artist,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              if (isLoading) ...[
-                                KashouLoader(
-                                    size: 26, color: colorScheme.primary),
-                                const SizedBox(width: 10),
-                              ] else ...[
-                                if (settings.enableCasting && !isDesktop)
-                                  ListenableBuilder(
-                                    listenable: CastService.instance,
-                                    builder: (context, _) => IconButton(
-                                      tooltip: 'Cast',
-                                      icon: Icon(
-                                        CastService.instance.isCasting
-                                            ? Icons.cast_connected
-                                            : Icons.cast,
-                                        color: CastService.instance.isCasting
-                                            ? colorScheme.primary
-                                            : colorScheme.onSurfaceVariant,
-                                      ),
-                                      iconSize: 22,
-                                      onPressed: () => _showCastDialog(context),
-                                      splashRadius: 22,
-                                    ),
-                                  ),
-                                IconButton(
-                                  tooltip: isDesktop ? 'Previous' : null,
-                                  icon: Icon(
-                                    Icons.skip_previous_rounded,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                  iconSize: 26,
-                                  onPressed: () => context
-                                      .read<AudioProvider>()
-                                      .skipPrevious(),
-                                  splashRadius: 24,
-                                ),
-                                IconButton(
-                                  tooltip: isDesktop ? 'Next' : null,
-                                  icon: Icon(
-                                    Icons.skip_next_rounded,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                  iconSize: 26,
-                                  onPressed: () => context
-                                      .read<AudioProvider>()
-                                      .skipNext(),
-                                  splashRadius: 24,
-                                ),
-                                const SizedBox(width: 2),
-                                PressableScale(
-                                  child: Material(
-                                    color: colorScheme.primaryContainer,
-                                    borderRadius: BorderRadius.circular(rMd),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(rMd),
-                                      onTap: () => context
-                                          .read<AudioProvider>()
-                                          .togglePlayPause(),
-                                      child: SizedBox(
-                                        width: 46,
-                                        height: 46,
-                                        child: Padding(
-                                          padding: EdgeInsets.only(
-                                              left: snapshot.isPlaying
-                                                  ? 0
-                                                  : 1.5),
-                                          child: Icon(
-                                            snapshot.isPlaying
-                                                ? Icons.pause_rounded
-                                                : Icons.play_arrow_rounded,
-                                            size: 26,
-                                            color: colorScheme
-                                                .onPrimaryContainer,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              // swipe-down-to-dismiss needs a visible
-                              // alternative on desktop
-                              if (isDesktop) ...[
-                                const SizedBox(width: 2),
-                                IconButton(
-                                  tooltip: 'Close player',
-                                  icon: Icon(
-                                    Icons.close_rounded,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                  iconSize: 22,
-                                  onPressed: widget.onDismiss,
-                                  splashRadius: 22,
-                                ),
-                              ],
-                            ],
+          color: widget.embedded || usesLiquidGlass(context)
+              ? Colors.transparent
+              : colorScheme.surfaceContainerHigh,
+          borderRadius:
+              widget.embedded ? BorderRadius.zero : BorderRadius.circular(rMd),
+          clipBehavior: widget.embedded ? Clip.none : Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                child: Row(
+                  children: [
+                    Hero(
+                      tag: 'album_art_${track.id}',
+                      createRectTween: albumArtRectTween,
+                      flightShuttleBuilder: albumArtFlightShuttleBuilder,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(rSm),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                          ),
+                          child: SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: _miniArt(track, colorScheme),
                           ),
                         ),
-                        Selector<AudioProvider, ({double progress, int totalMillis})>(
-                          selector: (_, audio) {
-                            final dur = audio.duration > Duration.zero
-                                ? audio.duration
-                                : (audio.currentTrack?.duration ?? Duration.zero);
-                            final total = dur.inMilliseconds;
-                            return (
-                              progress: total > 0
-                                  ? (audio.position.inMilliseconds / total)
-                                      .clamp(0.0, 1.0)
-                                  : 0.0,
-                              totalMillis: total,
-                            );
-                          },
-                          builder: (context, data, _) {
-                            final progressBar = LinearProgressIndicator(
-                              value: data.progress,
-                              minHeight: 3,
-                              backgroundColor: colorScheme
-                                  .surfaceContainerHighest
-                                  .withValues(alpha: 0.4),
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                colorScheme.primary,
-                              ),
-                            );
-                            return AnimatedSize(
-                              duration: EMotion.medium,
-                              curve: Curves.easeOutCubic,
-                              alignment: Alignment.bottomCenter,
-                              child: data.totalMillis > 0 && !isLoading
-                                  ? (isDesktop
-                                      ? _seekableProgress(data.totalMillis, progressBar)
-                                      : progressBar)
-                                  : const SizedBox.shrink(),
-                            );
-                          },
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ScrollingText(
+                            text: track.title,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            track.artist,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    if (isLoading) ...[
+                      KashouLoader(size: 26, color: colorScheme.primary),
+                      const SizedBox(width: 10),
+                    ] else ...[
+                      if (settings.enableCasting && !isDesktop)
+                        ListenableBuilder(
+                          listenable: CastService.instance,
+                          builder: (context, _) => IconButton(
+                            tooltip: 'Cast',
+                            icon: Icon(
+                              CastService.instance.isCasting
+                                  ? Icons.cast_connected
+                                  : Icons.cast,
+                              color: CastService.instance.isCasting
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                            iconSize: 22,
+                            onPressed: () => _showCastDialog(context),
+                            splashRadius: 22,
+                          ),
                         ),
-                      ],
+                      IconButton(
+                        tooltip: isDesktop ? 'Previous' : null,
+                        icon: Icon(
+                          usesLiquidGlass(context)
+                              ? CupertinoIcons.backward_fill
+                              : Icons.skip_previous_rounded,
+                          color: colorScheme.onSurface,
+                        ),
+                        iconSize: 26,
+                        onPressed: () =>
+                            context.read<AudioProvider>().skipPrevious(),
+                        splashRadius: 24,
+                      ),
+                      IconButton(
+                        tooltip: isDesktop ? 'Next' : null,
+                        icon: Icon(
+                          usesLiquidGlass(context)
+                              ? CupertinoIcons.forward_fill
+                              : Icons.skip_next_rounded,
+                          color: colorScheme.onSurface,
+                        ),
+                        iconSize: 26,
+                        onPressed: () =>
+                            context.read<AudioProvider>().skipNext(),
+                        splashRadius: 24,
+                      ),
+                      const SizedBox(width: 2),
+                      PressableScale(
+                        child: Material(
+                          color: colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(rMd),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(rMd),
+                            onTap: () =>
+                                context.read<AudioProvider>().togglePlayPause(),
+                            child: SizedBox(
+                              width: 46,
+                              height: 46,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                    left: snapshot.isPlaying ? 0 : 1.5),
+                                child: Icon(
+                                  usesLiquidGlass(context)
+                                      ? (snapshot.isPlaying
+                                          ? CupertinoIcons.pause_fill
+                                          : CupertinoIcons.play_fill)
+                                      : (snapshot.isPlaying
+                                          ? Icons.pause_rounded
+                                          : Icons.play_arrow_rounded),
+                                  size: 26,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    // swipe-down-to-dismiss needs a visible
+                    // alternative on desktop
+                    if (isDesktop) ...[
+                      const SizedBox(width: 2),
+                      IconButton(
+                        tooltip: 'Close player',
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        iconSize: 22,
+                        onPressed: widget.onDismiss,
+                        splashRadius: 22,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Selector<AudioProvider, ({double progress, int totalMillis})>(
+                selector: (_, audio) {
+                  final dur = audio.duration > Duration.zero
+                      ? audio.duration
+                      : (audio.currentTrack?.duration ?? Duration.zero);
+                  final total = dur.inMilliseconds;
+                  return (
+                    progress: total > 0
+                        ? (audio.position.inMilliseconds / total)
+                            .clamp(0.0, 1.0)
+                        : 0.0,
+                    totalMillis: total,
+                  );
+                },
+                builder: (context, data, _) {
+                  final progressBar = LinearProgressIndicator(
+                    value: data.progress,
+                    minHeight: 3,
+                    backgroundColor: colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.4),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      colorScheme.primary,
                     ),
                   );
+                  return AnimatedSize(
+                    duration: EMotion.medium,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: data.totalMillis > 0 && !isLoading
+                        ? (isDesktop
+                            ? _seekableProgress(data.totalMillis, progressBar)
+                            : progressBar)
+                        : const SizedBox.shrink(),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+
+        if (!widget.embedded && usesLiquidGlass(context)) {
+          barCard = GlassSurface(
+            borderRadius: BorderRadius.circular(rMd),
+            shadow: true,
+            child: barCard,
+          );
+        }
 
         if (isDesktop) {
           barCard = MouseRegion(
@@ -447,8 +454,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
           barCard = DecoratedBox(
             decoration: BoxDecoration(
               border: Border.all(color: colorScheme.primary, width: 2),
-              borderRadius:
-                  widget.embedded ? null : BorderRadius.circular(rMd),
+              borderRadius: widget.embedded ? null : BorderRadius.circular(rMd),
             ),
             child: barCard,
           );
@@ -456,8 +462,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
         final gestureArea = FocusableActionDetector(
           mouseCursor: SystemMouseCursors.click,
-          onShowFocusHighlight: (focused) =>
-              setState(() => _focused = focused),
+          onShowFocusHighlight: (focused) => setState(() => _focused = focused),
           actions: {
             ActivateIntent: CallbackAction<ActivateIntent>(
               onInvoke: (_) {
@@ -471,8 +476,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
             onVerticalDragUpdate: _handleVerticalDragUpdate,
             onVerticalDragEnd: _handleVerticalDragEnd,
             onHorizontalDragStart: _handleHorizontalDragStart,
-            onHorizontalDragEnd: (details) =>
-                _handleHorizontalDragEnd(details, context.read<AudioProvider>()),
+            onHorizontalDragEnd: (details) => _handleHorizontalDragEnd(
+                details, context.read<AudioProvider>()),
             child: RepaintBoundary(
               // full width on desktop everywhere; the mobile pill floats centered
               child: Padding(
@@ -516,16 +521,19 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
               await CastService.instance.endSession();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Disconnected from $connectedDeviceName')),
+                  SnackBar(
+                      content: Text('Disconnected from $connectedDeviceName')),
                 );
               }
             }
 
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28)),
               titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              insetPadding:
+                  const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               title: Text(
                 'Cast to Device',
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -543,7 +551,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer.withValues(alpha: 0.35),
+                          color: colorScheme.primaryContainer
+                              .withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -565,7 +574,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                 children: [
                                   Text(
                                     connectedDeviceName,
-                                    style: theme.textTheme.titleMedium?.copyWith(
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
                                     maxLines: 1,
@@ -634,7 +644,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                               child: Text(
-                                session != null ? 'Switch device' : 'Available devices',
+                                session != null
+                                    ? 'Switch device'
+                                    : 'Available devices',
                                 style: theme.textTheme.labelMedium?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w600,
@@ -659,15 +671,18 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                     ),
                                     title: Text(
                                       device.friendlyName,
-                                      style: theme.textTheme.titleMedium?.copyWith(
+                                      style:
+                                          theme.textTheme.titleMedium?.copyWith(
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                     subtitle: device.modelName != null
                                         ? Text(
                                             device.modelName!,
-                                            style: theme.textTheme.bodySmall?.copyWith(
-                                              color: colorScheme.onSurfaceVariant,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
                                             ),
                                           )
                                         : null,
@@ -679,7 +694,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                         await GoogleCastSessionManager.instance
                                             .startSessionWithDevice(device);
                                       } catch (e) {
-                                        debugPrint('[Cast] Connection error: $e');
+                                        debugPrint(
+                                            '[Cast] Connection error: $e');
                                       }
                                     },
                                   );

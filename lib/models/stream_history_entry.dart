@@ -25,6 +25,7 @@ class StreamHistoryEntry {
       'timestamp': timestamp.toIso8601String(),
       'isYouTube': isYouTube,
       'albumArt': track.albumArt?.toList(),
+      'thumbnailUrl': track.thumbnailUrl,
     };
   }
 
@@ -44,11 +45,13 @@ class StreamHistoryEntry {
       duration: Duration(milliseconds: map['duration'] as int? ?? 0),
       albumArt: art,
       sourceUrl: map['sourceUrl'] as String?,
+      thumbnailUrl: map['thumbnailUrl'] as String?,
     );
 
     return StreamHistoryEntry(
       track: track,
-      timestamp: DateTime.tryParse(map['timestamp'] as String? ?? '') ?? DateTime.now(),
+      timestamp: DateTime.tryParse(map['timestamp'] as String? ?? '') ??
+          DateTime.now(),
       isYouTube: map['isYouTube'] as bool? ?? false,
     );
   }

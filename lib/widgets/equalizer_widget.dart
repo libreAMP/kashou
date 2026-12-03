@@ -5,6 +5,7 @@ import '../providers/audio_provider.dart';
 import '../services/custom_equalizer.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import 'adaptive_controls.dart';
 import 'eq_band.dart';
 import 'morph_shape.dart';
 import 'settings_tiles.dart';
@@ -148,7 +149,8 @@ class EqualizerWidget extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Switch(value: on, onChanged: audio.setEqualizerEnabled),
+                      AppSwitch(
+                          value: on, onChanged: audio.setEqualizerEnabled),
                     ],
                   ),
                 ),
@@ -512,7 +514,7 @@ class EqualizerWidget extends StatelessWidget {
           ),
           SliderTheme(
             data: m3eSliderTheme(context),
-            child: Slider(
+            child: AppSlider(
               value: clampedValue,
               min: min,
               max: max,

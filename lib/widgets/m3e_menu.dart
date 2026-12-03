@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../theme/app_theme.dart';
 
 class M3EMenuItem {
   const M3EMenuItem({
@@ -209,6 +212,86 @@ Future<void> showM3EMenu(
       : alignEnd
           ? false
           : rect.center.dx > screen.width / 2 && canAlignEnd;
+
+  if (usesLiquidGlass(context)) {
+    final menuMaxWidth = math.min(maxWidth, math.max(0.0, screen.width - 16));
+    final menuMinWidth = math.min(minWidth, menuMaxWidth);
+    final horizontalLimit = math.max(8.0, screen.width - menuMaxWidth - 8);
+    final menuLeft = rect.left.clamp(8.0, horizontalLimit).toDouble();
+    final menuRight = endGap.clamp(8.0, horizontalLimit).toDouble();
+    final menuMaxHeight = math.max(0.0, screen.height - 16);
+    final menuTop = top
+        .clamp(
+          8.0,
+          math.max(
+            8.0,
+            screen.height - math.min(estimated, menuMaxHeight) - 8,
+          ),
+        )
+        .toDouble();
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss menu',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        final menu = GlassContainer(
+          useOwnLayer: true,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          shape: const LiquidRoundedSuperellipse(borderRadius: 16),
+          settings: LiquidGlassSettings(
+            blur: 20,
+            thickness: 30,
+            glassColor: scheme.surfaceContainer.withValues(
+              alpha: dark ? 0.68 : 0.74,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: menuMinWidth,
+                maxWidth: menuMaxWidth,
+                maxHeight: menuMaxHeight,
+              ),
+              child: SingleChildScrollView(
+                child: IntrinsicWidth(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return Stack(
+          children: [
+            Positioned(
+              top: menuTop,
+              left: isEnd ? null : menuLeft,
+              right: isEnd ? menuRight : null,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
+                alignment: isEnd ? Alignment.topRight : Alignment.topLeft,
+                child: menu,
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(opacity: animation, child: child);
+      },
+    );
+  }
 
   return showMenu<void>(
     context: context,

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:flutter/services.dart';
 import '../widgets/loading_indicator.dart';
 import 'package:provider/provider.dart';
@@ -236,7 +237,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
         if (didPop) return;
         _confirmPop();
       },
-      child: Scaffold(
+      child: AppScaffold(
         appBar: AppBar(
           title: const Text('Edit Metadata'),
           actions: [

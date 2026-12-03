@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../widgets/adaptive_controls.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,7 +47,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       slivers: [
         SliverAppBar.large(
           title: const Text('Settings'),
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: usesLiquidGlass(context)
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -63,9 +67,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     );
 
-    if (!isDesktop) return Scaffold(body: scrollView);
+    if (!isDesktop) return AppScaffold(body: scrollView);
 
-    return Scaffold(
+    return AppScaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _maxContentWidth),
@@ -77,7 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildTvBody(BuildContext context, List<Widget> sections) {
     final theme = Theme.of(context);
-    return Scaffold(
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,18 +181,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 32),
           child: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(children: sections.sublist(0, 3)),
-                        ),
-                        Expanded(
-                          child: Column(children: sections.sublist(3)),
-                        ),
-                      ],
-                    )
-                  : Column(children: sections),
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(children: sections.sublist(0, 3)),
+                    ),
+                    Expanded(
+                      child: Column(children: sections.sublist(3)),
+                    ),
+                  ],
+                )
+              : Column(children: sections),
         );
       },
     );
@@ -263,7 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: const Text('Crossfade Duration'),
                 subtitle: SliderTheme(
                   data: m3eSliderTheme(context),
-                  child: Slider(
+                  child: AppSlider(
                     value: settings.crossfadeDuration,
                     min: 1,
                     max: 10,
@@ -332,8 +336,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (_) => const YoutubeHistoryScreen()),
+                MaterialPageRoute(builder: (_) => const YoutubeHistoryScreen()),
               ),
             ),
             ListTile(
@@ -343,8 +346,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (_) => const DownloadsScreen()),
+                MaterialPageRoute(builder: (_) => const DownloadsScreen()),
               ),
             ),
           ],

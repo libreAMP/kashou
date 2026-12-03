@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../theme/app_theme.dart';
+
+class AppScaffold extends StatelessWidget {
+  const AppScaffold({
+    super.key,
+    required this.body,
+    this.appBar,
+    this.bottomNavigationBar,
+    this.backgroundColor,
+    this.extendBody = false,
+    this.resizeToAvoidBottomInset,
+  });
+
+  final Widget body;
+  final PreferredSizeWidget? appBar;
+  final Widget? bottomNavigationBar;
+  final Color? backgroundColor;
+  final bool extendBody;
+  final bool? resizeToAvoidBottomInset;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!usesLiquidGlass(context) || _AppScaffoldScope.exists(context)) {
+      return Scaffold(
+        body: body,
+        appBar: appBar,
+        bottomNavigationBar: bottomNavigationBar,
+        backgroundColor:
+            usesLiquidGlass(context) ? Colors.transparent : backgroundColor,
+        extendBody: extendBody,
+        resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      );
+    }
+
+    final materialAppBar = appBar;
+    final glassAppBar = materialAppBar is AppBar
+        ? GlassAppBar(
+            title: materialAppBar.title,
+            leading: materialAppBar.leading,
+            actions: materialAppBar.actions,
+            centerTitle: materialAppBar.centerTitle ?? true,
+            toolbarHeight: materialAppBar.toolbarHeight ?? kToolbarHeight,
+            bottom: materialAppBar.bottom,
+          )
+        : appBar;
+
+    return _AppScaffoldScope(
+      child: Material(
+        type: MaterialType.transparency,
+        child: GlassScaffold(
+          body: body,
+          appBar: glassAppBar,
+          bottomBar: bottomNavigationBar,
+          background: const _LiquidGlassBackground(),
+          backgroundColor:
+              backgroundColor ?? Theme.of(context).colorScheme.surface,
+          statusBarStyle: GlassStatusBarStyle.auto,
+          extendBody: extendBody,
+          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+        ),
+      ),
+    );
+  }
+}
+
+class _AppScaffoldScope extends InheritedWidget {
+  const _AppScaffoldScope({required super.child});
+
+  static bool exists(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_AppScaffoldScope>() != null;
+
+  @override
+  bool updateShouldNotify(_AppScaffoldScope oldWidget) => false;
+}
+
+class _LiquidGlassBackground extends StatelessWidget {
+  const _LiquidGlassBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(color: Theme.of(context).colorScheme.surface);
+  }
+}

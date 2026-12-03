@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/library_provider.dart';
@@ -47,7 +48,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: _buildResults(context),
     );
 
-    return Scaffold(
+    return AppScaffold(
       backgroundColor: scheme.surface,
       body: SafeArea(
         bottom: false,

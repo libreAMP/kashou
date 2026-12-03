@@ -1,8 +1,11 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../screens/downloads_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import 'glass_surface.dart';
 import 'mini_player.dart';
 
 class NavItem {
@@ -13,7 +16,7 @@ class NavItem {
   final String label;
 }
 
-class PlayerNavBar extends StatefulWidget {
+class PlayerNavBar extends StatefulWidget implements PreferredSizeWidget {
   const PlayerNavBar({
     super.key,
     required this.items,
@@ -34,6 +37,9 @@ class PlayerNavBar extends StatefulWidget {
   final VoidCallback onPlayerDismiss;
   final ValueChanged<double>? onPlayerExpandDragUpdate;
   final ValueChanged<double>? onPlayerExpandDragEnd;
+
+  @override
+  Size get preferredSize => Size.fromHeight(hasPlayer ? 186 : 104);
 
   @override
   State<PlayerNavBar> createState() => _PlayerNavBarState();
@@ -98,6 +104,7 @@ class _PlayerNavBarState extends State<PlayerNavBar>
 
   @override
   Widget build(BuildContext context) {
+    if (usesLiquidGlass(context)) return _buildLiquidGlassBar(context);
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final t = (_expandAnim.value * (1 - _slide)).clamp(0.0, 1.0);
     final radius = BorderRadius.vertical(
@@ -155,6 +162,58 @@ class _PlayerNavBarState extends State<PlayerNavBar>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [SizedBox(width: width, child: pill)],
+      ),
+    );
+  }
+
+  Widget _buildLiquidGlassBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return GlassTabBar.bottom(
+      tabs: [
+        for (final item in widget.items)
+          GlassTab(
+            label: item.label,
+            icon: Icon(switch (item.label) {
+              'Stream' => CupertinoIcons.compass,
+              'Local' => CupertinoIcons.folder,
+              _ => CupertinoIcons.music_albums,
+            }),
+            activeIcon: Icon(switch (item.label) {
+              'Stream' => CupertinoIcons.compass_fill,
+              'Local' => CupertinoIcons.folder_fill,
+              _ => CupertinoIcons.music_albums_fill,
+            }),
+          ),
+      ],
+      selectedIndex: widget.selectedIndex,
+      onTabSelected: widget.onDestinationSelected,
+      bottomAccessory: widget.hasPlayer
+          ? MiniPlayer(
+              onTap: widget.onPlayerTap,
+              onDismiss: widget.onPlayerDismiss,
+              onExpandDragUpdate: widget.onPlayerExpandDragUpdate,
+              onExpandDragEnd: widget.onPlayerExpandDragEnd,
+            )
+          : null,
+      bottomAccessoryEnabled: widget.hasPlayer,
+      bottomAccessoryHeight: widget.hasPlayer ? 76 : null,
+      selectedIconColor: scheme.primary,
+      unselectedIconColor: scheme.onSurfaceVariant,
+      iconSize: 25,
+      labelFontSize: 11,
+      settings: LiquidGlassSettings(
+        glassColor: dark ? const Color(0xAA1C1C1E) : const Color(0xAAF2F2F7),
+        thickness: 30,
+        blur: 2,
+        chromaticAberration: 0.01,
+        lightAngle: GlassDefaults.lightAngle,
+        lightIntensity: 0.2,
+        ambientStrength: 0,
+        refractiveIndex: 1.2,
+        fresnelStrength: 0,
+        saturation: 1.2,
+        specularSharpness: GlassSpecularSharpness.medium,
       ),
     );
   }
@@ -306,12 +365,12 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
       scheme.surfaceContainerLow,
     );
 
-    return AnimatedContainer(
+    final rail = AnimatedContainer(
       duration: EMotion.medium,
       curve: EMotion.standard,
       width: _showExtended ? 220.0 : 76.0,
       decoration: BoxDecoration(
-        color: surfaceColor,
+        color: usesLiquidGlass(context) ? Colors.transparent : surfaceColor,
       ),
       child: Focus(
         canRequestFocus: false,
@@ -415,6 +474,18 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+    if (!usesLiquidGlass(context)) return rail;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: SizedBox(
+        height: double.infinity,
+        child: GlassSurface(
+          borderRadius: BorderRadius.circular(28),
+          shadow: true,
+          child: rail,
         ),
       ),
     );
@@ -593,21 +664,30 @@ class PlayerDockBar extends StatelessWidget {
         heightFactor: hasPlayer ? 1.0 : 0.0,
         duration: EMotion.fast,
         curve: EMotion.standard,
-        child: Container(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
-            border: Border(
-              top: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
+        child: usesLiquidGlass(context)
+            ? GlassSurface(
+                borderRadius: BorderRadius.zero,
+                child: MiniPlayer(
+                  embedded: true,
+                  onTap: onPlayerTap,
+                  onDismiss: onPlayerDismiss,
+                ),
+              )
+            : Container(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  border: Border(
+                    top: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ),
+                child: MiniPlayer(
+                  embedded: true,
+                  onTap: onPlayerTap,
+                  onDismiss: onPlayerDismiss,
+                ),
               ),
-            ),
-          ),
-          child: MiniPlayer(
-            embedded: true,
-            onTap: onPlayerTap,
-            onDismiss: onPlayerDismiss,
-          ),
-        ),
       ),
     );
   }

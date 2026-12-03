@@ -4,10 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/app_theme.dart';
+
 // most saturated pixel makes a livelier seed than a plain average
 Future<Color?> dominantColor(Uint8List bytes) async {
   try {
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 24, targetHeight: 24);
+    final codec = await ui.instantiateImageCodec(bytes,
+        targetWidth: 24, targetHeight: 24);
     final frame = await codec.getNextFrame();
     final data = await frame.image.toByteData();
     if (data == null) return null;
@@ -23,8 +26,8 @@ Future<Color?> dominantColor(Uint8List bytes) async {
       final score = sat * max;
       if (score > bestScore) {
         bestScore = score;
-        best = Color.fromARGB(255, data.getUint8(i), data.getUint8(i + 1),
-            data.getUint8(i + 2));
+        best = Color.fromARGB(
+            255, data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
       }
     }
     return best;
@@ -34,6 +37,7 @@ Future<Color?> dominantColor(Uint8List bytes) async {
 }
 
 class ThemeProvider extends ChangeNotifier {
+  AppAppearance _appearance = AppAppearance.material;
   ThemeMode _themeMode = ThemeMode.system;
   bool _useMaterialYou = true;
   bool _pureBlack = false;
@@ -42,6 +46,7 @@ class ThemeProvider extends ChangeNotifier {
   Color? _artSeed;
   bool _isLoaded = false;
 
+  AppAppearance get appearance => _appearance;
   ThemeMode get themeMode => _themeMode;
   bool get pureBlack => _pureBlack;
   bool get useMaterialYou => _themeSource == 'system';
@@ -57,13 +62,17 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> _loadPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      _appearance =
+          AppAppearance.values.asNameMap()[prefs.getString('appearance')] ??
+              AppAppearance.material;
       final themeModeIndex = prefs.getInt('theme_mode') ?? 0;
-      _themeMode = themeModeIndex < ThemeMode.values.length 
-          ? ThemeMode.values[themeModeIndex] 
+      _themeMode = themeModeIndex < ThemeMode.values.length
+          ? ThemeMode.values[themeModeIndex]
           : ThemeMode.system;
       _useMaterialYou = prefs.getBool('use_material_you') ?? true;
       _pureBlack = prefs.getBool('pure_black') ?? false;
-      _themeSource = prefs.getString('theme_source') ?? (_useMaterialYou ? 'system' : 'accent');
+      _themeSource = prefs.getString('theme_source') ??
+          (_useMaterialYou ? 'system' : 'accent');
       _accentColor = Color(
         prefs.getInt('accent_color') ?? Colors.deepPurple.toARGB32(),
       );
@@ -74,6 +83,13 @@ class ThemeProvider extends ChangeNotifier {
       _isLoaded = true;
       notifyListeners();
     }
+  }
+
+  Future<void> setAppearance(AppAppearance appearance) async {
+    _appearance = appearance;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('appearance', appearance.name);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

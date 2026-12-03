@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../providers/theme_provider.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
@@ -27,6 +30,11 @@ class PersonalizationScreen extends StatelessWidget {
 
   // desktop windows get a centered column instead of the phone-width list
   static const double _desktopMaxContentWidth = 720;
+  static const _themeModes = [
+    ThemeMode.light,
+    ThemeMode.dark,
+    ThemeMode.system,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +42,9 @@ class PersonalizationScreen extends StatelessWidget {
       slivers: [
         SliverAppBar.large(
           title: const Text('Personalization'),
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: usesLiquidGlass(context)
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -44,9 +54,9 @@ class PersonalizationScreen extends StatelessWidget {
       ],
     );
 
-    if (!isDesktop) return Scaffold(body: scrollView);
+    if (!isDesktop) return AppScaffold(body: scrollView);
 
-    return Scaffold(
+    return AppScaffold(
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _desktopMaxContentWidth),
@@ -63,33 +73,67 @@ class PersonalizationScreen extends StatelessWidget {
           builder: (context, theme, child) => SettingsSection(
             title: 'Theme',
             children: [
+              ListTile(
+                leading: const Icon(Icons.phone_iphone_rounded),
+                title: const Text('Appearance'),
+                subtitle: const Text('Material Design or Apple Liquid Glass'),
+                trailing: M3ESelect<AppAppearance>(
+                  value: theme.appearance,
+                  labelOf: (value) => switch (value) {
+                    AppAppearance.material => 'Material',
+                    AppAppearance.liquidGlass => 'Liquid Glass',
+                  },
+                  items: AppAppearance.values,
+                  onChanged: theme.setAppearance,
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('Auto'),
-                        icon: Icon(Icons.brightness_auto),
-                      ),
-                    ],
-                    selected: {theme.themeMode},
-                    onSelectionChanged: (Set<ThemeMode> selection) {
-                      theme.setThemeMode(selection.first);
-                    },
-                  ),
+                  child: usesLiquidGlass(context)
+                      ? GlassSegmentedControl(
+                          segments: const [
+                            GlassSegment(
+                              label: 'Light',
+                              icon: Icon(Icons.light_mode),
+                            ),
+                            GlassSegment(
+                              label: 'Dark',
+                              icon: Icon(Icons.dark_mode),
+                            ),
+                            GlassSegment(
+                              label: 'Auto',
+                              icon: Icon(Icons.brightness_auto),
+                            ),
+                          ],
+                          selectedIndex: _themeModes.indexOf(theme.themeMode),
+                          onSegmentSelected: (index) =>
+                              theme.setThemeMode(_themeModes[index]),
+                        )
+                      : SegmentedButton<ThemeMode>(
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              label: Text('Light'),
+                              icon: Icon(Icons.light_mode),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              label: Text('Dark'),
+                              icon: Icon(Icons.dark_mode),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              label: Text('Auto'),
+                              icon: Icon(Icons.brightness_auto),
+                            ),
+                          ],
+                          selected: {theme.themeMode},
+                          onSelectionChanged: (Set<ThemeMode> selection) {
+                            theme.setThemeMode(selection.first);
+                          },
+                        ),
                 ),
               ),
               if (theme.themeMode != ThemeMode.light)

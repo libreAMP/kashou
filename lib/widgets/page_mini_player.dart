@@ -8,8 +8,13 @@ import '../utils/platform.dart';
 import 'mini_player.dart';
 
 // pushed pages get the same mini player the main shell has
-class PageMiniPlayer extends StatefulWidget {
-  const PageMiniPlayer({super.key});
+class PageMiniPlayer extends StatefulWidget implements PreferredSizeWidget {
+  const PageMiniPlayer({super.key, required this.hasPlayer});
+
+  final bool hasPlayer;
+
+  @override
+  Size get preferredSize => Size.fromHeight(hasPlayer ? 76 : 0);
 
   @override
   State<PageMiniPlayer> createState() => _PageMiniPlayerState();

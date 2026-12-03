@@ -38,6 +38,7 @@ class DownloadJob {
         'duration': track.duration.inMilliseconds,
         'sourceUrl': track.sourceUrl,
         'artistId': track.artistId,
+        'thumbnailUrl': track.thumbnailUrl,
         'thumbUrl': thumbUrl,
         'progress': progress,
         'status': status,
@@ -55,6 +56,7 @@ class DownloadJob {
         duration: Duration(milliseconds: json['duration'] as int? ?? 0),
         sourceUrl: json['sourceUrl'] as String?,
         artistId: json['artistId'] as String?,
+        thumbnailUrl: json['thumbnailUrl'] as String?,
       ),
       thumbUrl: json['thumbUrl'] as String?,
       progress: (json['progress'] as num?)?.toDouble() ?? 0,
@@ -219,7 +221,11 @@ class DownloadManager extends ChangeNotifier {
     final track = job.track;
     final uri = Uri.tryParse(track.sourceUrl ?? track.path);
     final vid = uri?.queryParameters['v'] ??
-        (uri != null && uri.host.contains('youtu.be') && uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null);
+        (uri != null &&
+                uri.host.contains('youtu.be') &&
+                uri.pathSegments.isNotEmpty
+            ? uri.pathSegments.first
+            : null);
     if (vid == null) throw Exception('Not a youtube track');
 
     final info = await YoutubeService.instance.fetchStreams(vid);
@@ -235,11 +241,11 @@ class DownloadManager extends ChangeNotifier {
       orElse: () => sorted.first,
     );
 
-    final safeTitle = info.title.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
-    final safeArtist = track.artist.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
-    final ext = stream.mimeType.contains('mp4')
-        ? '.m4a'
-        : (stream.mimeType.contains('webm') ? '.webm' : '.opus');
+    final safeTitle =
+        info.title.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
+    final safeArtist =
+        track.artist.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
+    final ext = stream.mimeType.contains('webm') ? '.opus' : '.m4a';
     final filename = '$safeTitle - $safeArtist$ext';
 
     final downloadDir = await DownloadStore.dir();
@@ -290,7 +296,8 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _hls(String playlistUrl, File outputFile, DownloadJob job) async {
+  Future<void> _hls(
+      String playlistUrl, File outputFile, DownloadJob job) async {
     final client = http.Client();
     try {
       final playlistResponse = await client.get(Uri.parse(playlistUrl));
