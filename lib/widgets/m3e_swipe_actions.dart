@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pressable.dart';
+import 'app_icon.dart';
 
 class M3ESwipeActions extends StatefulWidget {
   const M3ESwipeActions({
@@ -96,7 +97,7 @@ class _M3ESwipeActionsState extends State<M3ESwipeActions> {
                                     child: SizedBox(
                                       width: _buttonSize,
                                       height: _buttonSize,
-                                      child: Icon(
+                                      child: AppIcon(
                                         action.icon,
                                         size: 22,
                                         color: action.filled

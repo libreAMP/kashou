@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
 import 'morph_shape.dart';
+import 'app_icon.dart';
+import '../theme/app_theme.dart';
 
 class EmptyShape extends StatelessWidget {
   const EmptyShape({
@@ -27,13 +29,17 @@ class EmptyShape extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MorphShape(
-              from: MaterialShapes.softBurst,
-              size: 120,
-              spin: true,
-              color: scheme.secondaryContainer,
-              child: Icon(icon, size: 44, color: scheme.onSecondaryContainer),
-            ),
+            if (usesLiquidGlass(context))
+              AppIcon(icon, size: 56, color: scheme.onSurfaceVariant)
+            else
+              MorphShape(
+                from: MaterialShapes.softBurst,
+                size: 120,
+                spin: true,
+                color: scheme.secondaryContainer,
+                child:
+                    AppIcon(icon, size: 44, color: scheme.onSecondaryContainer),
+              ),
             const SizedBox(height: 22),
             Text(title,
                 style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),

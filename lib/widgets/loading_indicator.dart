@@ -1,6 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 import 'package:material3_expressive_loading_indicator/material3_expressive_loading_indicator.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
+
+import '../theme/app_theme.dart';
 
 class KashouLoader extends StatelessWidget {
   final double size;
@@ -19,10 +22,21 @@ class KashouLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ExpressiveLoadingIndicator(
-      color: color ?? Theme.of(context).colorScheme.primary,
-      polygons: _shapes,
-      constraints: BoxConstraints.tight(Size.square(size)),
+    if (usesLiquidGlass(context)) {
+      return SizedBox.square(
+        dimension: size,
+        child: CupertinoActivityIndicator(radius: size * 0.32, color: color),
+      );
+    }
+    return Center(
+      child: SizedBox.square(
+        dimension: size,
+        child: ExpressiveLoadingIndicator(
+          color: color ?? Theme.of(context).colorScheme.primary,
+          polygons: _shapes,
+          constraints: BoxConstraints.tight(Size.square(size)),
+        ),
+      ),
     );
   }
 }

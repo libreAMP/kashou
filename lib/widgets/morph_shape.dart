@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
@@ -72,6 +73,30 @@ class _MorphShapeState extends State<MorphShape>
 
   @override
   Widget build(BuildContext context) {
+    // glass keeps shapes still
+    if (usesLiquidGlass(context)) {
+      final square = widget.from == MaterialShapes.square;
+      final shape = square
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
+          : const CircleBorder();
+      final plain = Material(
+        color: widget.color ??
+            Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox.square(
+          dimension: widget.size,
+          child: Center(child: widget.child),
+        ),
+      );
+      if (widget.onTap == null) return plain;
+      return CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: Size.zero,
+        onPressed: widget.onTap,
+        child: plain,
+      );
+    }
     return TweenAnimationBuilder<double>(
       tween: Tween(end: widget.morphed ? 1 : 0),
       duration: EMotion.medium,

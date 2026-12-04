@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/radii.dart';
+import 'app_icon.dart';
 
 // no size means fill the parent width
 class SquareArt extends StatelessWidget {
@@ -30,7 +31,7 @@ class SquareArt extends StatelessWidget {
     Widget fallback() => Container(
           color: scheme.surfaceContainerHighest,
           alignment: Alignment.center,
-          child: Icon(fallbackIcon,
+          child: AppIcon(fallbackIcon,
               color: scheme.onSurfaceVariant, size: (size ?? 96) * 0.32),
         );
 

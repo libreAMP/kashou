@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/playlist.dart';
 import '../screens/album_detail_screen.dart';
+import 'app_icon.dart';
 
 class PlaylistCard extends StatelessWidget {
   final Playlist playlist;
@@ -130,7 +131,7 @@ class PlaylistCard extends StatelessWidget {
   Widget _buildPlaceholder(BuildContext context) {
     return Container(
       color: Theme.of(context).colorScheme.secondaryContainer,
-      child: Icon(
+      child: AppIcon(
         Icons.playlist_play,
         size: 64,
         color: Theme.of(context).colorScheme.onSecondaryContainer,

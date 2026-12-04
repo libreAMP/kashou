@@ -77,7 +77,8 @@ class _M3ERefreshState extends State<M3ERefresh> {
       _armed = true;
     }
 
-    final isRelease = (n is ScrollUpdateNotification && n.dragDetails == null) ||
+    final isRelease = (n is ScrollUpdateNotification &&
+            n.dragDetails == null) ||
         n is ScrollEndNotification ||
         (n is UserScrollNotification && n.direction == ScrollDirection.idle);
 
@@ -131,8 +132,7 @@ class _M3ERefreshState extends State<M3ERefresh> {
                   child: AnimatedScale(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOutBack,
-                    scale:
-                        _busy ? 1.0 : (0.5 + 0.5 * progress).clamp(0.0, 1.0),
+                    scale: _busy ? 1.0 : (0.5 + 0.5 * progress).clamp(0.0, 1.0),
                     child: Container(
                       width: 44,
                       height: 44,

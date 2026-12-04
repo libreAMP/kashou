@@ -8,6 +8,7 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'morph_shape.dart';
 import 'now_playing_bars.dart';
+import 'app_icon.dart';
 
 class M3ECoverCard extends StatefulWidget {
   const M3ECoverCard({
@@ -204,7 +205,7 @@ class _PlayAction extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     if (usesLiquidGlass(context)) {
       return GlassIconButton(
-        icon: Icon(
+        icon: AppIcon(
           playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
         ),
         semanticLabel: playing ? 'Pause' : 'Play',
@@ -225,7 +226,7 @@ class _PlayAction extends StatelessWidget {
         onTap: onTap,
         child: playing
             ? NowPlayingBars(color: scheme.onPrimary, size: size * 0.42)
-            : Icon(
+            : AppIcon(
                 Icons.play_arrow_rounded,
                 size: size * 0.63,
                 color: scheme.onPrimary,
