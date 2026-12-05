@@ -152,15 +152,36 @@ void main() async {
     LiquidGlassWidgets.wrap(
       adaptiveQuality: false,
       brightnessResolver: Theme.maybeBrightnessOf,
-      theme: GlassThemeData.simple(
-        blur: 4,
-        thickness: 10,
-        chromaticAberration: 0.01,
-        lightIntensity: 0.7,
-        ambientStrength: 0,
-        refractiveIndex: 1.2,
-        saturation: 1.2,
-        quality: GlassQuality.standard,
+      // premium bleeds hidden tabs into the shared layer
+      // near opaque like apple bars so bright edges dont leak a ring
+      theme: GlassThemeData(
+        light: GlassThemeVariant(
+          settings: GlassThemeSettings.ios27Light.copyWith(
+              rimLight: 0,
+              rimShade: 0,
+              glassColor: const Color(0xEBF0F0F3),
+              thickness: 12,
+              refractiveIndex: 1.1,
+              lightAngle: 1.5708,
+              lightIntensity: 0.75,
+              ambientStrength: 0,
+              blur: 8),
+          quality: GlassQuality.standard,
+        ),
+        dark: GlassThemeVariant(
+          settings: GlassThemeSettings.ios27Dark.copyWith(
+              rimLight: 0,
+              rimShade: 0,
+              glassColor: const Color(0xEB262628),
+              thickness: 12,
+              refractiveIndex: 1.1,
+              lightAngle: 1.5708,
+              lightIntensity: 0.3,
+              ambientStrength: 0,
+              saturation: 1.2,
+              blur: 8),
+          quality: GlassQuality.standard,
+        ),
       ),
       child: const KashouApp(),
     ),
@@ -325,6 +346,10 @@ class KashouApp extends StatelessWidget {
                       navigationMode: isTv
                           ? NavigationMode.directional
                           : NavigationMode.traditional,
+                      textScaler: isDesktop && usesLiquidGlass(context)
+                          ? MediaQuery.textScalerOf(context)
+                              .clamp(maxScaleFactor: 0.92)
+                          : MediaQuery.textScalerOf(context),
                     ),
                     child: child!,
                   ),
@@ -658,38 +683,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
 
     if (isWideLayout) {
+      final content = Row(
+        children: [
+          PlayerNavRail(
+            items: _navItems,
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onItemTapped,
+          ),
+          Expanded(child: body),
+        ],
+      );
+      final dock = Consumer<AudioProvider>(
+        builder: (context, audioProvider, child) {
+          final route = ModalRoute.of(context);
+          final isModalOpen = route != null && !route.isFirst;
+          final hasPlayer = audioProvider.currentTrack != null &&
+              _showMiniPlayer &&
+              !isModalOpen;
+          return PlayerDockBar(
+            hasPlayer: hasPlayer,
+            onPlayerTap: _openNowPlaying,
+            onPlayerDismiss: _dismissMiniPlayer,
+          );
+        },
+      );
       return AppScaffold(
         resizeToAvoidBottomInset: false,
-        body: Column(
-          children: [
-            Expanded(
-              child: Row(
+        body: usesLiquidGlass(context)
+            ? Stack(
                 children: [
-                  PlayerNavRail(
-                    items: _navItems,
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: _onItemTapped,
-                  ),
-                  Expanded(child: body),
+                  Positioned.fill(child: content),
+                  Positioned(left: 0, right: 0, bottom: 0, child: dock),
                 ],
-              ),
-            ),
-            Consumer<AudioProvider>(
-              builder: (context, audioProvider, child) {
-                final route = ModalRoute.of(context);
-                final isModalOpen = route != null && !route.isFirst;
-                final hasPlayer = audioProvider.currentTrack != null &&
-                    _showMiniPlayer &&
-                    !isModalOpen;
-                return PlayerDockBar(
-                  hasPlayer: hasPlayer,
-                  onPlayerTap: _openNowPlaying,
-                  onPlayerDismiss: _dismissMiniPlayer,
-                );
-              },
-            ),
-          ],
-        ),
+              )
+            : Column(children: [Expanded(child: content), dock]),
       );
     }
 

@@ -34,11 +34,6 @@ void showToast(String message) {
                   vertical: 14,
                 ),
                 shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-                settings: LiquidGlassSettings(
-                  blur: 20,
-                  thickness: 30,
-                  glassColor: scheme.surface.withValues(alpha: 0.68),
-                ),
                 child: Text(
                   message,
                   textAlign: TextAlign.center,

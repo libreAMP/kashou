@@ -19,6 +19,11 @@ class KashouAppearance extends ThemeExtension<KashouAppearance> {
       t < 0.5 ? this : (other ?? this);
 }
 
+const double kPageMaxWidth = 1100;
+
+double get glassTitleSize => isDesktop ? 14 : 16;
+double get glassSubtitleSize => isDesktop ? 12 : 14;
+
 bool usesLiquidGlass(BuildContext context) =>
     Theme.of(context).extension<KashouAppearance>()?.value ==
     AppAppearance.liquidGlass;
@@ -126,6 +131,11 @@ ThemeData buildKashouTheme(
       bodySmall: boldText.bodySmall?.copyWith(fontSize: 12.5),
       labelLarge: boldText.labelLarge?.copyWith(fontSize: 13.5),
       labelMedium: boldText.labelMedium?.copyWith(fontSize: 12.5),
+      displaySmall: boldText.displaySmall?.copyWith(fontSize: 30),
+      headlineLarge: boldText.headlineLarge?.copyWith(fontSize: 26),
+      headlineMedium: boldText.headlineMedium?.copyWith(fontSize: 23),
+      headlineSmall: boldText.headlineSmall?.copyWith(fontSize: 19),
+      titleLarge: boldText.titleLarge?.copyWith(fontSize: 18),
     );
   }
   return ThemeData(
@@ -135,7 +145,18 @@ ThemeData buildKashouTheme(
     extensions: [KashouAppearance(appearance)],
     splashFactory: InkSparkle.splashFactory,
     dialogTheme: DialogThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rXl)),
+      backgroundColor: appearance == AppAppearance.liquidGlass
+          ? scheme.surfaceContainer.withValues(alpha: 0.6)
+          : null,
+      elevation: appearance == AppAppearance.liquidGlass ? 0 : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(
+            appearance == AppAppearance.liquidGlass ? 30 : rXl),
+        side: appearance == AppAppearance.liquidGlass
+            ? BorderSide(
+                color: Colors.white.withValues(alpha: 0.14), width: 0.7)
+            : BorderSide.none,
+      ),
       titleTextStyle: boldText.headlineMedium?.copyWith(
         color: scheme.onSurface,
         fontWeight: FontWeight.w800,
@@ -183,6 +204,36 @@ ThemeData buildKashouTheme(
         ),
       ),
     ),
+    filledButtonTheme: appearance == AppAppearance.liquidGlass
+        ? FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
+              foregroundColor: scheme.primary,
+              elevation: 0,
+              textStyle: TextStyle(
+                  fontSize: glassTitleSize, fontWeight: FontWeight.w600),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          )
+        : null,
+    inputDecorationTheme: appearance == AppAppearance.liquidGlass
+        ? InputDecorationTheme(
+            filled: true,
+            fillColor: scheme.onSurface.withValues(alpha: 0.08),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none),
+          )
+        : null,
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd)),

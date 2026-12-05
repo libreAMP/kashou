@@ -17,7 +17,6 @@ class GlassSurface extends StatelessWidget {
     this.shadow = false,
     this.shadowOffset = const Offset(0, 8),
     this.shadowBlur = 28,
-    this.rimOpacity,
   });
 
   final Widget child;
@@ -28,7 +27,6 @@ class GlassSurface extends StatelessWidget {
   final bool shadow;
   final Offset shadowOffset;
   final double shadowBlur;
-  final double? rimOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +45,10 @@ class GlassSurface extends StatelessWidget {
         shape: LiquidRoundedSuperellipse(
           borderRadius: borderRadius.topLeft.x,
         ),
-        settings: LiquidGlassSettings(
-          blur: 2,
-          thickness: 30,
-          glassColor: tint,
-          lightAngle: GlassDefaults.lightAngle,
-          lightIntensity: 0.2,
-          ambientStrength: 0,
-          refractiveIndex: 1.2,
-          saturation: 1.2,
-          chromaticAberration: 0.01,
-          fresnelStrength: 0,
-        ),
+        settings: GlassThemeData.of(context)
+            .settingsFor(context)
+            ?.copyWith(rimLight: 0, rimShade: 0, edgeAbsorption: 0)
+            .applyTo(const LiquidGlassSettings()),
         clipBehavior: Clip.antiAlias,
         child: child,
       );
@@ -72,9 +62,6 @@ class GlassSurface extends StatelessWidget {
           Colors.black.withValues(alpha: dark ? 0.1 : 0.02),
         ],
         stops: const [0, 0.52, 1],
-      );
-      final rim = Colors.white.withValues(
-        alpha: rimOpacity ?? (dark ? 0.16 : 0.6),
       );
 
       glass = ClipRRect(
@@ -95,16 +82,6 @@ class GlassSurface extends StatelessWidget {
               ),
             ),
             Padding(padding: padding, child: child),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: borderRadius,
-                    border: Border.all(color: rim),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       );
