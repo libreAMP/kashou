@@ -14,6 +14,8 @@ import 'm3e_list.dart';
 import 'morph_shape.dart';
 import 'square_art.dart';
 import 'track_options_sheet.dart';
+import 'app_sheet.dart';
+import 'app_icon.dart';
 
 class ArtistCard extends StatefulWidget {
   final Artist artist;
@@ -159,7 +161,7 @@ class _ArtistCardState extends State<ArtistCard> {
   }
 
   void _showArtistDetails(BuildContext context) {
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) => DraggableScrollableSheet(
@@ -255,7 +257,7 @@ class _ArtistSheetState extends State<_ArtistSheet> {
               onPressed: _tracks.isEmpty ? null : _play,
               style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(56)),
-              icon: const Icon(Icons.play_arrow_rounded),
+              icon: const AppIcon(Icons.play_arrow_rounded),
               label: const Text('Play all'),
             ),
           ),
@@ -267,7 +269,7 @@ class _ArtistSheetState extends State<_ArtistSheet> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(rMd)),
             ),
-            icon: const Icon(Icons.shuffle_rounded),
+            icon: const AppIcon(Icons.shuffle_rounded),
             tooltip: 'Shuffle',
           ),
         ],

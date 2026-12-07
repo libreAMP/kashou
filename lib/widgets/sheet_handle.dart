@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 Widget sheetHandle(BuildContext context) {
   return Center(
     child: Container(
@@ -34,6 +36,27 @@ class SheetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (usesLiquidGlass(context)) {
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 22),
+        minTileHeight: 52,
+        title: title,
+        titleTextStyle: Theme.of(context)
+            .textTheme
+            .bodyLarge
+            ?.copyWith(fontSize: glassTitleSize, color: scheme.onSurface),
+        subtitle: subtitle,
+        trailing: IconTheme.merge(
+          data: IconThemeData(size: 22, color: scheme.onSurface),
+          child: leading,
+        ),
+        shape: Border(
+          bottom: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.3), width: 0.5),
+        ),
+        onTap: onTap,
+      );
+    }
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
       minTileHeight: 60,
