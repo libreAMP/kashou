@@ -14,6 +14,8 @@ import 'm3e_menu.dart';
 import 'sheet_handle.dart';
 import 'square_art.dart';
 import 'track_info_sheet.dart';
+import 'app_sheet.dart';
+import 'app_icon.dart';
 
 void showTrackOptionsSheet(BuildContext context, Track track,
     {String? playlistId, Offset? anchor}) {
@@ -28,7 +30,7 @@ void showTrackOptionsSheet(BuildContext context, Track track,
   }
   // on desktop a centered, width-constrained dialog replaces the bottom sheet
   if (isDesktop) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => Dialog(
         child: ConstrainedBox(
@@ -39,7 +41,7 @@ void showTrackOptionsSheet(BuildContext context, Track track,
               children: [
                 _headerTile(track, isOnline,
                     trailing: IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                       tooltip: 'Close',
                       onPressed: () => Navigator.pop(dialogContext),
                     )),
@@ -54,7 +56,7 @@ void showTrackOptionsSheet(BuildContext context, Track track,
     );
     return;
   }
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     isScrollControlled: true,
     builder: (sheetContext) => SafeArea(
@@ -182,7 +184,7 @@ List<Widget> _optionTiles(
     for (final action
         in _trackActions(sheetContext, track, isOnline, playlistId))
       SheetTile(
-        leading: Icon(action.icon),
+        leading: AppIcon(action.icon),
         title: Text(action.label),
         onTap: () {
           Navigator.pop(sheetContext);
@@ -233,7 +235,7 @@ List<Widget> _menuRows(
 
 void showAddToPlaylistDialog(BuildContext context, Track track) {
   final library = Provider.of<LibraryProvider>(context, listen: false);
-  showDialog(
+  showAppDialog(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(
@@ -249,7 +251,7 @@ void showAddToPlaylistDialog(BuildContext context, Track track) {
           shrinkWrap: true,
           children: [
             ListTile(
-              leading: const Icon(Icons.add_rounded),
+              leading: const AppIcon(Icons.add_rounded),
               title: const Text('New playlist'),
               onTap: () async {
                 Navigator.pop(dialogContext);
@@ -280,7 +282,7 @@ void showAddToPlaylistDialog(BuildContext context, Track track) {
 
 Future<String?> _promptName(BuildContext context) {
   final controller = TextEditingController();
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       title: Text(

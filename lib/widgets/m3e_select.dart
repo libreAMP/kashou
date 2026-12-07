@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import 'm3e_menu.dart';
+import 'app_icon.dart';
 
 class M3ESelect<T> extends StatefulWidget {
   const M3ESelect({
@@ -30,13 +31,33 @@ class _M3ESelectState<T> extends State<M3ESelect<T>> {
   @override
   Widget build(BuildContext context) {
     if (usesLiquidGlass(context)) {
+      final scheme = Theme.of(context).colorScheme;
       return ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 180),
-        child: GlassPicker(
-          value: widget.labelOf(widget.value),
-          width: 180,
-          height: 40,
+        constraints: const BoxConstraints(maxWidth: 150),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => _open(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    widget.labelOf(widget.value),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontSize: glassTitleSize,
+                        color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                AppIcon(CupertinoIcons.chevron_up_chevron_down,
+                    size: 15, color: scheme.onSurfaceVariant),
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -78,7 +99,7 @@ class _M3ESelectState<T> extends State<M3ESelect<T>> {
                   turns: _isOpen ? 0.5 : 0.0,
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeInOutCubicEmphasized,
-                  child: Icon(
+                  child: AppIcon(
                     Icons.arrow_drop_down_rounded,
                     size: 22,
                     color: _isOpen

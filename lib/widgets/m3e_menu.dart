@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
+import 'app_icon.dart';
 
 class M3EMenuItem {
   const M3EMenuItem({
@@ -57,19 +58,22 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
     final dense = widget.dense;
     final enabled = item.onTap != null;
 
+    final glass = usesLiquidGlass(context);
     final fg = item.destructive
         ? scheme.onErrorContainer
-        : item.selected
+        : item.selected && !glass
             ? scheme.onSecondaryContainer
             : scheme.onSurface;
 
-    final bg = item.selected
+    final bg = item.selected && !glass
         ? scheme.secondaryContainer
         : _hovered && enabled
-            ? scheme.surfaceContainerHighest
+            ? (glass
+                ? scheme.onSurface.withValues(alpha: 0.08)
+                : scheme.surfaceContainerHighest)
             : Colors.transparent;
 
-    final rowRadius = BorderRadius.circular(12);
+    final rowRadius = BorderRadius.circular(glass ? 8 : 12);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -93,16 +97,14 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
               child: Row(
                 children: [
                   if (item.selected) ...[
-                    Icon(
+                    AppIcon(
                       Icons.check_rounded,
                       size: dense ? 18 : 20,
-                      color: item.destructive
-                          ? scheme.onErrorContainer
-                          : scheme.onSecondaryContainer,
+                      color: item.destructive ? scheme.onErrorContainer : fg,
                     ),
                     const SizedBox(width: 10),
                   ] else if (item.icon != null) ...[
-                    Icon(
+                    AppIcon(
                       item.icon,
                       size: dense ? 18 : 20,
                       color: item.destructive
@@ -120,9 +122,12 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
                               ? theme.textTheme.bodyMedium
                               : theme.textTheme.bodyLarge)
                           ?.copyWith(
+                        fontSize:
+                            usesLiquidGlass(context) ? glassTitleSize : null,
                         color: enabled ? fg : scheme.onSurfaceVariant,
-                        fontWeight:
-                            item.selected ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: item.selected && !glass
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -219,13 +224,16 @@ Future<void> showM3EMenu(
     final horizontalLimit = math.max(8.0, screen.width - menuMaxWidth - 8);
     final menuLeft = rect.left.clamp(8.0, horizontalLimit).toDouble();
     final menuRight = endGap.clamp(8.0, horizontalLimit).toDouble();
-    final menuMaxHeight = math.max(0.0, screen.height - 16);
-    final menuTop = top
+    final menuMaxHeight = math.min(estimated, screen.height * 0.55);
+    final glassTop = below >= menuMaxHeight + 8 || below >= rect.top
+        ? rect.bottom + 6
+        : math.max(8.0, rect.top - menuMaxHeight - 6);
+    final menuTop = glassTop
         .clamp(
           8.0,
           math.max(
             8.0,
-            screen.height - math.min(estimated, menuMaxHeight) - 8,
+            screen.height - menuMaxHeight - 8,
           ),
         )
         .toDouble();
@@ -234,20 +242,12 @@ Future<void> showM3EMenu(
       barrierDismissible: true,
       barrierLabel: 'Dismiss menu',
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (context, animation, secondaryAnimation) {
-        final dark = Theme.of(context).brightness == Brightness.dark;
         final menu = GlassContainer(
           useOwnLayer: true,
           padding: const EdgeInsets.symmetric(vertical: 8),
-          shape: const LiquidRoundedSuperellipse(borderRadius: 16),
-          settings: LiquidGlassSettings(
-            blur: 20,
-            thickness: 30,
-            glassColor: scheme.surfaceContainer.withValues(
-              alpha: dark ? 0.68 : 0.74,
-            ),
-          ),
+          shape: const LiquidRoundedSuperellipse(borderRadius: 22),
           clipBehavior: Clip.antiAlias,
           child: Material(
             type: MaterialType.transparency,
@@ -270,7 +270,8 @@ Future<void> showM3EMenu(
         );
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeInCubic,
         );
         return Stack(
           children: [
@@ -279,9 +280,19 @@ Future<void> showM3EMenu(
               left: isEnd ? null : menuLeft,
               right: isEnd ? menuRight : null,
               child: ScaleTransition(
-                scale: Tween<double>(begin: 0.96, end: 1).animate(curved),
-                alignment: isEnd ? Alignment.topRight : Alignment.topLeft,
-                child: menu,
+                scale: Tween<double>(begin: 0.6, end: 1).animate(curved),
+                alignment: glassTop < rect.top
+                    ? (isEnd ? Alignment.bottomRight : Alignment.bottomLeft)
+                    : (isEnd ? Alignment.topRight : Alignment.topLeft),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x33000000), blurRadius: 30),
+                    ],
+                  ),
+                  child: menu,
+                ),
               ),
             ),
           ],
