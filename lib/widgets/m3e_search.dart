@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'app_search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
+import 'app_icon.dart';
 
 class M3ESearchBar extends StatelessWidget {
   const M3ESearchBar({
@@ -39,17 +41,17 @@ class M3ESearchBar extends StatelessWidget {
           8,
         ),
         child: SizedBox(
-          height: 54,
+          height: searchFieldHeight,
           child: Row(
             children: [
               GlassIconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const AppIcon(Icons.arrow_back_rounded),
                 semanticLabel: 'Back',
                 onPressed: onBack,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
-                child: GlassSearchBar(
+                child: AppSearchField(
                   controller: controller,
                   focusNode: focusNode,
                   autofocus: !docked,
@@ -87,7 +89,7 @@ class M3ESearchBar extends StatelessWidget {
                 .bodyLarge
                 ?.copyWith(color: scheme.onSurfaceVariant),
             prefixIcon: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, size: 22),
+              icon: const AppIcon(Icons.arrow_back_rounded, size: 22),
               tooltip: 'Back',
               onPressed: onBack,
             ),
@@ -100,7 +102,7 @@ class M3ESearchBar extends StatelessWidget {
             suffixIcon: controller.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const AppIcon(Icons.close_rounded, size: 20),
                     tooltip: 'Clear',
                     onPressed: onClear,
                   ),
@@ -131,12 +133,8 @@ class M3ESearchResults extends StatelessWidget {
     if (docked) {
       if (usesLiquidGlass(context)) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: GlassContainer.card(
-            surfaceStyle: GlassSurfaceStyle.solid,
-            padding: EdgeInsets.zero,
-            child: child,
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          child: child,
         );
       }
       return Padding(
