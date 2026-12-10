@@ -1,12 +1,23 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../screens/downloads_screen.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import '../utils/platform.dart';
 import 'glass_surface.dart';
 import 'mini_player.dart';
+import 'app_icon.dart';
+
+// 64 bar plus 8 padding each side then the 64 player
+double contentBottomInset(BuildContext context, {required bool playing}) {
+  final safe = MediaQuery.of(context).padding.bottom;
+  if (usesLiquidGlass(context) && !isDesktop) {
+    return safe + 80 + (playing ? 64 : 0) + 8;
+  }
+  return safe + (playing ? 96 : 24);
+}
 
 class NavItem {
   const NavItem(this.icon, this.selectedIcon, this.label);
@@ -168,52 +179,55 @@ class _PlayerNavBarState extends State<PlayerNavBar>
 
   Widget _buildLiquidGlassBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    return GlassTabBar.bottom(
-      tabs: [
-        for (final item in widget.items)
-          GlassTab(
-            label: item.label,
-            icon: Icon(switch (item.label) {
-              'Stream' => CupertinoIcons.compass,
-              'Local' => CupertinoIcons.folder,
-              _ => CupertinoIcons.music_albums,
-            }),
-            activeIcon: Icon(switch (item.label) {
-              'Stream' => CupertinoIcons.compass_fill,
-              'Local' => CupertinoIcons.folder_fill,
-              _ => CupertinoIcons.music_albums_fill,
-            }),
-          ),
-      ],
-      selectedIndex: widget.selectedIndex,
-      onTabSelected: widget.onDestinationSelected,
-      bottomAccessory: widget.hasPlayer
-          ? MiniPlayer(
-              onTap: widget.onPlayerTap,
-              onDismiss: widget.onPlayerDismiss,
-              onExpandDragUpdate: widget.onPlayerExpandDragUpdate,
-              onExpandDragEnd: widget.onPlayerExpandDragEnd,
-            )
-          : null,
-      bottomAccessoryEnabled: widget.hasPlayer,
-      bottomAccessoryHeight: widget.hasPlayer ? 76 : null,
-      selectedIconColor: scheme.primary,
-      unselectedIconColor: scheme.onSurfaceVariant,
-      iconSize: 25,
-      labelFontSize: 11,
-      settings: LiquidGlassSettings(
-        glassColor: dark ? const Color(0xAA1C1C1E) : const Color(0xAAF2F2F7),
-        thickness: 30,
-        blur: 2,
-        chromaticAberration: 0.01,
-        lightAngle: GlassDefaults.lightAngle,
-        lightIntensity: 0.2,
-        ambientStrength: 0,
-        refractiveIndex: 1.2,
-        fresnelStrength: 0,
-        saturation: 1.2,
-        specularSharpness: GlassSpecularSharpness.medium,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            scheme.surface.withValues(alpha: 0),
+            scheme.surface.withValues(alpha: 0.75),
+          ],
+        ),
+      ),
+      child: GlassTabBar.bottom(
+        tabs: [
+          for (final item in widget.items)
+            GlassTab(
+              label: item.label,
+              icon: AppIcon(switch (item.label) {
+                'Stream' => CupertinoIcons.compass,
+                'Local' => CupertinoIcons.folder,
+                _ => CupertinoIcons.music_albums,
+              }),
+              activeIcon: AppIcon(switch (item.label) {
+                'Stream' => CupertinoIcons.compass_fill,
+                'Local' => CupertinoIcons.folder_fill,
+                _ => CupertinoIcons.music_albums_fill,
+              }),
+            ),
+        ],
+        selectedIndex: widget.selectedIndex,
+        onTabSelected: widget.onDestinationSelected,
+        bottomAccessory: widget.hasPlayer
+            ? MiniPlayer(
+                onTap: widget.onPlayerTap,
+                onDismiss: widget.onPlayerDismiss,
+                onExpandDragUpdate: widget.onPlayerExpandDragUpdate,
+                onExpandDragEnd: widget.onPlayerExpandDragEnd,
+              )
+            : null,
+        bottomAccessoryEnabled: widget.hasPlayer,
+        bottomAccessoryHeight: widget.hasPlayer ? 64 : null,
+        bottomAccessorySpacing: 0,
+        verticalPadding: 8,
+        indicatorColor: Colors.black.withValues(
+            alpha:
+                Theme.of(context).brightness == Brightness.dark ? 0.6 : 0.06),
+        selectedIconColor: scheme.primary,
+        unselectedIconColor: scheme.onSurface,
+        iconSize: 25,
+        labelFontSize: 11,
       ),
     );
   }
@@ -307,7 +321,7 @@ class _NavBubble extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          AppIcon(
             selected ? item.selectedIcon : item.icon,
             color: tint,
             size: selected ? 28 : 26,
@@ -368,7 +382,7 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
     final rail = AnimatedContainer(
       duration: EMotion.medium,
       curve: EMotion.standard,
-      width: _showExtended ? 220.0 : 76.0,
+      width: _showExtended ? 210.0 : 64.0,
       decoration: BoxDecoration(
         color: usesLiquidGlass(context) ? Colors.transparent : surfaceColor,
       ),
@@ -382,7 +396,7 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
         child: SafeArea(
           right: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -391,20 +405,37 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
                   child: Row(
                     children: [
                       SizedBox(
-                        width: 52,
+                        width: 44,
                         child: Center(
-                          child: IconButton(
-                            icon: Icon(
-                              _showExtended
-                                  ? Icons.menu_open_rounded
-                                  : Icons.menu_rounded,
-                            ),
-                            tooltip: _showExtended
-                                ? 'Collapse sidebar'
-                                : 'Expand sidebar',
-                            onPressed: () =>
-                                setState(() => _extended = !_extended),
-                          ),
+                          child: usesLiquidGlass(context)
+                              ? Tooltip(
+                                  message: _showExtended
+                                      ? 'Collapse sidebar'
+                                      : 'Expand sidebar',
+                                  child: CupertinoButton(
+                                    padding: const EdgeInsets.all(6),
+                                    minimumSize: Size.zero,
+                                    onPressed: () =>
+                                        setState(() => _extended = !_extended),
+                                    child: AppIcon(CupertinoIcons.sidebar_left,
+                                        size: 18,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant),
+                                  ),
+                                )
+                              : IconButton(
+                                  icon: AppIcon(
+                                    _showExtended
+                                        ? Icons.menu_open_rounded
+                                        : Icons.menu_rounded,
+                                  ),
+                                  tooltip: _showExtended
+                                      ? 'Collapse sidebar'
+                                      : 'Expand sidebar',
+                                  onPressed: () =>
+                                      setState(() => _extended = !_extended),
+                                ),
                         ),
                       ),
                       Expanded(
@@ -434,9 +465,9 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _buildSectionHeader(context, 'DISCOVER'),
+                _buildSectionHeader(context, 'Discover'),
                 for (var i = 0; i < widget.items.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 4),
+                  if (i > 0) const SizedBox(height: 2),
                   _RailTile(
                     icon: widget.items[i].icon,
                     selectedIcon: widget.items[i].selectedIcon,
@@ -447,7 +478,7 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
                   ),
                 ],
                 const Spacer(),
-                _buildSectionHeader(context, 'SYSTEM'),
+                _buildSectionHeader(context, 'System'),
                 _RailTile(
                   icon: Icons.download_outlined,
                   selectedIcon: Icons.download_rounded,
@@ -462,7 +493,7 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
                     );
                   },
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 _RailTile(
                   icon: Icons.settings_outlined,
                   selectedIcon: Icons.settings_rounded,
@@ -480,13 +511,15 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
     if (!usesLiquidGlass(context)) return rail;
     return Padding(
       padding: const EdgeInsets.all(12),
-      child: SizedBox(
-        height: double.infinity,
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(28),
-          shadow: true,
-          child: rail,
+      // backdrop blur halos the edge
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF161618)
+              : const Color(0xFFF2F2F7),
+          borderRadius: BorderRadius.circular(18),
         ),
+        child: SizedBox(height: double.infinity, child: rail),
       ),
     );
   }
@@ -494,10 +527,14 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
   Widget _buildSectionHeader(BuildContext context, String title) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      height: 28,
-      alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return AnimatedContainer(
+      duration: EMotion.fast,
+      curve: EMotion.standard,
+      height: _showExtended ? 26 : 8,
+      clipBehavior: Clip.hardEdge,
+      decoration: const BoxDecoration(),
+      alignment: Alignment.bottomLeft,
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
       child: AnimatedOpacity(
         duration: EMotion.fast,
         opacity: _showExtended ? 1.0 : 0.0,
@@ -506,8 +543,8 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
           maxLines: 1,
           overflow: TextOverflow.clip,
           style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.2,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
             color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
           ),
         ),
@@ -545,23 +582,29 @@ class _RailTileState extends State<_RailTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final fg =
-        widget.selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final glass = usesLiquidGlass(context);
+    final fg = glass
+        ? (widget.selected ? scheme.primary : scheme.onSurface)
+        : widget.selected
+            ? scheme.onPrimaryContainer
+            : scheme.onSurfaceVariant;
     final bg = widget.selected
-        ? scheme.primaryContainer
+        ? (glass
+            ? scheme.onSurface.withValues(alpha: 0.08)
+            : scheme.primaryContainer)
         : (_focused
             ? scheme.primary.withValues(alpha: 0.16)
             : (_hovered
-                ? scheme.onSurface.withValues(alpha: 0.08)
+                ? scheme.onSurface.withValues(alpha: glass ? 0.05 : 0.08)
                 : Colors.transparent));
 
     final content = AnimatedContainer(
       duration: EMotion.fast,
       curve: EMotion.standard,
-      height: 48,
+      height: glass ? 34 : 42,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(glass ? 8 : 21),
         border: Border.all(
           color: _focused ? scheme.primary : Colors.transparent,
           width: 2,
@@ -569,13 +612,18 @@ class _RailTileState extends State<_RailTile> {
       ),
       child: Row(
         children: [
+          // 44 tile minus the focus ring
           SizedBox(
-            width: 48,
+            width: 40,
             child: Center(
-              child: Icon(
-                widget.selected ? widget.selectedIcon : widget.icon,
+              child: AppIcon(
+                glass
+                    ? _cupertinoFor(widget.label)
+                    : widget.selected
+                        ? widget.selectedIcon
+                        : widget.icon,
                 color: fg,
-                size: widget.selected ? 24 : 22,
+                size: glass ? 18 : (widget.selected ? 22 : 20),
               ),
             ),
           ),
@@ -585,19 +633,24 @@ class _RailTileState extends State<_RailTile> {
                 duration: EMotion.fast,
                 opacity: widget.extended ? 1.0 : 0.0,
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 4, right: 16),
+                  padding: const EdgeInsets.only(left: 2, right: 12),
                   child: Text(
                     widget.label,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.clip,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: widget.selected
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant,
+                      fontSize: glass ? 13.5 : 14,
+                      color: glass
+                          ? (widget.selected
+                              ? scheme.primary
+                              : scheme.onSurface)
+                          : widget.selected
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
                       fontWeight:
-                          widget.selected ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: widget.selected ? 0.2 : 0.1,
+                          widget.selected ? FontWeight.w600 : FontWeight.w500,
+                      letterSpacing: 0,
                     ),
                   ),
                 ),
@@ -665,12 +718,24 @@ class PlayerDockBar extends StatelessWidget {
         duration: EMotion.fast,
         curve: EMotion.standard,
         child: usesLiquidGlass(context)
-            ? GlassSurface(
-                borderRadius: BorderRadius.zero,
-                child: MiniPlayer(
-                  embedded: true,
-                  onTap: onPlayerTap,
-                  onDismiss: onPlayerDismiss,
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: GlassSurface(
+                      borderRadius: BorderRadius.circular(22),
+                      shadow: true,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: MiniPlayer(
+                          embedded: true,
+                          onTap: onPlayerTap,
+                          onDismiss: onPlayerDismiss,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               )
             : Container(
@@ -692,3 +757,12 @@ class PlayerDockBar extends StatelessWidget {
     );
   }
 }
+
+IconData _cupertinoFor(String label) => switch (label) {
+      'Stream' => CupertinoIcons.compass,
+      'Local' => CupertinoIcons.folder,
+      'Library' => CupertinoIcons.music_albums,
+      'Downloads' => CupertinoIcons.arrow_down_circle,
+      'Settings' => CupertinoIcons.gear,
+      _ => CupertinoIcons.circle,
+    };

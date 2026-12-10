@@ -58,6 +58,8 @@ class AppScaffold extends StatelessWidget {
           backgroundColor:
               backgroundColor ?? Theme.of(context).colorScheme.surface,
           statusBarStyle: GlassStatusBarStyle.auto,
+          // edge fade smears bright art into a white haze
+          edgeFade: false,
           extendBody: extendBody,
           resizeToAvoidBottomInset: resizeToAvoidBottomInset,
         ),
