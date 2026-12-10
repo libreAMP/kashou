@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'glass_surface.dart';
 import 'loading_indicator.dart';
@@ -17,6 +17,8 @@ import '../services/cast_service.dart';
 import '../utils/hero_transitions.dart';
 import '../utils/platform.dart';
 import '../models/track.dart';
+import 'app_sheet.dart';
+import 'app_icon.dart';
 
 class MiniPlayer extends StatefulWidget {
   final VoidCallback onTap;
@@ -236,6 +238,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
         final colorScheme = theme.colorScheme;
         final isLoading = snapshot.isLoading;
         final settings = Provider.of<SettingsProvider>(context);
+        final overlayBar = usesLiquidGlass(context) && isDesktop;
 
         Widget barCard = Material(
           color: widget.embedded || usesLiquidGlass(context)
@@ -244,11 +247,11 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
           borderRadius:
               widget.embedded ? BorderRadius.zero : BorderRadius.circular(rMd),
           clipBehavior: widget.embedded ? Clip.none : Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          child: _barLayout(
+            overlayBar,
+            [
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                padding: EdgeInsets.fromLTRB(10, 10, 10, overlayBar ? 10 : 8),
                 child: Row(
                   children: [
                     Hero(
@@ -298,7 +301,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                     ),
                     const SizedBox(width: 6),
                     if (isLoading) ...[
-                      KashouLoader(size: 26, color: colorScheme.primary),
+                      usesLiquidGlass(context)
+                          ? const CupertinoActivityIndicator(radius: 11)
+                          : KashouLoader(size: 26, color: colorScheme.primary),
                       const SizedBox(width: 10),
                     ] else ...[
                       if (settings.enableCasting && !isDesktop)
@@ -306,7 +311,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                           listenable: CastService.instance,
                           builder: (context, _) => IconButton(
                             tooltip: 'Cast',
-                            icon: Icon(
+                            icon: AppIcon(
                               CastService.instance.isCasting
                                   ? Icons.cast_connected
                                   : Icons.cast,
@@ -321,7 +326,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                         ),
                       IconButton(
                         tooltip: isDesktop ? 'Previous' : null,
-                        icon: Icon(
+                        icon: AppIcon(
                           usesLiquidGlass(context)
                               ? CupertinoIcons.backward_fill
                               : Icons.skip_previous_rounded,
@@ -334,7 +339,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                       ),
                       IconButton(
                         tooltip: isDesktop ? 'Next' : null,
-                        icon: Icon(
+                        icon: AppIcon(
                           usesLiquidGlass(context)
                               ? CupertinoIcons.forward_fill
                               : Icons.skip_next_rounded,
@@ -348,7 +353,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                       const SizedBox(width: 2),
                       PressableScale(
                         child: Material(
-                          color: colorScheme.primaryContainer,
+                          color: usesLiquidGlass(context)
+                              ? Colors.transparent
+                              : colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(rMd),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(rMd),
@@ -360,7 +367,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                               child: Padding(
                                 padding: EdgeInsets.only(
                                     left: snapshot.isPlaying ? 0 : 1.5),
-                                child: Icon(
+                                child: AppIcon(
                                   usesLiquidGlass(context)
                                       ? (snapshot.isPlaying
                                           ? CupertinoIcons.pause_fill
@@ -368,8 +375,10 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                       : (snapshot.isPlaying
                                           ? Icons.pause_rounded
                                           : Icons.play_arrow_rounded),
-                                  size: 26,
-                                  color: colorScheme.onPrimaryContainer,
+                                  size: usesLiquidGlass(context) ? 28 : 26,
+                                  color: usesLiquidGlass(context)
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onPrimaryContainer,
                                 ),
                               ),
                             ),
@@ -383,7 +392,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                       const SizedBox(width: 2),
                       IconButton(
                         tooltip: 'Close player',
-                        icon: Icon(
+                        icon: AppIcon(
                           Icons.close_rounded,
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -416,14 +425,28 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                     backgroundColor: colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.4),
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      colorScheme.primary,
+                      usesLiquidGlass(context)
+                          ? colorScheme.onSurface.withValues(alpha: 0.8)
+                          : colorScheme.primary,
                     ),
                   );
+                  if (overlayBar) {
+                    if (data.totalMillis <= 0 || isLoading) {
+                      return const SizedBox.shrink();
+                    }
+                    return _seekableProgress(
+                        data.totalMillis,
+                        ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: progressBar));
+                  }
                   return AnimatedSize(
                     duration: EMotion.medium,
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.bottomCenter,
-                    child: data.totalMillis > 0 && !isLoading
+                    child: data.totalMillis > 0 &&
+                            !isLoading &&
+                            !(usesLiquidGlass(context) && !isDesktop)
                         ? (isDesktop
                             ? _seekableProgress(data.totalMillis, progressBar)
                             : progressBar)
@@ -437,8 +460,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
         if (!widget.embedded && usesLiquidGlass(context)) {
           barCard = GlassSurface(
-            borderRadius: BorderRadius.circular(rMd),
-            shadow: true,
+            borderRadius: BorderRadius.circular(isDesktop ? rMd : 32),
+            shadow: isDesktop,
             child: barCard,
           );
         }
@@ -483,7 +506,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
               child: Padding(
                 padding: widget.embedded
                     ? EdgeInsets.zero
-                    : const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    : (usesLiquidGlass(context) && !isDesktop)
+                        ? const EdgeInsets.symmetric(horizontal: 20)
+                        : const EdgeInsets.fromLTRB(10, 0, 10, 8),
                 child: barCard,
               ),
             ),
@@ -502,7 +527,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   }
 
   void _showCastDialog(BuildContext context) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
@@ -560,7 +585,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                             CircleAvatar(
                               backgroundColor: colorScheme.primary,
                               radius: 18,
-                              child: Icon(
+                              child: AppIcon(
                                 Icons.cast_connected,
                                 color: colorScheme.onPrimary,
                                 size: 18,
@@ -619,7 +644,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AppIcon(
                                   Icons.cast,
                                   size: 32,
                                   color: colorScheme.onSurfaceVariant
@@ -664,7 +689,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                     leading: CircleAvatar(
                                       backgroundColor:
                                           colorScheme.surfaceContainerHighest,
-                                      child: Icon(
+                                      child: AppIcon(
                                         Icons.cast,
                                         color: colorScheme.onSurfaceVariant,
                                       ),
@@ -746,7 +771,7 @@ Widget _miniArt(Track track, ColorScheme colorScheme) {
   );
 }
 
-Widget _artFallback(ColorScheme colorScheme) => Icon(
+Widget _artFallback(ColorScheme colorScheme) => AppIcon(
       Icons.music_note,
       size: 24,
       color: colorScheme.onPrimaryContainer,
@@ -766,3 +791,11 @@ String? _ytVideoId(String url) {
   }
   return uri.queryParameters['v'];
 }
+
+Widget _barLayout(bool overlay, List<Widget> children) => overlay
+    ? Stack(children: [
+        children[0],
+        Positioned(
+            left: 22, right: 22, bottom: 2, height: 12, child: children[1]),
+      ])
+    : Column(mainAxisSize: MainAxisSize.min, children: children);
