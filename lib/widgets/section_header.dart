@@ -1,6 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+import '../utils/platform.dart';
+
 import '../theme/radii.dart';
+import 'app_icon.dart';
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.subtitle, this.trailing});
@@ -46,7 +51,7 @@ InputDecoration searchDecoration(BuildContext context, String hint,
     hintText: hint,
     prefixIcon: const Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 12, 0),
-      child: Icon(Icons.search_rounded, size: 22),
+      child: AppIcon(Icons.search_rounded, size: 22),
     ),
     prefixIconConstraints:
         const BoxConstraints(minWidth: 52, maxWidth: 52, minHeight: 0),
@@ -69,9 +74,89 @@ Widget searchSettingsButton(BuildContext context) {
   return Padding(
     padding: const EdgeInsets.only(right: 4),
     child: IconButton(
-      icon: const Icon(Icons.settings_outlined),
+      icon: const AppIcon(Icons.settings_outlined),
       tooltip: 'Settings',
       onPressed: () => Navigator.pushNamed(context, '/settings'),
     ),
   );
 }
+
+Widget pillAction(BuildContext context, String label, VoidCallback onTap,
+    {IconData? icon}) {
+  final scheme = Theme.of(context).colorScheme;
+  if (usesLiquidGlass(context)) {
+    return CupertinoButton(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      minimumSize: const Size(44, 44),
+      onPressed: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            AppIcon(icon, size: 16, color: scheme.primary),
+            const SizedBox(width: 4),
+          ],
+          Text(label == 'More' ? 'See All' : label,
+              style: TextStyle(
+                  color: scheme.primary,
+                  fontSize: glassTitleSize,
+                  fontWeight: FontWeight.w500)),
+          if (icon == null)
+            AppIcon(CupertinoIcons.chevron_right,
+                size: 15, color: scheme.primary),
+        ],
+      ),
+    );
+  }
+  final style = TextButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+    backgroundColor: scheme.secondaryContainer,
+    foregroundColor: scheme.onSecondaryContainer,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rFull)),
+  );
+  return icon == null
+      ? TextButton(onPressed: onTap, style: style, child: Text(label))
+      : TextButton.icon(
+          onPressed: onTap,
+          style: style,
+          icon: AppIcon(icon, size: 20),
+          label: Text(label));
+}
+
+Widget glassActionButton(
+    BuildContext context, IconData icon, String label, VoidCallback? onTap) {
+  final scheme = Theme.of(context).colorScheme;
+  return CupertinoButton(
+    padding: EdgeInsets.symmetric(vertical: isDesktop ? 10 : 14),
+    color: scheme.onSurface.withValues(alpha: 0.08),
+    borderRadius: BorderRadius.circular(12),
+    onPressed: onTap,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: glassTitleSize, color: scheme.primary),
+        const SizedBox(width: 8),
+        Text(label,
+            style: TextStyle(
+                fontSize: glassTitleSize,
+                fontWeight: FontWeight.w600,
+                color: scheme.primary)),
+      ],
+    ),
+  );
+}
+
+Widget glassPlayShuffle(
+        BuildContext context, VoidCallback? onPlay, VoidCallback? onShuffle) =>
+    Row(
+      children: [
+        Expanded(
+            child: glassActionButton(
+                context, CupertinoIcons.play_fill, 'Play', onPlay)),
+        const SizedBox(width: 12),
+        Expanded(
+            child: glassActionButton(
+                context, CupertinoIcons.shuffle, 'Shuffle', onShuffle)),
+      ],
+    );

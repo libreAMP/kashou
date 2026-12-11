@@ -50,6 +50,50 @@ class _MoodTileState extends State<MoodTile> {
         MediaQuery.disableAnimationsOf(context) ? Duration.zero : EMotion.slow;
     final i = widget.index;
 
+    if (usesLiquidGlass(context)) {
+      final hsl = HSLColor.fromColor(widget.seed);
+      final top = hsl.withSaturation(0.62).withLightness(0.5).toColor();
+      final bottom = hsl
+          .withHue((hsl.hue + 24) % 360)
+          .withSaturation(0.7)
+          .withLightness(0.34)
+          .toColor();
+      return GestureDetector(
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1,
+          duration: const Duration(milliseconds: 160),
+          child: Container(
+            height: 110,
+            padding: const EdgeInsets.all(14),
+            alignment: Alignment.bottomLeft,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [top, bottom],
+              ),
+            ),
+            child: Text(
+              widget.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 17,
+                height: 1.15,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
       color: colors.primary,
       borderRadius: BorderRadius.circular(rMd),
