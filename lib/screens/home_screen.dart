@@ -1,4 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import '../widgets/app_search_field.dart';
+import '../widgets/player_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../widgets/app_scaffold.dart';
@@ -17,11 +19,25 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'search_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/app_icon.dart';
+
+final _query = ValueNotifier<String?>(null);
+final _searchText = TextEditingController();
+final FocusNode _searchFocus = FocusNode()
+  ..addListener(() {
+    if (_searchFocus.hasFocus) _query.value ??= '';
+  });
+
+void _closeSearch() {
+  _searchText.clear();
+  _searchFocus.unfocus();
+  _query.value = null;
+}
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  static const double _maxContentWidth = 1200;
+  static const double _maxContentWidth = kPageMaxWidth;
 
   Widget _centeredContent(Widget child) {
     if (!isWideLayout) return child;
@@ -50,19 +66,40 @@ class HomeScreen extends StatelessWidget {
           children: [
             _buildSearchBar(context),
             Expanded(
-              child: _centeredContent(
-                Consumer2<AudioProvider, LibraryProvider>(
+              child: _centeredContent(ValueListenableBuilder(
+                valueListenable: _query,
+                builder: (context, _, __) =>
+                    Consumer2<AudioProvider, LibraryProvider>(
                   builder: (context, audioProvider, library, child) {
                     final hasMiniPlayer = audioProvider.currentTrack != null;
                     final keyboardHeight =
                         MediaQuery.of(context).viewInsets.bottom;
                     final showMiniPlayer = hasMiniPlayer && keyboardHeight == 0;
-                    final safeArea = MediaQuery.of(context).padding.bottom;
 
+                    final q = _query.value ?? '';
+                    if (usesLiquidGlass(context) && q.isNotEmpty) {
+                      final results = library.searchTracks(q);
+                      return ListView.builder(
+                        padding: EdgeInsets.fromLTRB(
+                            8,
+                            4,
+                            8,
+                            contentBottomInset(context,
+                                playing: showMiniPlayer)),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        itemCount: results.length,
+                        itemBuilder: (context, i) => TrackListItem(
+                          track: results[i],
+                          slot: i,
+                          count: results.length,
+                        ),
+                      );
+                    }
                     return M3ERefresh(
                       onRefresh: () => library.scanLibrary(force: true),
                       padding: EdgeInsets.fromLTRB(0, 4, 0,
-                          showMiniPlayer ? safeArea + 96 : safeArea + 24),
+                          contentBottomInset(context, playing: showMiniPlayer)),
                       slivers: [
                         _padded(context, _buildHeroHeader(context, library)),
                         const SizedBox(height: 24),
@@ -75,7 +112,7 @@ class HomeScreen extends StatelessWidget {
                     );
                   },
                 ),
-              ),
+              )),
             ),
           ],
         ),
@@ -115,39 +152,42 @@ class HomeScreen extends StatelessWidget {
 
     if (usesLiquidGlass(context)) {
       return _centeredContent(
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: openSearch,
-                  child: const AbsorbPointer(
-                    child: GlassSearchBar(
-                      placeholder: 'Search your music',
-                      enabled: false,
-                    ),
+        ValueListenableBuilder(
+          valueListenable: _query,
+          builder: (context, query, _) => Padding(
+            padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppSearchField(
+                    controller: _searchText,
+                    focusNode: _searchFocus,
+                    placeholder: 'Search your music',
+                    onChanged: (v) => _query.value = v,
+                    showsCancelButton: query != null,
+                    onCancel: _closeSearch,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              if (isDesktop)
-                GlassIconButton(
-                  icon: const Icon(CupertinoIcons.refresh),
-                  semanticLabel: 'Refresh library',
-                  onPressed: () => Provider.of<LibraryProvider>(
-                    context,
-                    listen: false,
-                  ).scanLibrary(force: true),
-                ),
-              if (!isDesktop)
-                GlassIconButton(
-                  icon: const Icon(CupertinoIcons.settings),
-                  semanticLabel: 'Settings',
-                  onPressed: () => Navigator.pushNamed(context, '/settings'),
-                ),
-            ],
+                if (query == null) const SizedBox(width: 8),
+                if (isDesktop && query == null)
+                  GlassIconButton(
+                    size: searchFieldHeight,
+                    icon: const AppIcon(CupertinoIcons.refresh),
+                    semanticLabel: 'Refresh library',
+                    onPressed: () => Provider.of<LibraryProvider>(
+                      context,
+                      listen: false,
+                    ).scanLibrary(force: true),
+                  ),
+                if (!isDesktop && query == null)
+                  GlassIconButton(
+                    size: searchFieldHeight,
+                    icon: const AppIcon(CupertinoIcons.settings),
+                    semanticLabel: 'Settings',
+                    onPressed: () => Navigator.pushNamed(context, '/settings'),
+                  ),
+              ],
+            ),
           ),
         ),
       );
@@ -165,7 +205,7 @@ class HomeScreen extends StatelessWidget {
             'Search your music',
             suffix: isDesktop
                 ? IconButton(
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const AppIcon(Icons.refresh_rounded),
                     tooltip: 'Refresh library',
                     onPressed: () => Provider.of<LibraryProvider>(
                       context,
@@ -193,6 +233,11 @@ class HomeScreen extends StatelessWidget {
     void playAll() {
       if (tracks.isEmpty) return;
       audio.playTrack(tracks.first, playlist: tracks);
+    }
+
+    if (usesLiquidGlass(context)) {
+      return glassPlayShuffle(context, tracks.isEmpty ? null : playAll,
+          tracks.isEmpty ? null : shuffle);
     }
 
     return Column(
@@ -259,7 +304,7 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 22, color: fg),
+              AppIcon(icon, size: 22, color: fg),
               const SizedBox(height: 10),
               Text(
                 title,
@@ -561,7 +606,7 @@ class HomeScreen extends StatelessWidget {
                 color: scheme.secondaryContainer,
                 borderRadius: BorderRadius.circular(rMd),
               ),
-              child: Icon(Icons.music_note_rounded,
+              child: AppIcon(Icons.music_note_rounded,
                   size: 24, color: scheme.onSecondaryContainer),
             ),
           ),
@@ -664,12 +709,21 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
+    if (usesLiquidGlass(context)) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Text('$count $label',
+            style: TextStyle(
+                fontSize: glassSubtitleSize, color: scheme.onSurfaceVariant)),
+      );
+    }
+
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+          AppIcon(icon, size: 18, color: scheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Text(
             '$count',
@@ -702,25 +756,11 @@ class HomeScreen extends StatelessWidget {
     String? actionLabel,
     VoidCallback? onActionTap,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
     return SectionHeader(
       title,
       trailing: actionLabel == null
           ? null
-          : TextButton(
-              onPressed: onActionTap,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                backgroundColor: colorScheme.secondaryContainer,
-                foregroundColor: colorScheme.onSecondaryContainer,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(rFull),
-                ),
-              ),
-              child: Text(actionLabel),
-            ),
+          : pillAction(context, actionLabel, onActionTap ?? () {}),
     );
   }
 }
