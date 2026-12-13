@@ -343,8 +343,9 @@ class EqualizerWidget extends StatelessWidget {
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (context, i) {
                       final label = _cleanPreset(presets[i]);
-                      final selected = audio.activePreset?.toLowerCase().trim() ==
-                          presets[i].toLowerCase().trim();
+                      final selected =
+                          audio.activePreset?.toLowerCase().trim() ==
+                              presets[i].toLowerCase().trim();
                       final fg = selected
                           ? scheme.onPrimary
                           : on

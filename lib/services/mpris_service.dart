@@ -94,16 +94,14 @@ class MprisObject extends DBusObject {
   // client tools guess argument types unless the interfaces are declared
   @override
   List<DBusIntrospectInterface> introspect() => [
-        DBusIntrospectInterface(_root,
-            methods: [
-              DBusIntrospectMethod('Raise'),
-              DBusIntrospectMethod('Quit'),
-            ],
-            properties: [
-              for (final entry in _rootTypes.entries)
-                DBusIntrospectProperty(entry.key, DBusSignature(entry.value),
-                    access: DBusPropertyAccess.read),
-            ]),
+        DBusIntrospectInterface(_root, methods: [
+          DBusIntrospectMethod('Raise'),
+          DBusIntrospectMethod('Quit'),
+        ], properties: [
+          for (final entry in _rootTypes.entries)
+            DBusIntrospectProperty(entry.key, DBusSignature(entry.value),
+                access: DBusPropertyAccess.read),
+        ]),
         DBusIntrospectInterface(
           _player,
           methods: [
@@ -114,21 +112,21 @@ class MprisObject extends DBusObject {
             DBusIntrospectMethod('Next'),
             DBusIntrospectMethod('Previous'),
             DBusIntrospectMethod('Seek', args: [
-              DBusIntrospectArgument(DBusSignature('x'),
-                  DBusArgumentDirection.in_,
+              DBusIntrospectArgument(
+                  DBusSignature('x'), DBusArgumentDirection.in_,
                   name: 'Offset'),
             ]),
             DBusIntrospectMethod('SetPosition', args: [
-              DBusIntrospectArgument(DBusSignature('o'),
-                  DBusArgumentDirection.in_,
+              DBusIntrospectArgument(
+                  DBusSignature('o'), DBusArgumentDirection.in_,
                   name: 'TrackId'),
-              DBusIntrospectArgument(DBusSignature('x'),
-                  DBusArgumentDirection.in_,
+              DBusIntrospectArgument(
+                  DBusSignature('x'), DBusArgumentDirection.in_,
                   name: 'Position'),
             ]),
             DBusIntrospectMethod('OpenUri', args: [
-              DBusIntrospectArgument(DBusSignature('s'),
-                  DBusArgumentDirection.in_,
+              DBusIntrospectArgument(
+                  DBusSignature('s'), DBusArgumentDirection.in_,
                   name: 'Uri'),
             ]),
           ],
@@ -141,8 +139,8 @@ class MprisObject extends DBusObject {
           ],
           signals: [
             DBusIntrospectSignal('Seeked', args: [
-              DBusIntrospectArgument(DBusSignature('x'),
-                  DBusArgumentDirection.out,
+              DBusIntrospectArgument(
+                  DBusSignature('x'), DBusArgumentDirection.out,
                   name: 'Position'),
             ]),
           ],
@@ -336,9 +334,8 @@ class MprisObject extends DBusObject {
       _artTrack = track.id;
       _art = await artUri(track);
     }
-    final total = audio.duration > Duration.zero
-        ? audio.duration
-        : track.duration;
+    final total =
+        audio.duration > Duration.zero ? audio.duration : track.duration;
     final url = track.sourceUrl ?? (track.path.isEmpty ? null : track.path);
     return {
       'mpris:trackid': DBusObjectPath(

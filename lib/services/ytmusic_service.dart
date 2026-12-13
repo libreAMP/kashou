@@ -20,30 +20,33 @@ class YtMusicService {
 
   const YtMusicService();
 
-  Future<Map<String, dynamic>?> _browse(String browseId, {String? params}) async {
+  Future<Map<String, dynamic>?> _browse(String browseId,
+      {String? params}) async {
     try {
-      final res = await http.post(
-        Uri.parse(_base),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-          'X-Goog-Api-Format-Version': '1',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              // follow the device locale
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'browseId': browseId,
-          if (params != null) 'params': params,
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(_base),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+              'X-Goog-Api-Format-Version': '1',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  // follow the device locale
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'browseId': browseId,
+              if (params != null) 'params': params,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return null;
       return jsonDecode(res.body) as Map<String, dynamic>;
     } catch (_) {
@@ -146,8 +149,8 @@ class YtMusicService {
     final raw = <dynamic>[];
     _collect(json, 'musicCarouselShelfRenderer', raw);
     for (final shelf in raw) {
-      final title = _text(shelf['header']?['musicCarouselShelfBasicHeaderRenderer']
-          ?['title']);
+      final title = _text(
+          shelf['header']?['musicCarouselShelfBasicHeaderRenderer']?['title']);
       final items = _playlistItems(shelf['contents']);
       if (items.isNotEmpty) {
         shelves.add({'title': title ?? '', 'items': items});
@@ -160,7 +163,11 @@ class YtMusicService {
       for (final grid in grids) {
         final items = _playlistItems(grid['items']);
         if (items.isNotEmpty) {
-          shelves.add({'title': _text(grid['header']?['gridHeaderRenderer']?['title']) ?? '', 'items': items});
+          shelves.add({
+            'title':
+                _text(grid['header']?['gridHeaderRenderer']?['title']) ?? '',
+            'items': items
+          });
         }
       }
     }
@@ -176,27 +183,29 @@ class YtMusicService {
     if (hit != null) return hit;
 
     try {
-      final res = await http.post(
-        Uri.parse(
-            'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'query': query,
-          'params': 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'query': query,
+              'params': 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
@@ -222,27 +231,30 @@ class YtMusicService {
     if (hit != null) return hit;
 
     try {
-      final res = await http.post(
-        Uri.parse('https://music.youtube.com/youtubei/v1/next?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'videoId': videoId,
-          'playlistId': 'RDAMVM$videoId',
-          'isAudioOnly': true,
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/next?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'videoId': videoId,
+              'playlistId': 'RDAMVM$videoId',
+              'isAudioOnly': true,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return const [];
 
       final panel = <dynamic>[];
@@ -299,8 +311,8 @@ class YtMusicService {
       if (dur != null) 'duration': dur,
       if (plays != null && plays.toLowerCase().contains('play')) 'views': plays,
       if (cols.length > 1) 'artistId': _artistIdFrom(cols[1]),
-      'thumbnail': _lastThumb(
-          r['thumbnail']?['musicThumbnailRenderer']?['thumbnail']?['thumbnails']),
+      'thumbnail': _lastThumb(r['thumbnail']?['musicThumbnailRenderer']
+          ?['thumbnail']?['thumbnails']),
     };
   }
 
@@ -316,27 +328,29 @@ class YtMusicService {
     }
 
     try {
-      final res = await http.post(
-        Uri.parse(
-            'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'query': name,
-          'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'query': name,
+              'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return null;
 
       final rows = <dynamic>[];
@@ -344,7 +358,9 @@ class YtMusicService {
       for (final r in rows) {
         final bid = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (bid is String && bid.startsWith('UC')) {
-          _cache[key] = _Cached([{'browseId': bid}]);
+          _cache[key] = _Cached([
+            {'browseId': bid}
+          ]);
           return bid;
         }
       }
@@ -369,27 +385,29 @@ class YtMusicService {
     }
 
     try {
-      final res = await http.post(
-        Uri.parse(
-            'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'query': name,
-          'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
-        }),
-      ).timeout(const Duration(seconds: 8));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'query': name,
+              'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
       if (res.statusCode != 200) return null;
 
       final rows = <dynamic>[];
@@ -397,15 +415,17 @@ class YtMusicService {
       for (final r in rows) {
         final bid = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (bid is String && bid.startsWith('UC')) {
-          final thumbs = r['thumbnail']?['musicThumbnailRenderer']
-              ?['thumbnail']?['thumbnails'];
+          final thumbs = r['thumbnail']?['musicThumbnailRenderer']?['thumbnail']
+              ?['thumbnails'];
           if (thumbs is List && thumbs.isNotEmpty) {
             var url = thumbs.last['url'] as String?;
             if (url != null) {
               if (url.contains('=w120-h120')) {
                 url = url.replaceAll('=w120-h120', '=w512-h512');
               }
-              _cache[key] = _Cached([{'url': url}]);
+              _cache[key] = _Cached([
+                {'url': url}
+              ]);
               return url;
             }
           }
@@ -419,8 +439,8 @@ class YtMusicService {
   }
 
   // the artist run in a flex column links to their channel browse
-  String? _artistIdFrom(dynamic col) =>
-      _artistIdFromRuns(col['musicResponsiveListItemFlexColumnRenderer']?['text']);
+  String? _artistIdFrom(dynamic col) => _artistIdFromRuns(
+      col['musicResponsiveListItemFlexColumnRenderer']?['text']);
 
   String? _artistIdFromRuns(dynamic node) {
     final runs = node?['runs'];
@@ -504,27 +524,29 @@ class YtMusicService {
     if (hit != null) return hit;
 
     try {
-      final res = await http.post(
-        Uri.parse(
-            'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'query': query,
-          'params': 'EgeKAQQoAEABagoQAxAEEAoQCRAF',
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'query': query,
+              'params': 'EgeKAQQoAEABagoQAxAEEAoQCRAF',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
@@ -532,17 +554,18 @@ class YtMusicService {
 
       final out = <Map<String, dynamic>>[];
       for (final r in rows) {
-        final browseId = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
+        final browseId =
+            r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (browseId is! String || !browseId.startsWith('VL')) continue;
         final cols = r['flexColumns'] as List?;
         final title = cols != null && cols.isNotEmpty
-            ? _text(cols[0]['musicResponsiveListItemFlexColumnRenderer']
-                ?['text'])
+            ? _text(
+                cols[0]['musicResponsiveListItemFlexColumnRenderer']?['text'])
             : null;
         if (title == null) continue;
         final subtitle = cols != null && cols.length > 1
-            ? _text(cols[1]['musicResponsiveListItemFlexColumnRenderer']
-                ?['text'])
+            ? _text(
+                cols[1]['musicResponsiveListItemFlexColumnRenderer']?['text'])
             : null;
         out.add({
           'playlistId': browseId,
@@ -563,7 +586,8 @@ class YtMusicService {
   // songs inside a playlist
   Future<List<Map<String, dynamic>>> getPlaylistSongs(String playlistId,
       {int limit = 100}) async {
-    final id = playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
+    final id =
+        playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
     final key = 'pl_$id';
     final hit = _get(key);
     if (hit != null) return hit;
@@ -606,7 +630,8 @@ class YtMusicService {
   }
 
   Future<String?> getPlaylistTitle(String playlistId) async {
-    final id = playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
+    final id =
+        playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
     final json = await _browse('VL$id');
     if (json == null) return null;
     final header = json['header'];
@@ -617,15 +642,15 @@ class YtMusicService {
     final t = _text(h?['title']);
     if (t != null && t.isNotEmpty) return t;
     // microformat keeps the title when signed out
-    return json['microformat']?['microformatDataRenderer']?['title']
-        as String?;
+    return json['microformat']?['microformatDataRenderer']?['title'] as String?;
   }
 
   Future<String?> getPlaylistThumb(String playlistId) async {
-    final id = playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
+    final id =
+        playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
     final json = await _browse('VL$id');
-    final thumbs =
-        json?['microformat']?['microformatDataRenderer']?['thumbnail']?['thumbnails'];
+    final thumbs = json?['microformat']?['microformatDataRenderer']
+        ?['thumbnail']?['thumbnails'];
     if (thumbs is List && thumbs.isNotEmpty) {
       return (thumbs.last as Map<String, dynamic>)['url'] as String?;
     }
@@ -654,8 +679,8 @@ class YtMusicService {
         'type': isArtist ? 'artist' : (isAlbum ? 'album' : 'playlist'),
         'title': _text(r['title']) ?? '',
         'subtitle': _text(r['subtitle']) ?? '',
-        'thumbnail': _lastThumb(r['thumbnailRenderer']?['musicThumbnailRenderer']
-            ?['thumbnail']?['thumbnails']),
+        'thumbnail': _lastThumb(r['thumbnailRenderer']
+            ?['musicThumbnailRenderer']?['thumbnail']?['thumbnails']),
       });
     }
     return out;
@@ -668,27 +693,29 @@ class YtMusicService {
     if (hit != null) return hit;
 
     try {
-      final res = await http.post(
-        Uri.parse(
-            'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
-        headers: const {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0',
-        },
-        body: jsonEncode({
-          'context': {
-            'client': {
-              'clientName': 'WEB_REMIX',
-              'clientVersion': _clientVersion,
-              'hl': PlatformDispatcher.instance.locale.languageCode,
-              if (PlatformDispatcher.instance.locale.countryCode != null)
-                'gl': PlatformDispatcher.instance.locale.countryCode,
-            }
-          },
-          'query': query,
-          'params': 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
-        }),
-      ).timeout(const Duration(seconds: 12));
+      final res = await http
+          .post(
+            Uri.parse(
+                'https://music.youtube.com/youtubei/v1/search?prettyPrint=false'),
+            headers: const {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0',
+            },
+            body: jsonEncode({
+              'context': {
+                'client': {
+                  'clientName': 'WEB_REMIX',
+                  'clientVersion': _clientVersion,
+                  'hl': PlatformDispatcher.instance.locale.languageCode,
+                  if (PlatformDispatcher.instance.locale.countryCode != null)
+                    'gl': PlatformDispatcher.instance.locale.countryCode,
+                }
+              },
+              'query': query,
+              'params': 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
@@ -696,17 +723,18 @@ class YtMusicService {
 
       final out = <Map<String, dynamic>>[];
       for (final r in rows) {
-        final browseId = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
+        final browseId =
+            r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (browseId is! String || !browseId.startsWith('MPRE')) continue;
         final cols = r['flexColumns'] as List?;
         final title = cols != null && cols.isNotEmpty
-            ? _text(cols[0]['musicResponsiveListItemFlexColumnRenderer']
-                ?['text'])
+            ? _text(
+                cols[0]['musicResponsiveListItemFlexColumnRenderer']?['text'])
             : null;
         if (title == null) continue;
         final subtitle = cols != null && cols.length > 1
-            ? _text(cols[1]['musicResponsiveListItemFlexColumnRenderer']
-                ?['text'])
+            ? _text(
+                cols[1]['musicResponsiveListItemFlexColumnRenderer']?['text'])
             : null;
         out.add({
           'playlistId': browseId,
@@ -775,8 +803,8 @@ class YtMusicService {
   int? _duration(Map r) {
     final fixed = r['fixedColumns'] as List?;
     if (fixed != null && fixed.isNotEmpty) {
-      final t = _text(fixed.last['musicResponsiveListItemFixedColumnRenderer']
-          ?['text']);
+      final t = _text(
+          fixed.last['musicResponsiveListItemFixedColumnRenderer']?['text']);
       final d = _clock(t);
       if (d != null) return d;
     }

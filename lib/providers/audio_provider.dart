@@ -1132,7 +1132,9 @@ class AudioProvider extends ChangeNotifier {
         nextIndex = 0;
       } else {
         final current = _currentTrack;
-        if (current != null && _isRemotePath(current.path) && _recProvider != null) {
+        if (current != null &&
+            _isRemotePath(current.path) &&
+            _recProvider != null) {
           await _recProvider!.queueRadioFor(current, this);
         }
         if (_currentIndex + 1 < _queue.length) {
@@ -1315,7 +1317,8 @@ class AudioProvider extends ChangeNotifier {
 
     final curve = equalizerPresetCurves[presetName.toLowerCase().trim()];
     if (curve != null) {
-      final bandCount = _equalizerBands.isNotEmpty ? _equalizerBands.length : 10;
+      final bandCount =
+          _equalizerBands.isNotEmpty ? _equalizerBands.length : 10;
       _equalizerBands = curve.take(bandCount).toList();
       if (Platform.isAndroid) {
         for (int i = 0; i < _equalizerBands.length; i++) {

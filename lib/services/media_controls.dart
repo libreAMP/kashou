@@ -47,8 +47,8 @@ class MediaControls {
     try {
       final session = FlutterMediaSession();
       // unpackaged builds need a shortcut before smtc knows the app name
-      await session.setWindowsAppUserModelId(
-          'com.libreamp.kashou', displayName: 'Kashou');
+      await session.setWindowsAppUserModelId('com.libreamp.kashou',
+          displayName: 'Kashou');
       await session.activate();
       session.setActionHandler(
         onPlay: () {

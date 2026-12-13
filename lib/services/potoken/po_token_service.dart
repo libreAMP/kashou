@@ -81,22 +81,26 @@ class PoTokenService {
   }
 
   Future<String> _fetchVisitorData() async {
-    final r = await http.post(
-      Uri.parse('https://www.youtube.com/youtubei/v1/player?prettyPrint=false'),
-      headers: const {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'context': {
-          'client': {
-            'clientName': 'WEB',
-            'clientVersion': '2.20240726.00.00',
-            'hl': 'en',
-            'gl': 'US',
-          },
-        },
-        'videoId': 'dQw4w9WgXcQ',
-      }),
-    ).timeout(const Duration(seconds: 5));
-    final vd = (jsonDecode(r.body)['responseContext']?['visitorData']) as String?;
+    final r = await http
+        .post(
+          Uri.parse(
+              'https://www.youtube.com/youtubei/v1/player?prettyPrint=false'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'context': {
+              'client': {
+                'clientName': 'WEB',
+                'clientVersion': '2.20240726.00.00',
+                'hl': 'en',
+                'gl': 'US',
+              },
+            },
+            'videoId': 'dQw4w9WgXcQ',
+          }),
+        )
+        .timeout(const Duration(seconds: 5));
+    final vd =
+        (jsonDecode(r.body)['responseContext']?['visitorData']) as String?;
     if (vd == null || vd.isEmpty) {
       throw PoTokenException('could not obtain visitorData');
     }

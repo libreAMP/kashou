@@ -28,8 +28,7 @@ class Playlist {
         'createdAt': createdAt.millisecondsSinceEpoch,
         if (coverImage != null) 'coverImage': coverImage,
         'tracks': [
-          for (final t in tracks)
-            (t.toMap()..remove('albumArt')),
+          for (final t in tracks) (t.toMap()..remove('albumArt')),
         ],
       };
 

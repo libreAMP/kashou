@@ -13,10 +13,12 @@ String parseChallengeData(String raw) {
   }
 
   final safeScript = challengeData[1] is List
-      ? (challengeData[1] as List).firstWhere((e) => e is String, orElse: () => null)
+      ? (challengeData[1] as List)
+          .firstWhere((e) => e is String, orElse: () => null)
       : null;
   final trustedUrl = challengeData[2] is List
-      ? (challengeData[2] as List).firstWhere((e) => e is String, orElse: () => null)
+      ? (challengeData[2] as List)
+          .firstWhere((e) => e is String, orElse: () => null)
       : null;
 
   return jsonEncode({

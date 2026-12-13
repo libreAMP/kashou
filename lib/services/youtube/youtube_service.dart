@@ -39,8 +39,8 @@ class YoutubeService {
 
   Future<YoutubeStreamInfo?> _fetchFresh(String videoId) async {
     try {
-      final session = await PoTokenService.instance
-          .getSession(videoId: videoId);
+      final session =
+          await PoTokenService.instance.getSession(videoId: videoId);
       final streamInfo = await _innerTube.player(
         videoId,
         visitorData: session?.visitorData,
@@ -68,7 +68,7 @@ class YoutubeService {
         _cacheStreams(videoId, result);
       }
 
-    return result;
+      return result;
     } catch (e) {
       debugPrint('[YoutubeService] Error fetching streams for $videoId: $e');
       return null;

@@ -49,7 +49,8 @@ class SettingsProvider extends ChangeNotifier {
       _enableCasting = prefs.getBool('enable_casting') ?? true;
       _enableAndroidAuto = prefs.getBool('enable_android_auto') ?? true;
       _bufferSize = prefs.getInt('buffer_size') ?? 2048;
-      _ytdlBaseUrl = prefs.getString('ytdl_base_url') ?? 'https://ytdl-wrapper.onrender.com';
+      _ytdlBaseUrl = prefs.getString('ytdl_base_url') ??
+          'https://ytdl-wrapper.onrender.com';
       _minimalBottomBar = prefs.getBool('minimal_bottom_bar') ?? false;
       _enableSearchHistory = prefs.getBool('enable_search_history') ?? true;
       _searchHistory = prefs.getStringList('search_history') ?? [];

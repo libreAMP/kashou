@@ -84,7 +84,8 @@ class PoTokenWebView {
   }
 
   Future<void> _onRunBotguardResult(String botguardResponse) async {
-    final body = await _jnn('GenerateIT', '[ "$_requestKey", "$botguardResponse" ]');
+    final body =
+        await _jnn('GenerateIT', '[ "$_requestKey", "$botguardResponse" ]');
     final (integrityToken, ttl) = parseIntegrityTokenData(body);
     // refresh 10 min before youtube expires it
     _expiresAt = DateTime.now()

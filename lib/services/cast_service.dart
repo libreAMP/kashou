@@ -30,7 +30,8 @@ class CastService extends ChangeNotifier {
   void initialize() {
     if (!isMobile) return;
 
-    _sessionSub = GoogleCastSessionManager.instance.currentSessionStream.listen((session) {
+    _sessionSub = GoogleCastSessionManager.instance.currentSessionStream
+        .listen((session) {
       _session = session;
       if (session == null) {
         _isCastPlaying = false;
@@ -54,7 +55,8 @@ class CastService extends ChangeNotifier {
 
   void _attachMediaListeners() {
     _mediaStatusSub?.cancel();
-    _mediaStatusSub = GoogleCastRemoteMediaClient.instance.mediaStatusStream.listen((status) {
+    _mediaStatusSub =
+        GoogleCastRemoteMediaClient.instance.mediaStatusStream.listen((status) {
       final isPlaying = status?.playerState == CastMediaPlayerState.playing ||
           status?.playerState == CastMediaPlayerState.buffering;
       if (_isCastPlaying != isPlaying) {
@@ -64,7 +66,8 @@ class CastService extends ChangeNotifier {
     });
 
     _positionSub?.cancel();
-    _positionSub = GoogleCastRemoteMediaClient.instance.playerPositionStream.listen((pos) {
+    _positionSub =
+        GoogleCastRemoteMediaClient.instance.playerPositionStream.listen((pos) {
       _castPosition = pos;
       notifyListeners();
     });
@@ -113,18 +116,21 @@ class CastService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<bool> loadTrack(Track track, {Duration startPosition = Duration.zero}) async {
+  Future<bool> loadTrack(Track track,
+      {Duration startPosition = Duration.zero}) async {
     if (!isCasting) return false;
     try {
       String streamUrl;
-      final isRemote = track.path.startsWith('http://') || track.path.startsWith('https://');
+      final isRemote =
+          track.path.startsWith('http://') || track.path.startsWith('https://');
 
       if (isRemote) {
         streamUrl = track.path;
       } else {
         final server = LocalMediaServer.instance;
         final baseUrl = await server.ensureStarted();
-        final serverUrl = baseUrl != null ? server.buildStreamUrl(track.path) : null;
+        final serverUrl =
+            baseUrl != null ? server.buildStreamUrl(track.path) : null;
         if (serverUrl == null) return false;
         streamUrl = serverUrl;
       }

@@ -21,7 +21,8 @@ class InvidiousService {
 
   Future<List<Map<String, dynamic>>> search(String query) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/api/v1/search?q=$query&type=video'));
+      final response = await http
+          .get(Uri.parse('$baseUrl/api/v1/search?q=$query&type=video'));
       if (response.statusCode == 200) {
         final data = json.decode(response.body) as List;
         return data.cast<Map<String, dynamic>>();
@@ -34,7 +35,8 @@ class InvidiousService {
 
   Future<Map<String, dynamic>?> getVideoDetails(String videoId) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/api/v1/videos/$videoId'));
+      final response =
+          await http.get(Uri.parse('$baseUrl/api/v1/videos/$videoId'));
       if (response.statusCode == 200) {
         return json.decode(response.body) as Map<String, dynamic>;
       }

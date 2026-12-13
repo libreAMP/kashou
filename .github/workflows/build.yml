@@ -7,10 +7,35 @@ on:
       - rewrite_native_ytdlp
   workflow_dispatch:
 jobs:
-  build-debug:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # infos dont fail the run
+      - name: Analyze
+        run: flutter analyze lib --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+  build-debug:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
           submodules: recursive
 
@@ -24,7 +49,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.5
+          flutter-version: 3.47.9
 
       - name: Get dependencies
         run: flutter pub get

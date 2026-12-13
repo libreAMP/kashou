@@ -250,7 +250,8 @@ class LocalMediaServer {
 
     request.response
       ..statusCode = HttpStatus.partialContent
-      ..headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$fileLength')
+      ..headers
+          .set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$fileLength')
       ..headers.set(HttpHeaders.contentLengthHeader, chunkLength.toString());
 
     if (isHeadRequest) {

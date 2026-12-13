@@ -67,13 +67,13 @@ void showTrackInfoModal(BuildContext context, Track track) {
     MapEntry('Source', track.isOnline ? 'YouTube' : 'Local file'),
     if (track.isOnline && (track.sourceUrl != null || ytId != null))
       MapEntry('Link', track.sourceUrl ?? 'https://youtube.com/watch?v=$ytId'),
-    if (!track.isOnline && track.path.isNotEmpty)
-      MapEntry('Path', track.path),
+    if (!track.isOnline && track.path.isNotEmpty) MapEntry('Path', track.path),
   ];
 
   Widget buildBody(BuildContext ctx) {
     final scheme = Theme.of(ctx).colorScheme;
-    final artUrl = ytId != null ? 'https://i.ytimg.com/vi/$ytId/mqdefault.jpg' : null;
+    final artUrl =
+        ytId != null ? 'https://i.ytimg.com/vi/$ytId/mqdefault.jpg' : null;
 
     return Container(
       decoration: BoxDecoration(
@@ -137,8 +137,12 @@ void showTrackInfoModal(BuildContext context, Track track) {
                 final isFirst = i == 0;
                 final isLast = i == rows.length - 1;
                 final radius = BorderRadius.vertical(
-                  top: isFirst ? const Radius.circular(rLg) : const Radius.circular(4),
-                  bottom: isLast ? const Radius.circular(rLg) : const Radius.circular(4),
+                  top: isFirst
+                      ? const Radius.circular(rLg)
+                      : const Radius.circular(4),
+                  bottom: isLast
+                      ? const Radius.circular(rLg)
+                      : const Radius.circular(4),
                 );
                 final icon = _trackInfoIcon(row.key);
 
@@ -201,7 +205,8 @@ void showTrackInfoModal(BuildContext context, Track track) {
                           Icon(
                             Icons.copy_rounded,
                             size: 15,
-                            color: scheme.onSurfaceVariant.withValues(alpha: 0.4),
+                            color:
+                                scheme.onSurfaceVariant.withValues(alpha: 0.4),
                           ),
                         ],
                       ),

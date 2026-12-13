@@ -69,8 +69,8 @@ class YtdlWrapperService {
     String watchUrl, {
     required bool forceRefresh,
   }) async {
-    final inner = await _resolveInnerTubeAudio(watchUrl,
-        forceRefresh: forceRefresh);
+    final inner =
+        await _resolveInnerTubeAudio(watchUrl, forceRefresh: forceRefresh);
     if (inner != null) return inner;
     return _resolveExplodeAudio(watchUrl, forceRefresh: forceRefresh);
   }
@@ -275,14 +275,15 @@ class YtdlWrapperService {
             .fetchStreams(parsedVideoId, forceRefresh: forceRefresh);
 
         if (streamInfo != null && streamInfo.audioStreams.isNotEmpty) {
-          final streamingData = _convertInnerTubeToStreamingData(
-              streamInfo, trimmedUrl, null);
+          final streamingData =
+              _convertInnerTubeToStreamingData(streamInfo, trimmedUrl, null);
           _streamCache[cacheKey] =
               _CachedResult(streamingData, ttl: _defaultStreamCacheTtl);
           return streamingData;
         }
 
-        debugPrint('[innertube] No streams found, falling back to youtube_explode');
+        debugPrint(
+            '[innertube] No streams found, falling back to youtube_explode');
       } catch (e) {
         debugPrint('[innertube] Error: $e, falling back to youtube_explode');
       }
