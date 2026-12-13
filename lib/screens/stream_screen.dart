@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../widgets/app_search_field.dart';
+import '../widgets/player_nav_bar.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -37,6 +39,9 @@ import 'section_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/empty_shape.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
+import '../utils/toast.dart';
 
 // the skeleton shares these
 const int _quickPicksRows = 4;
@@ -68,7 +73,7 @@ class StreamScreen extends StatefulWidget {
 }
 
 // wide desktop windows get a centered column instead of a stretched phone layout
-const double _maxContentWidth = 1200;
+const double _maxContentWidth = kPageMaxWidth;
 
 class _StreamScreenState extends State<StreamScreen>
     with AutomaticKeepAliveClientMixin {
@@ -297,6 +302,7 @@ class _StreamScreenState extends State<StreamScreen>
 
   void _snack(String message) {
     if (!mounted) return;
+    if (usesLiquidGlass(context)) return showToast(message);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -338,7 +344,7 @@ class _StreamScreenState extends State<StreamScreen>
       final stream = await YtdlWrapperService.resolveAudioStream(videoUrl);
       if (stream == null) {
         audioProvider.cancelPendingTrack(videoId);
-        _snack('Unable to load audio stream.');
+        _snack('This song isn\'t available to play');
         return;
       }
 
@@ -484,7 +490,7 @@ class _StreamScreenState extends State<StreamScreen>
                   duration: EMotion.fast,
                   child: searching
                       ? IconButton(
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AppIcon(Icons.close_rounded),
                           tooltip: 'Close search',
                           onPressed: _closeSearch,
                         )
@@ -501,7 +507,7 @@ class _StreamScreenState extends State<StreamScreen>
   Widget _buildSearchActions(BuildContext context) {
     if (isDesktop) {
       return IconButton(
-        icon: const Icon(Icons.refresh_rounded),
+        icon: const AppIcon(Icons.refresh_rounded),
         tooltip: 'Refresh',
         onPressed: () => _loadDiscover(refresh: true),
       );
@@ -518,7 +524,7 @@ class _StreamScreenState extends State<StreamScreen>
             return M3EBadge(
               count: active,
               child: IconButton(
-                icon: const Icon(Icons.download_rounded),
+                icon: const AppIcon(Icons.download_rounded),
                 tooltip: 'Downloads',
                 onPressed: () => Navigator.push(
                   context,
@@ -533,7 +539,6 @@ class _StreamScreenState extends State<StreamScreen>
     );
   }
 
-
   Widget _buildGlassSearchBar(BuildContext context, bool searching) {
     return _centeredContent(
       Padding(
@@ -543,8 +548,8 @@ class _StreamScreenState extends State<StreamScreen>
             Expanded(
               child: DpadFocus(
                 child: SizedBox(
-                  height: 54,
-                  child: GlassSearchBar(
+                  height: searchFieldHeight,
+                  child: AppSearchField(
                     controller: _searchController,
                     focusNode: _searchFocus,
                     placeholder: 'Search songs, artists',
@@ -563,7 +568,8 @@ class _StreamScreenState extends State<StreamScreen>
               const SizedBox(width: 8),
               if (isDesktop)
                 GlassIconButton(
-                  icon: const Icon(CupertinoIcons.refresh),
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.refresh),
                   semanticLabel: 'Refresh',
                   onPressed: () => _loadDiscover(refresh: true),
                 ),
@@ -580,7 +586,8 @@ class _StreamScreenState extends State<StreamScreen>
                     return M3EBadge(
                       count: active,
                       child: GlassIconButton(
-                        icon: const Icon(CupertinoIcons.arrow_down_to_line),
+                        size: searchFieldHeight,
+                        icon: const AppIcon(CupertinoIcons.arrow_down_to_line),
                         semanticLabel: 'Downloads',
                         onPressed: () => Navigator.push(
                           context,
@@ -595,7 +602,8 @@ class _StreamScreenState extends State<StreamScreen>
               if (!isDesktop) ...[
                 const SizedBox(width: 8),
                 GlassIconButton(
-                  icon: const Icon(CupertinoIcons.settings),
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.settings),
                   semanticLabel: 'Settings',
                   onPressed: () => Navigator.pushNamed(context, '/settings'),
                 ),
@@ -650,7 +658,7 @@ class _StreamScreenState extends State<StreamScreen>
               child: Center(
                 child: FilledButton.tonalIcon(
                   onPressed: () => setState(() => _songsExpanded = true),
-                  icon: const Icon(Icons.expand_more_rounded),
+                  icon: const AppIcon(Icons.expand_more_rounded),
                   label: Text('Show all ${_searchResults.length} songs'),
                 ),
               ),
@@ -705,7 +713,7 @@ class _StreamScreenState extends State<StreamScreen>
             children: [
               _sectionTitle('Recent searches'),
               IconButton(
-                icon: const Icon(Icons.history_rounded),
+                icon: const AppIcon(Icons.history_rounded),
                 tooltip: 'Stream history',
                 onPressed: () => Navigator.push(
                   context,
@@ -745,7 +753,7 @@ class _StreamScreenState extends State<StreamScreen>
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Icon(Icons.history_rounded,
+            AppIcon(Icons.history_rounded,
                 size: 20, color: scheme.onSurfaceVariant),
             const SizedBox(width: 12),
             Expanded(
@@ -757,7 +765,7 @@ class _StreamScreenState extends State<StreamScreen>
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded, size: 18),
+              icon: const AppIcon(Icons.close_rounded, size: 18),
               color: scheme.onSurfaceVariant,
               tooltip: 'Remove',
               onPressed: () =>
@@ -904,30 +912,18 @@ class _StreamScreenState extends State<StreamScreen>
           child: _sectionTitle(
             title,
             trailing: hasMore
-                ? TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SectionPage(
-                          title: title,
-                          items: items,
-                        ),
-                      ),
-                    ),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 4),
-                      backgroundColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onSecondaryContainer,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(rFull),
-                      ),
-                    ),
-                    child: const Text('More'),
-                  )
+                ? pillAction(
+                    context,
+                    'More',
+                    () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SectionPage(
+                              title: title,
+                              items: items,
+                            ),
+                          ),
+                        ))
                 : null,
           ),
         ),
@@ -1048,28 +1044,18 @@ class _StreamScreenState extends State<StreamScreen>
                 ),
               ),
               if (items.length > 10)
-                TextButton(
-                  onPressed: () => Navigator.push(
+                pillAction(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => SectionPage(
-                        title: title,
-                        items: items,
-                      ),
-                    ),
-                  ),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    backgroundColor: scheme.secondaryContainer,
-                    foregroundColor: scheme.onSecondaryContainer,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(rFull),
-                    ),
-                  ),
-                  child: const Text('More'),
-                ),
+                    'More',
+                    () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SectionPage(
+                              title: title,
+                              items: items,
+                            ),
+                          ),
+                        )),
             ],
           ),
         ),
@@ -1189,7 +1175,7 @@ class _StreamScreenState extends State<StreamScreen>
                 color: scheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: AppIcon(
                 Icons.arrow_forward_rounded,
                 color: scheme.primary,
                 size: 24,
@@ -1232,42 +1218,8 @@ class _StreamScreenState extends State<StreamScreen>
             title,
             trailing: items.isEmpty
                 ? null
-                : usesLiquidGlass(context)
-                    ? GlassButton.custom(
-                        onTap: () => _playQuickPicks(items),
-                        label: 'Play all',
-                        width: 112,
-                        height: 38,
-                        shape: const LiquidRoundedSuperellipse(
-                          borderRadius: 19,
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(CupertinoIcons.play_fill, size: 16),
-                            SizedBox(width: 6),
-                            Text('Play all'),
-                          ],
-                        ),
-                      )
-                    : TextButton.icon(
-                        onPressed: () => _playQuickPicks(items),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                        label: const Text('Play all'),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 4),
-                          backgroundColor:
-                              Theme.of(context).colorScheme.secondaryContainer,
-                          foregroundColor: Theme.of(context)
-                              .colorScheme
-                              .onSecondaryContainer,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(rFull),
-                          ),
-                        ),
-                      ),
+                : pillAction(context, 'Play all', () => _playQuickPicks(items),
+                    icon: CupertinoIcons.play_fill),
           ),
         ),
         LayoutBuilder(builder: (context, constraints) {
@@ -1340,30 +1292,18 @@ class _StreamScreenState extends State<StreamScreen>
           child: _sectionTitle(
             title,
             trailing: hasMore
-                ? TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SectionPage(
-                          title: title,
-                          items: items,
-                        ),
-                      ),
-                    ),
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 4),
-                      backgroundColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onSecondaryContainer,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(rFull),
-                      ),
-                    ),
-                    child: const Text('More'),
-                  )
+                ? pillAction(
+                    context,
+                    'More',
+                    () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SectionPage(
+                              title: title,
+                              items: items,
+                            ),
+                          ),
+                        ))
                 : null,
           ),
         ),
@@ -1499,7 +1439,7 @@ class _StreamScreenState extends State<StreamScreen>
                 ),
                 const Divider(height: 1),
                 SheetTile(
-                  leading: const Icon(Icons.play_arrow_rounded),
+                  leading: const AppIcon(Icons.play_arrow_rounded),
                   title: const Text('Play'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1507,7 +1447,7 @@ class _StreamScreenState extends State<StreamScreen>
                   },
                 ),
                 SheetTile(
-                  leading: const Icon(Icons.playlist_play_rounded),
+                  leading: const AppIcon(Icons.playlist_play_rounded),
                   title: const Text('Play next'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1516,7 +1456,7 @@ class _StreamScreenState extends State<StreamScreen>
                   },
                 ),
                 SheetTile(
-                  leading: const Icon(Icons.queue_music_rounded),
+                  leading: const AppIcon(Icons.queue_music_rounded),
                   title: const Text('Add to queue'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1525,7 +1465,7 @@ class _StreamScreenState extends State<StreamScreen>
                   },
                 ),
                 SheetTile(
-                  leading: const Icon(Icons.playlist_add_rounded),
+                  leading: const AppIcon(Icons.playlist_add_rounded),
                   title: const Text('Add to playlist'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1533,7 +1473,7 @@ class _StreamScreenState extends State<StreamScreen>
                   },
                 ),
                 SheetTile(
-                  leading: const Icon(Icons.download_rounded),
+                  leading: const AppIcon(Icons.download_rounded),
                   title: const Text('Download'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1546,7 +1486,7 @@ class _StreamScreenState extends State<StreamScreen>
                 ),
                 if (artistId != null)
                   SheetTile(
-                    leading: const Icon(Icons.person_rounded),
+                    leading: const AppIcon(Icons.person_rounded),
                     title: Text('Go to $channel'),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
@@ -1557,7 +1497,7 @@ class _StreamScreenState extends State<StreamScreen>
                     },
                   ),
                 SheetTile(
-                  leading: const Icon(Icons.share_rounded),
+                  leading: const AppIcon(Icons.share_rounded),
                   title: const Text('Share'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
@@ -1573,7 +1513,7 @@ class _StreamScreenState extends State<StreamScreen>
         );
     // bottom sheets are a touch idiom; a dialog fits pointer conventions
     if (isDesktop) {
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (dialogContext) => Dialog(
           clipBehavior: Clip.antiAlias,
@@ -1585,7 +1525,7 @@ class _StreamScreenState extends State<StreamScreen>
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: buildContent,
     );
@@ -1609,9 +1549,7 @@ class _StreamScreenState extends State<StreamScreen>
 
   double _bottomInset(BuildContext context) {
     final audio = Provider.of<AudioProvider>(context, listen: false);
-    final safe = MediaQuery.of(context).padding.bottom;
-    final mini = audio.currentTrack != null ? 96.0 : 24.0;
-    return safe + mini;
+    return contentBottomInset(context, playing: audio.currentTrack != null);
   }
 }
 
@@ -1658,12 +1596,13 @@ class _QuickPicksSkeletonState extends State<_QuickPicksSkeleton>
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Text(
+              child: SectionHeader(
                 'Quick picks',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                    ),
+                trailing: Visibility.maintain(
+                  visible: false,
+                  child: pillAction(context, 'Play all', () {},
+                      icon: CupertinoIcons.play_fill),
+                ),
               ),
             ),
             LayoutBuilder(builder: (context, constraints) {
@@ -1713,7 +1652,7 @@ class _QuickPicksSkeletonState extends State<_QuickPicksSkeleton>
                 ),
               );
             }),
-            const SizedBox(height: 24),
+            SizedBox(height: isDesktop ? 36 : 16),
           ],
         );
       },
