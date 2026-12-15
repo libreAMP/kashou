@@ -166,7 +166,7 @@ class AudioPlayerHandler extends BaseAudioHandler
     if (track.albumArt != null) {
       try {
         final tempDir = await getTemporaryDirectory();
-        final aspect = Platform.isAndroid ? 2.2 : 1.0;
+        const aspect = 1.0;
         // the name carries the byte length
         final artFile = File(
             '${tempDir.path}/album_art_${track.id.hashCode}_${track.albumArt!.length}_$aspect.jpg');

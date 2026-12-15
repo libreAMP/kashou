@@ -3,7 +3,8 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart'
+    show CupertinoActivityIndicator, CupertinoIcons;
 import 'package:flutter/material.dart' hide RepeatMode;
 import 'package:flutter/services.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
@@ -33,10 +34,13 @@ import '../widgets/sheet_handle.dart';
 import '../widgets/square_art.dart';
 import '../widgets/squiggly_slider.dart';
 import '../widgets/track_info_sheet.dart';
+import '../widgets/glass_scrubber.dart';
 import '../services/ytmusic_service.dart';
 import '../utils/app_messenger.dart';
 import '../utils/platform.dart';
 import 'artist_screen.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 class NowPlayingScreen extends StatefulWidget {
   final VoidCallback? onCollapse;
@@ -55,6 +59,15 @@ class NowPlayingScreen extends StatefulWidget {
 }
 
 class _NowPlayingScreenState extends State<NowPlayingScreen> {
+  // feed thumbs are tiny so ask for a big one
+  String? _bigThumb(Track track) {
+    final u = track.thumbnailUrl;
+    if (u == null || u.contains('ytimg.com')) return null;
+    return u
+        .replaceFirst(RegExp(r'=w\d+-h\d+[^/]*$'), '=w1200-h1200-l90-rj')
+        .replaceFirst(RegExp(r'=s\d+[^/]*$'), '=s1200');
+  }
+
   bool _findingArtist = false;
   final _down = <String>{};
   bool _seekBack = false;
@@ -90,7 +103,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Widget _miniArt(Track track) {
     final scheme = Theme.of(context).colorScheme;
     final fallback =
-        Icon(Icons.music_note, size: 16, color: scheme.onSurfaceVariant);
+        AppIcon(Icons.music_note, size: 16, color: scheme.onSurfaceVariant);
     if (track.albumArt != null) {
       return Image.memory(
         track.albumArt!,
@@ -99,9 +112,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         errorBuilder: (_, __, ___) => fallback,
       );
     }
-    if (track.thumbnailUrl != null) {
+    if (_bigThumb(track) != null) {
       return CachedNetworkImage(
-        imageUrl: track.thumbnailUrl!,
+        imageUrl: _bigThumb(track)!,
         fit: BoxFit.cover,
         errorWidget: (_, __, ___) => fallback,
       );
@@ -158,7 +171,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
     DownloadManager.instance.enqueue(
       track,
-      thumbUrl: track.thumbnailUrl ?? _buildYoutubeThumbnailUrl(track),
+      thumbUrl: _bigThumb(track) ?? _buildYoutubeThumbnailUrl(track),
     );
     showToast('Download started, see Downloads');
   }
@@ -202,7 +215,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 // Ambient background covering entire screen
                 Positioned.fill(
                     child: RepaintBoundary(
-                        child: _buildAmbientBackground(context, track, size))),
+                        child: usesLiquidGlass(context)
+                            ? _buildGlassBackdrop(track)
+                            : _buildAmbientBackground(context, track))),
 
                 // Content overlay
                 Column(
@@ -246,10 +261,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             )
                           else
                             const SizedBox(height: 12),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            child: _buildTopBar(context, track),
-                          ),
+                          if (usesLiquidGlass(context))
+                            const SizedBox(height: 14)
+                          else
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                              child: _buildTopBar(context, track),
+                            ),
                         ],
                       ),
                     ),
@@ -291,8 +309,80 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                               child: _buildLyricsView(
                                                   context, audio, track),
                                             )
-                                          : _buildBleedStage(
-                                              context, audio, track, size),
+                                          : usesLiquidGlass(context)
+                                              ? _buildBleedStage(
+                                                  context, audio, track, size)
+                                              : KeyedSubtree(
+                                                  key: const ValueKey('art'),
+                                                  child: LayoutBuilder(
+                                                    builder:
+                                                        (context, constraints) {
+                                                      final maxW =
+                                                          (size.width - 40) *
+                                                              0.92;
+                                                      final availableH =
+                                                          constraints.maxHeight;
+                                                      final dimension = isDesktop
+                                                          ? math.min(
+                                                              maxW, 460.0)
+                                                          : (availableH > 0
+                                                              ? math.min(maxW,
+                                                                  availableH)
+                                                              : maxW);
+                                                      return GestureDetector(
+                                                        behavior:
+                                                            HitTestBehavior
+                                                                .translucent,
+                                                        // onDoubleTap has no position
+                                                        onDoubleTapDown: (d) =>
+                                                            _seekBack = d
+                                                                    .localPosition
+                                                                    .dx <
+                                                                constraints
+                                                                        .maxWidth /
+                                                                    2,
+                                                        onDoubleTap:
+                                                            _doubleTapSeek,
+                                                        onVerticalDragUpdate: widget
+                                                                    .onCollapseDragUpdate ==
+                                                                null
+                                                            ? null
+                                                            : (details) => widget
+                                                                    .onCollapseDragUpdate!(
+                                                                details.primaryDelta ??
+                                                                    0),
+                                                        onVerticalDragEnd: widget
+                                                                    .onCollapseDragEnd ==
+                                                                null
+                                                            ? null
+                                                            : (details) => widget
+                                                                    .onCollapseDragEnd!(
+                                                                details.primaryVelocity ??
+                                                                    0),
+                                                        child: Center(
+                                                          child: Padding(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        20),
+                                                            child:
+                                                                RepaintBoundary(
+                                                              child:
+                                                                  _buildArtworkCard(
+                                                                context,
+                                                                track,
+                                                                size,
+                                                                artSize:
+                                                                    dimension,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
                                     ),
                             ),
                             if (!wideLayout)
@@ -305,31 +395,66 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      AnimatedSize(
-                                        duration: EMotion.medium,
-                                        curve: Curves.easeInOutCubic,
-                                        alignment: Alignment.topCenter,
-                                        child: _lyricsOpen
-                                            ? const SizedBox.shrink()
-                                            : Padding(
-                                                padding: const EdgeInsets.only(
-                                                    top: 12, bottom: 30),
-                                                child: _buildImmersiveMeta(
-                                                    context, track, library),
-                                              ),
-                                      ),
-                                      RepaintBoundary(
-                                          child: _buildProgressStrip(
-                                              context, audio,
-                                              onArt: true)),
-                                      const SizedBox(height: 30),
-                                      const SizedBox(height: 30),
-                                      _buildImmersiveControls(context, audio),
-                                      const SizedBox(height: 26),
-                                      _buildVolumeRow(context, audio),
-                                      const SizedBox(height: 18),
-                                      _buildImmersiveBottomRow(
-                                          context, audio, library),
+                                      if (usesLiquidGlass(context)) ...[
+                                        AnimatedSize(
+                                          duration: EMotion.medium,
+                                          curve: Curves.easeInOutCubic,
+                                          alignment: Alignment.topCenter,
+                                          child: _lyricsOpen
+                                              ? const SizedBox.shrink()
+                                              : Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          top: 12, bottom: 30),
+                                                  child: _buildImmersiveMeta(
+                                                      context, track, library),
+                                                ),
+                                        ),
+                                        RepaintBoundary(
+                                            child: _buildProgressStrip(
+                                                context, audio,
+                                                onArt: true)),
+                                        const SizedBox(height: 30),
+                                        const SizedBox(height: 30),
+                                        _buildImmersiveControls(context, audio),
+                                        const SizedBox(height: 26),
+                                        _buildVolumeRow(context, audio),
+                                        const SizedBox(height: 18),
+                                        _buildImmersiveBottomRow(
+                                            context, audio, library),
+                                      ] else ...[
+                                        AnimatedSize(
+                                          duration: EMotion.medium,
+                                          curve: Curves.easeInOutCubic,
+                                          alignment: Alignment.topCenter,
+                                          child: _lyricsOpen
+                                              ? const SizedBox.shrink()
+                                              : Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    const SizedBox(height: 14),
+                                                    GestureDetector(
+                                                      onTap: () =>
+                                                          _toggleLyrics(track),
+                                                      child: _buildTrackMeta(
+                                                          context,
+                                                          track,
+                                                          audio),
+                                                    ),
+                                                    const SizedBox(height: 16),
+                                                  ],
+                                                ),
+                                        ),
+                                        RepaintBoundary(
+                                            child: _buildProgressStrip(
+                                                context, audio)),
+                                        const SizedBox(height: 18),
+                                        _buildPrimaryControls(context, audio),
+                                        const SizedBox(height: 20),
+                                        _buildSecondaryControlRow(
+                                            context, audio, library),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -411,7 +536,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               ? null
               : (details) =>
                   widget.onCollapseDragEnd!(details.primaryVelocity ?? 0),
-          child: Stack(children: [_buildSeekFlash(context)]),
+          child: Stack(children: [
+            if (usesLiquidGlass(context))
+              Positioned.fill(child: _buildGlassArt(audio, track, constraints)),
+            _buildSeekFlash(context),
+          ]),
         );
       },
     );
@@ -526,21 +655,37 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                       : const SizedBox(width: double.infinity),
                                 ),
                               ),
-                              MouseRegion(
-                                cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
-                                  onTap: () => _toggleLyrics(track),
-                                  child: _buildTrackMeta(context, track, audio),
+                              if (usesLiquidGlass(context)) ...[
+                                _buildImmersiveMeta(context, track, library),
+                                const SizedBox(height: 22),
+                                RepaintBoundary(
+                                    child: _buildProgressStrip(context, audio,
+                                        onArt: true)),
+                                const SizedBox(height: 22),
+                                _buildImmersiveControls(context, audio),
+                                const SizedBox(height: 22),
+                                _buildVolumeRow(context, audio),
+                                const SizedBox(height: 14),
+                                _buildImmersiveBottomRow(
+                                    context, audio, library),
+                              ] else ...[
+                                MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  child: GestureDetector(
+                                    onTap: () => _toggleLyrics(track),
+                                    child:
+                                        _buildTrackMeta(context, track, audio),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 24),
-                              RepaintBoundary(
-                                  child: _buildProgressStrip(context, audio)),
-                              const SizedBox(height: 24),
-                              _buildPrimaryControls(context, audio),
-                              const SizedBox(height: 28),
-                              _buildSecondaryControlRow(
-                                  context, audio, library),
+                                const SizedBox(height: 24),
+                                RepaintBoundary(
+                                    child: _buildProgressStrip(context, audio)),
+                                const SizedBox(height: 24),
+                                _buildPrimaryControls(context, audio),
+                                const SizedBox(height: 28),
+                                _buildSecondaryControlRow(
+                                    context, audio, library),
+                              ],
                             ],
                           ),
                         ),
@@ -648,8 +793,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       required bool first,
       required VoidCallback onTap,
       bool active = false}) {
-    final inner = Radius.circular(_down.contains(tooltip) ? 24 : 10);
-    const outer = Radius.circular(24);
+    final scheme = Theme.of(context).colorScheme;
+    final inner = Radius.circular(_down.contains(tooltip) ? 19 : 8);
+    const outer = Radius.circular(19);
     final radius = BorderRadius.horizontal(
       left: first ? outer : inner,
       right: first ? inner : outer,
@@ -668,21 +814,19 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               duration: EMotion.medium,
               curve: EMotion.emphasized,
               width: 44,
-              height: 40,
-              alignment: Alignment.center,
+              height: 38,
               decoration: BoxDecoration(
                 color: active
-                    ? Colors.white.withValues(alpha: 0.28)
-                    : Colors.white.withValues(alpha: 0.0),
+                    ? scheme.secondaryContainer
+                    : scheme.surfaceContainerHigh,
                 borderRadius: radius,
               ),
-              child: Icon(
+              child: AppIcon(
                 icon,
-                size: 22,
-                color: Colors.white.withValues(alpha: active ? 1 : 0.9),
-                shadows: const [
-                  Shadow(color: Colors.black45, blurRadius: 6),
-                ],
+                size: 20,
+                color: active
+                    ? scheme.onSecondaryContainer
+                    : scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -697,7 +841,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return Container(
         color: colorScheme.surfaceContainerHigh,
         alignment: Alignment.center,
-        child: Icon(
+        child: AppIcon(
           Icons.music_note_rounded,
           size: 96,
           color: colorScheme.onSurfaceVariant,
@@ -731,9 +875,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return buildFallback();
     }
 
-    if (track.thumbnailUrl != null) {
+    if (_bigThumb(track) != null) {
       return CachedNetworkImage(
-        imageUrl: track.thumbnailUrl!,
+        imageUrl: _bigThumb(track)!,
         fit: BoxFit.cover,
         placeholder: (_, __) => buildFallback(),
         errorWidget: (_, __, ___) => lowArt(),
@@ -795,8 +939,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   child: Transform.rotate(
                     angle: k * 0.12,
                     child: ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(rXl + 8 + k.abs() * 90),
+                      borderRadius: BorderRadius.circular(
+                          (usesLiquidGlass(context) ? 12 : rXl + 8) +
+                              k.abs() * 90),
                       child: child,
                     ),
                   ),
@@ -852,7 +997,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    AppIcon(
                       _seekFlash == 1
                           ? Icons.fast_rewind_rounded
                           : Icons.fast_forward_rounded,
@@ -908,9 +1053,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallbackGradient,
       );
-    } else if (track.thumbnailUrl != null) {
+    } else if (_bigThumb(track) != null) {
       return Image.network(
-        track.thumbnailUrl!,
+        _bigThumb(track)!,
         fit: fit,
         cacheWidth: cacheWidth,
         frameBuilder: (context, child, frame, wasSync) =>
@@ -929,119 +1074,134 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     return fallbackGradient;
   }
 
-  Widget _buildAmbientBackground(BuildContext context, Track track, Size size) {
-    final String? youtubeThumbnailUrl = _buildYoutubeThumbnailUrl(track);
-    final artSide = math.min(size.width * 1.18, size.height * 0.56);
-    final extHeight = math.max(1.0, size.height - artSide);
-    final strip = artSide * 0.30;
-
-    Widget art(int? cacheWidth) => _ambientArt(track, youtubeThumbnailUrl,
-        cacheWidth: cacheWidth, fit: BoxFit.cover);
-
-    Widget blurred(Widget child, double sigma) => ImageFiltered(
-          imageFilter: ImageFilter.blur(
-              sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp),
-          child: child,
-        );
-
-    final k = extHeight / strip;
-    final sx = math.max(1.0, size.width / artSide);
-    final dx = (size.width - artSide * sx) / 2;
-    final matrix = Matrix4.identity()
-      ..setEntry(0, 0, sx)
-      ..setEntry(1, 1, -k)
-      ..setEntry(0, 3, dx)
-      ..setEntry(1, 3, k * artSide);
-
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: artSide,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: artSide,
-                height: artSide,
-                child: blurred(art(600), 80),
-              ),
+  Widget _buildGlassBackdrop(Track track) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Transform.scale(
+          scale: 1.6,
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(
+                sigmaX: 70, sigmaY: 70, tileMode: TileMode.mirror),
+            child: _ambientArt(track, _buildYoutubeThumbnailUrl(track),
+                cacheWidth: 200, fit: BoxFit.cover),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x40000000), Color(0x66000000), Color(0x99000000)],
             ),
           ),
-          Positioned(
-            top: artSide,
-            left: 0,
-            right: 0,
-            height: extHeight,
-            child: ClipRect(
-              child: blurred(
-                Transform(
-                  transform: matrix,
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(
-                    width: artSide,
-                    height: artSide,
-                    child: art(600),
-                  ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGlassArt(
+      AudioProvider audio, Track track, BoxConstraints constraints) {
+    final side =
+        math.min(constraints.maxWidth - 48, constraints.maxHeight - 24);
+    return Center(
+      child: AnimatedScale(
+        scale: audio.isPlaying || audio.isLoadingTrack ? 1 : 0.78,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutBack,
+        child: Transform.translate(
+          offset: Offset(_artDx, 0),
+          child: Container(
+            width: side,
+            height: side,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black
+                      .withValues(alpha: audio.isPlaying ? 0.45 : 0.25),
+                  blurRadius: audio.isPlaying ? 40 : 18,
+                  offset: const Offset(0, 16),
                 ),
-                80,
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Hero(
+                tag: 'album_art_${track.id}',
+                child: _artImage(context, track),
               ),
             ),
           ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x59000000), Color(0x00000000)],
-                stops: [0.0, 0.14],
-              ),
-            ),
-          ),
-          // sharp cover fading into the blurred copy
-          Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: artSide,
-              height: artSide,
-              child: ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white,
-                    Colors.white,
-                    Color(0xCCFFFFFF),
-                    Color(0x00FFFFFF),
-                  ],
-                  stops: [0.0, 0.72, 0.88, 1.0],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: art(1200),
-              ),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x00000000),
-                  Color(0x14000000),
-                  Color(0x33000000),
-                  Color(0x59000000),
-                  Color(0x80000000),
-                ],
-                stops: [0.42, 0.55, 0.68, 0.84, 1.0],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildAmbientBackground(BuildContext context, Track track) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final String? youtubeThumbnailUrl = _buildYoutubeThumbnailUrl(track);
+
+    Widget fallbackGradient = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colorScheme.primaryContainer.withValues(alpha: 0.3),
+            colorScheme.surface,
+            colorScheme.tertiaryContainer.withValues(alpha: 0.2),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        ),
+      ),
+    );
+
+    final scrim = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            colorScheme.surface.withValues(alpha: 0.45),
+            colorScheme.surface.withValues(alpha: 0.7),
+            colorScheme.surface,
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+      ),
+    );
+
+    Widget? art;
+    if (track.albumArt != null) {
+      art = Image.memory(
+        track.albumArt!,
+        fit: BoxFit.cover,
+        cacheWidth: 160,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => fallbackGradient,
+      );
+    } else if (youtubeThumbnailUrl != null) {
+      art = Image.network(
+        youtubeThumbnailUrl,
+        fit: BoxFit.cover,
+        cacheWidth: 160,
+        frameBuilder: (context, child, frame, wasSync) =>
+            frame != null || wasSync ? child : fallbackGradient,
+        errorBuilder: (_, __, ___) => fallbackGradient,
+      );
+    }
+    if (art == null) return fallbackGradient;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ImageFiltered(
+          imageFilter: ImageFilter.blur(
+              sigmaX: 48, sigmaY: 48, tileMode: TileMode.decal),
+          child: art,
+        ),
+        scrim,
+      ],
     );
   }
 
@@ -1124,7 +1284,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: colorScheme.onTertiaryContainer),
+          AppIcon(icon, size: 14, color: colorScheme.onTertiaryContainer),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -1220,7 +1380,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 color: Colors.white.withValues(alpha: 0.18),
               ),
               child: child ??
-                  Icon(icon,
+                  AppIcon(icon,
                       size: 20, color: Colors.white.withValues(alpha: 0.9)),
             ),
           ),
@@ -1245,7 +1405,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               child: SizedBox(
                 width: 56,
                 height: 56,
-                child: Icon(icon, size: size, color: Colors.white),
+                child: AppIcon(icon, size: size, color: Colors.white),
               ),
             ),
           ),
@@ -1275,8 +1435,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   width: 64,
                   height: 64,
                   child: isLoading
-                      ? const KashouLoader(size: 28, color: Colors.white)
-                      : Icon(
+                      ? (usesLiquidGlass(context)
+                          ? const CupertinoActivityIndicator(
+                              radius: 14, color: Colors.white)
+                          : const KashouLoader(size: 28, color: Colors.white))
+                      : AppIcon(
                           isPlaying
                               ? CupertinoIcons.pause_fill
                               : CupertinoIcons.play_fill,
@@ -1301,26 +1464,38 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     return Row(
       children: [
         const SizedBox(width: 8),
-        Icon(Icons.volume_down_rounded,
+        AppIcon(Icons.volume_down_rounded,
             size: 22, color: Colors.white.withValues(alpha: 0.75)),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2.5,
-              thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 6, elevation: 0),
-              overlayShape: SliderComponentShape.noOverlay,
-              trackShape: const RoundedRectSliderTrackShape(),
+        if (usesLiquidGlass(context))
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: GlassScrubber(
+                value: audio.masterVolume,
+                max: 1,
+                onSeek: audio.setMasterVolume,
+              ),
             ),
-            child: Slider(
-              value: audio.masterVolume,
-              activeColor: Colors.white,
-              inactiveColor: Colors.white.withValues(alpha: 0.32),
-              onChanged: (value) => audio.setMasterVolume(value),
+          )
+        else
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2.5,
+                thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 6, elevation: 0),
+                overlayShape: SliderComponentShape.noOverlay,
+                trackShape: const RoundedRectSliderTrackShape(),
+              ),
+              child: Slider(
+                value: audio.masterVolume,
+                activeColor: Colors.white,
+                inactiveColor: Colors.white.withValues(alpha: 0.32),
+                onChanged: (value) => audio.setMasterVolume(value),
+              ),
             ),
           ),
-        ),
-        Icon(Icons.volume_up_rounded,
+        AppIcon(Icons.volume_up_rounded,
             size: 22, color: Colors.white.withValues(alpha: 0.75)),
         const SizedBox(width: 8),
       ],
@@ -1389,7 +1564,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             child: SizedBox(
               width: 46,
               height: 46,
-              child: Icon(
+              child: AppIcon(
                 icon,
                 size: 24,
                 color: Colors.white.withValues(alpha: active ? 1 : 0.85),
@@ -1433,7 +1608,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (onArt)
+        if (onArt && usesLiquidGlass(context))
+          GlassScrubber(
+            value: position.clamp(0, duration),
+            max: duration,
+            onSeek: isLoading
+                ? null
+                : (value) => audio.seek(Duration(milliseconds: value.toInt())),
+          )
+        else if (onArt)
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 2.5,
@@ -1485,14 +1668,28 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             ),
             Expanded(
               child: onArt
-                  ? Text(
-                      _trackSourceLabel(audio.currentTrack),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: timeColor,
-                        fontWeight: FontWeight.w600,
+                  ? Center(
+                      child: Container(
+                        padding: usesLiquidGlass(context)
+                            ? const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3)
+                            : EdgeInsets.zero,
+                        decoration: BoxDecoration(
+                          color: usesLiquidGlass(context)
+                              ? Colors.white.withValues(alpha: 0.14)
+                              : null,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          _trackSourceLabel(audio.currentTrack),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: timeColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     )
                   : const SizedBox.shrink(),
@@ -1547,7 +1744,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     if (usesLiquidGlass(context)) {
       final button = GlassButton(
-        icon: Icon(
+        icon: AppIcon(
           prev ? CupertinoIcons.backward_fill : CupertinoIcons.forward_fill,
         ),
         label: tooltip,
@@ -1584,8 +1781,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           child: SizedBox(
             width: 72,
             height: 64,
-            child:
-                Icon(icon, size: 30, color: colorScheme.onSecondaryContainer),
+            child: AppIcon(icon,
+                size: 30, color: colorScheme.onSecondaryContainer),
           ),
         ),
       ),
@@ -1614,7 +1811,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         onTap: audio.togglePlayPause,
         child: isLoading
             ? KashouLoader(size: 26, color: colorScheme.onPrimary)
-            : Icon(
+            : AppIcon(
                 isPlaying
                     ? CupertinoIcons.pause_fill
                     : CupertinoIcons.play_fill,
@@ -1655,7 +1852,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     key: const ValueKey('pl_load'),
                     size: 26,
                     color: colorScheme.onPrimary)
-                : Icon(
+                : AppIcon(
                     isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     key: ValueKey(isPlaying),
                     size: 44,
@@ -1803,7 +2000,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         .withValues(alpha: 0.5),
                 borderRadius: shape,
               ),
-              child: Icon(
+              child: AppIcon(
                 icon,
                 size: 22,
                 color: active
@@ -1872,7 +2069,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   // desktop presents what mobile shows as bottom sheets in a dialog instead
   Future<T?> _showAdaptiveDialog<T>(BuildContext context, WidgetBuilder builder,
       {double maxWidth = 480}) {
-    return showDialog<T>(
+    return showAppDialog<T>(
       context: context,
       builder: (dialogContext) => Dialog(
         clipBehavior: Clip.antiAlias,
@@ -1900,7 +2097,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -1930,7 +2127,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -1983,13 +2180,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   const Spacer(),
                   if (count > 1)
                     IconButton(
-                      icon: const Icon(Icons.clear_all_rounded),
+                      icon: const AppIcon(Icons.clear_all_rounded),
                       tooltip: 'Clear queue',
                       onPressed: () => audio.clearQueueAfterCurrent(),
                     ),
                   if (isDesktop)
                     IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                       tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                     ),
@@ -2028,7 +2225,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           padding: EdgeInsets.symmetric(
                               horizontal: isDesktop ? 12 : 16, vertical: 2),
                           child: Material(
-                            color: isCurrent
+                            color: isCurrent && !usesLiquidGlass(context)
                                 ? scheme.primaryContainer
                                     .withValues(alpha: 0.35)
                                 : Colors.transparent,
@@ -2063,7 +2260,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                                   BorderRadius.circular(
                                                       isDesktop ? rSm : 14),
                                             ),
-                                            child: Icon(
+                                            child: AppIcon(
                                               Icons.equalizer_rounded,
                                               size: 20,
                                               color: scheme.primary,
@@ -2117,7 +2314,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                         padding: EdgeInsets.symmetric(
                                             horizontal: isDesktop ? 8 : 12,
                                             vertical: isDesktop ? 8 : 12),
-                                        child: Icon(
+                                        child: AppIcon(
                                           Icons.reorder_rounded,
                                           size: 20,
                                           color: scheme.onSurfaceVariant
@@ -2142,7 +2339,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   Future<String?> _promptPlaylistName(BuildContext context) {
     final controller = TextEditingController();
-    return showDialog<String>(
+    return showAppDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
@@ -2180,7 +2377,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (sheetContext) => _buildAddToPlaylistBody(sheetContext, track),
     );
@@ -2225,7 +2422,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ),
               ),
               SheetTile(
-                leading: const Icon(Icons.add_rounded),
+                leading: const AppIcon(Icons.add_rounded),
                 title: const Text('New playlist'),
                 onTap: () async {
                   final name = await _promptPlaylistName(sheetContext);
@@ -2240,7 +2437,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   children: [
                     for (final p in library.playlists)
                       SheetTile(
-                        leading: const Icon(Icons.queue_music_rounded),
+                        leading: const AppIcon(Icons.queue_music_rounded),
                         title: Text(p.name,
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         subtitle: Text('${p.trackCount} songs'),
@@ -2267,7 +2464,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (sheetContext) =>
           _buildMoreOptionsBody(sheetContext, rootContext),
@@ -2300,7 +2497,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       _sheetCard(context, [
                         if (!isOnline)
                           SheetTile(
-                            leading: const Icon(Icons.edit_rounded),
+                            leading: const AppIcon(Icons.edit_rounded),
                             title: const Text('Edit Metadata'),
                             onTap: () {
                               Navigator.pop(sheetContext);
@@ -2313,8 +2510,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                               );
                             },
                           ),
+                        if (usesLiquidGlass(rootContext))
+                          SheetTile(
+                            leading: const AppIcon(Icons.equalizer_rounded),
+                            title: const Text('Equalizer'),
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              _showEqualizerSheet(rootContext);
+                            },
+                          ),
                         SheetTile(
-                          leading: const Icon(Icons.playlist_add_rounded),
+                          leading: const AppIcon(Icons.playlist_add_rounded),
                           title: const Text('Add to Playlist'),
                           onTap: () {
                             Navigator.pop(sheetContext);
@@ -2323,7 +2529,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                         ),
                         if (isOnline)
                           SheetTile(
-                            leading: const Icon(Icons.download_rounded),
+                            leading: const AppIcon(Icons.download_rounded),
                             title: const Text('Download'),
                             onTap: () {
                               Navigator.pop(sheetContext);
@@ -2331,7 +2537,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             },
                           ),
                         SheetTile(
-                          leading: const Icon(Icons.share_rounded),
+                          leading: const AppIcon(Icons.share_rounded),
                           title: const Text('Share'),
                           onTap: () async {
                             Navigator.pop(sheetContext);
@@ -2339,7 +2545,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           },
                         ),
                         SheetTile(
-                          leading: const Icon(Icons.person_rounded),
+                          leading: const AppIcon(Icons.person_rounded),
                           title: const Text('View artist'),
                           onTap: () {
                             Navigator.pop(sheetContext);
@@ -2347,7 +2553,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           },
                         ),
                         SheetTile(
-                          leading: const Icon(Icons.info_outline),
+                          leading: const AppIcon(Icons.info_outline),
                           title: const Text('Track Info'),
                           onTap: () {
                             Navigator.pop(sheetContext);
@@ -2389,7 +2595,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     )
                   : Container(
                       color: scheme.surfaceContainerHighest,
-                      child: Icon(Icons.music_note,
+                      child: AppIcon(Icons.music_note,
                           color: scheme.onSurfaceVariant),
                     ),
             ),
