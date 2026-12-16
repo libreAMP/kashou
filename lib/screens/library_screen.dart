@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../widgets/app_search_field.dart';
+import '../widgets/player_nav_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
@@ -33,6 +35,8 @@ import 'track_list_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/empty_shape.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -223,13 +227,13 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (usesLiquidGlass(context)) {
       return _centeredContent(
         Padding(
-          padding: EdgeInsets.fromLTRB(20, isDesktop ? 16 : 8, 12, 8),
+          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
           child: Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 54,
-                  child: GlassSearchBar(
+                  height: searchFieldHeight,
+                  child: AppSearchField(
                     controller: _searchController,
                     placeholder: 'Search library...',
                     onChanged: (_) => setState(() {}),
@@ -239,16 +243,19 @@ class _LibraryScreenState extends State<LibraryScreen>
               const SizedBox(width: 8),
               if (isDesktop)
                 GlassIconButton(
-                  icon: const Icon(CupertinoIcons.refresh),
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.refresh),
                   semanticLabel: 'Rescan library',
                   onPressed: () => Provider.of<LibraryProvider>(
                     context,
                     listen: false,
                   ).scanLibrary(force: true),
                 ),
+              if (isDesktop) const SizedBox(width: 8),
               Builder(
                 builder: (buttonContext) => GlassIconButton(
-                  icon: const Icon(CupertinoIcons.ellipsis),
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.ellipsis),
                   semanticLabel: 'Library options',
                   onPressed: () {
                     final box = buttonContext.findRenderObject() as RenderBox?;
@@ -264,7 +271,8 @@ class _LibraryScreenState extends State<LibraryScreen>
               if (!isDesktop) ...[
                 const SizedBox(width: 8),
                 GlassIconButton(
-                  icon: const Icon(CupertinoIcons.settings),
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.settings),
                   semanticLabel: 'Settings',
                   onPressed: () => Navigator.pushNamed(context, '/settings'),
                 ),
@@ -289,7 +297,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                 duration: EMotion.fast,
                 child: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AppIcon(Icons.close_rounded),
                         tooltip: 'Clear search',
                         onPressed: () {
                           _searchController.clear();
@@ -312,7 +320,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       children: [
         if (isDesktop)
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AppIcon(Icons.refresh_rounded),
             tooltip: 'Rescan library',
             onPressed: () => Provider.of<LibraryProvider>(
               context,
@@ -321,7 +329,7 @@ class _LibraryScreenState extends State<LibraryScreen>
           ),
         Builder(
           builder: (buttonContext) => IconButton(
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const AppIcon(Icons.more_vert_rounded),
             tooltip: 'Library options',
             onPressed: () {
               final box = buttonContext.findRenderObject() as RenderBox?;
@@ -349,6 +357,18 @@ class _LibraryScreenState extends State<LibraryScreen>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
+    if (usesLiquidGlass(context)) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: Text('$count $label',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant)),
+        ),
+      );
+    }
+
     return Material(
       color: scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(rSm),
@@ -360,7 +380,7 @@ class _LibraryScreenState extends State<LibraryScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+              AppIcon(icon, size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: 8),
               Text(
                 '$count',
@@ -425,8 +445,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                     final showMiniPlayer = audioProvider.currentTrack != null &&
                         keyboardHeight == 0;
                     final bottomPadding =
-                        MediaQuery.of(context).padding.bottom +
-                            (showMiniPlayer ? 96.0 : 16.0);
+                        contentBottomInset(context, playing: showMiniPlayer);
 
                     return NestedScrollView(
                       headerSliverBuilder: (context, innerBoxIsScrolled) {
@@ -454,46 +473,47 @@ class _LibraryScreenState extends State<LibraryScreen>
                                         ),
                                   ),
                                 ),
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 20),
-                                  child: Row(
-                                    children: [
-                                      _statChip(
-                                        context,
-                                        Icons.music_note_rounded,
-                                        songCount,
-                                        'songs',
-                                        onTap: () => _goToTab('Songs'),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _statChip(
-                                        context,
-                                        Icons.album_rounded,
-                                        albumCount,
-                                        'albums',
-                                        onTap: () => _goToTab('Albums'),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _statChip(
-                                        context,
-                                        Icons.person_rounded,
-                                        artistCount,
-                                        'artists',
-                                        onTap: () => _goToTab('Artists'),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _statChip(
-                                        context,
-                                        Icons.playlist_play_rounded,
-                                        playlistCount,
-                                        'playlists',
-                                        onTap: () => _goToTab('Playlists'),
-                                      ),
-                                    ],
+                                if (!usesLiquidGlass(context))
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 20),
+                                    child: Row(
+                                      children: [
+                                        _statChip(
+                                          context,
+                                          Icons.music_note_rounded,
+                                          songCount,
+                                          'songs',
+                                          onTap: () => _goToTab('Songs'),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        _statChip(
+                                          context,
+                                          Icons.album_rounded,
+                                          albumCount,
+                                          'albums',
+                                          onTap: () => _goToTab('Albums'),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        _statChip(
+                                          context,
+                                          Icons.person_rounded,
+                                          artistCount,
+                                          'artists',
+                                          onTap: () => _goToTab('Artists'),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        _statChip(
+                                          context,
+                                          Icons.playlist_play_rounded,
+                                          playlistCount,
+                                          'playlists',
+                                          onTap: () => _goToTab('Playlists'),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
                                 const SizedBox(height: 8),
                               ],
                             ),
@@ -814,7 +834,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     final linkController = TextEditingController();
     final nameController = TextEditingController();
     var useYtName = true;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -835,7 +855,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Playlist or album link',
-                  prefixIcon: const Icon(Icons.link_rounded),
+                  prefixIcon: const AppIcon(Icons.link_rounded),
                   filled: true,
                   fillColor:
                       Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -945,7 +965,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -953,7 +973,9 @@ class _LibraryScreenState extends State<LibraryScreen>
           children: [
             sheetHandle(sheetContext),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              padding: usesLiquidGlass(sheetContext)
+                  ? const EdgeInsets.only(bottom: 8)
+                  : const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: _libraryOptionsCard(sheetContext),
             ),
           ],
@@ -1015,30 +1037,39 @@ class _LibraryScreenState extends State<LibraryScreen>
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: usesLiquidGlass(context)
+          ? Colors.transparent
+          : scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(rLg),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 6),
+            padding: usesLiquidGlass(context)
+                ? const EdgeInsets.fromLTRB(22, 4, 22, 4)
+                : const EdgeInsets.fromLTRB(24, 18, 24, 6),
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'Library',
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: usesLiquidGlass(context)
+                    ? TextStyle(
+                        fontSize: glassTitleSize + 4,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurface)
+                    : theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ),
           for (final item in _libraryActions(context))
             SheetTile(
-              leading: Icon(item.icon),
+              leading: AppIcon(item.icon),
               title: Text(item.label),
               onTap: item.onTap,
             ),
-          const SizedBox(height: 10),
+          if (!usesLiquidGlass(context)) const SizedBox(height: 10),
         ],
       ),
     );
@@ -1082,7 +1113,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   void _showTabOrderDialog(BuildContext context) {
     void refresh() => setState(() {});
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -1110,11 +1141,11 @@ class _LibraryScreenState extends State<LibraryScreen>
                   for (var i = 0; i < _tabOrder.length; i++)
                     ListTile(
                       key: ValueKey(_tabOrder[i]),
-                      leading: Icon(_tabIcons[_tabOrder[i]]),
+                      leading: AppIcon(_tabIcons[_tabOrder[i]]),
                       title: Text(_tabOrder[i]),
                       trailing: ReorderableDragStartListener(
                         index: i,
-                        child: Icon(
+                        child: AppIcon(
                           Icons.reorder_rounded,
                           size: 20,
                           color: Theme.of(context)
@@ -1149,7 +1180,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   void _showSortDialog(BuildContext context) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -1191,7 +1222,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   void _showRenameDialog(
       BuildContext context, String playlistId, String current) {
     final controller = TextEditingController(text: current);
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
@@ -1235,7 +1266,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   void _showCreatePlaylistDialog(BuildContext context) {
     final controller = TextEditingController();
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -1280,7 +1311,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   void _showPlaylistOptions(BuildContext context, String playlistId) {
     // desktop convention: centered dialog; mobile keeps the bottom sheet
     if (isDesktop) {
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (dialogContext) => Dialog(
           backgroundColor: Colors.transparent,
@@ -1292,7 +1323,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (sheetContext) {
         final scheme = Theme.of(sheetContext).colorScheme;
@@ -1310,7 +1341,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                padding: usesLiquidGlass(sheetContext)
+                    ? const EdgeInsets.only(bottom: 8)
+                    : const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: _playlistOptionsCard(sheetContext, playlistId),
               ),
             ],
@@ -1323,14 +1356,16 @@ class _LibraryScreenState extends State<LibraryScreen>
   Widget _playlistOptionsCard(BuildContext context, String playlistId) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: usesLiquidGlass(context)
+          ? Colors.transparent
+          : scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(rXl),
       clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           SheetTile(
-            leading: const Icon(Icons.edit_rounded),
+            leading: const AppIcon(Icons.edit_rounded),
             title: const Text('Rename Playlist'),
             onTap: () {
               Navigator.pop(context);
@@ -1341,12 +1376,13 @@ class _LibraryScreenState extends State<LibraryScreen>
               _showRenameDialog(context, playlistId, current);
             },
           ),
-          Divider(
-              height: 1,
-              indent: 56,
-              color: scheme.outlineVariant.withValues(alpha: 0.4)),
+          if (!usesLiquidGlass(context))
+            Divider(
+                height: 1,
+                indent: 56,
+                color: scheme.outlineVariant.withValues(alpha: 0.4)),
           SheetTile(
-            leading: const Icon(Icons.image_outlined),
+            leading: const AppIcon(Icons.image_outlined),
             title: const Text('Change Cover'),
             onTap: () async {
               Navigator.pop(context);
@@ -1362,12 +1398,13 @@ class _LibraryScreenState extends State<LibraryScreen>
               }
             },
           ),
-          Divider(
-              height: 1,
-              indent: 56,
-              color: scheme.outlineVariant.withValues(alpha: 0.4)),
+          if (!usesLiquidGlass(context))
+            Divider(
+                height: 1,
+                indent: 56,
+                color: scheme.outlineVariant.withValues(alpha: 0.4)),
           SheetTile(
-            leading: const Icon(Icons.delete),
+            leading: const AppIcon(Icons.delete),
             title: const Text('Delete Playlist'),
             onTap: () async {
               Navigator.pop(context);
@@ -1377,7 +1414,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               );
               final name =
                   library.playlists.firstWhere((p) => p.id == playlistId).name;
-              final remove = await showDialog<bool>(
+              final remove = await showAppDialog<bool>(
                 context: context,
                 builder: (dialogContext) => AlertDialog(
                   title: Text(

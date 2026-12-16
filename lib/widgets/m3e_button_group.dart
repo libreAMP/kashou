@@ -1,6 +1,9 @@
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
+import 'app_icon.dart';
 
 class M3EButtonGroup extends StatelessWidget {
   const M3EButtonGroup({
@@ -29,10 +32,40 @@ class M3EButtonGroup extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) const SizedBox(width: 3),
-          _segment(context, i),
+          if (i > 0) SizedBox(width: usesLiquidGlass(context) ? 8 : 3),
+          usesLiquidGlass(context)
+              ? _capsule(context, i)
+              : _segment(context, i),
         ],
       ],
+    );
+  }
+
+  Widget _capsule(BuildContext context, int i) {
+    final scheme = Theme.of(context).colorScheme;
+    final on = i == selected;
+    return CupertinoButton(
+      key: itemKeys?[i],
+      padding: EdgeInsets.zero,
+      minimumSize: Size.zero,
+      onPressed: () => onSelected(i),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        height: isDesktop ? 30 : 34,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color:
+              on ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(labels[i],
+            style: TextStyle(
+                fontSize: glassTitleSize,
+                fontWeight: FontWeight.w600,
+                color: on ? scheme.surface : scheme.onSurface)),
+      ),
     );
   }
 
@@ -83,7 +116,7 @@ class M3EButtonGroup extends StatelessWidget {
                     child: icon != null
                         ? Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: Icon(icon, size: 18, color: foreground),
+                            child: AppIcon(icon, size: 18, color: foreground),
                           )
                         : const SizedBox.shrink(),
                   ),
