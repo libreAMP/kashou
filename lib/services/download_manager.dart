@@ -245,7 +245,9 @@ class DownloadManager extends ChangeNotifier {
         info.title.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
     final safeArtist =
         track.artist.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_').trim();
-    final ext = stream.mimeType.contains('webm') ? '.opus' : '.m4a';
+    final ext = stream.mimeType.contains('mp4')
+        ? '.m4a'
+        : (stream.mimeType.contains('webm') ? '.webm' : '.opus');
     final filename = '$safeTitle - $safeArtist$ext';
 
     final downloadDir = await DownloadStore.dir();

@@ -15,9 +15,11 @@ import '../widgets/m3e_swipe_actions.dart';
 import '../widgets/square_art.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/stream_song_row.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 // max width of the history list on wide desktop windows
-const double _desktopMaxContentWidth = 900;
+const double _desktopMaxContentWidth = kPageMaxWidth;
 
 class YoutubeHistoryScreen extends StatefulWidget {
   const YoutubeHistoryScreen({super.key});
@@ -84,7 +86,7 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
       return;
     }
 
-    final shouldClear = await showDialog<bool>(
+    final shouldClear = await showAppDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
@@ -145,7 +147,7 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
                     audioProvider.youtubeStreamHistoryEntries.isNotEmpty;
                 return IconButton(
                   tooltip: 'Clear history',
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const AppIcon(Icons.delete_outline),
                   onPressed: hasHistory ? _confirmClearHistory : null,
                 );
               },
@@ -319,7 +321,7 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
           fit: BoxFit.cover,
           gaplessPlayback: true,
           errorBuilder: (_, __, ___) =>
-              Icon(Icons.music_note, color: colorScheme.onSurfaceVariant),
+              AppIcon(Icons.music_note, color: colorScheme.onSurfaceVariant),
         ),
       ),
     );

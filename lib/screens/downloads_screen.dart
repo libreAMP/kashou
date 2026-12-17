@@ -14,9 +14,10 @@ import '../widgets/m3e_progress.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_options_sheet.dart';
+import '../widgets/app_icon.dart';
 
 // downloads list stays a single column on desktop, just centered
-const double _maxContentWidth = 720;
+const double _maxContentWidth = kPageMaxWidth;
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -116,6 +117,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _pill(BuildContext context, String label, Color bg, Color fg) {
+    if (usesLiquidGlass(context)) {
+      return Text(label,
+          style: TextStyle(
+              fontSize: glassSubtitleSize,
+              color: Theme.of(context).colorScheme.onSurfaceVariant));
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -162,13 +169,16 @@ class _JobCard extends StatelessWidget {
                 ? 'waiting in line'
                 : 'saving';
 
+    final glass = usesLiquidGlass(context);
     return Material(
-      color: failed
-          ? scheme.errorContainer.withValues(alpha: 0.5)
-          : done
-              ? scheme.surfaceContainerLow
-              : scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(rXl),
+      color: glass
+          ? Colors.transparent
+          : failed
+              ? scheme.errorContainer.withValues(alpha: 0.5)
+              : done
+                  ? scheme.surfaceContainerLow
+                  : scheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(glass ? 12 : rXl),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: failed
@@ -184,7 +194,7 @@ class _JobCard extends StatelessWidget {
           child: Row(
             children: [
               SizedBox.square(
-                dimension: 64,
+                dimension: glass ? 52 : 64,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -193,14 +203,14 @@ class _JobCard extends StatelessWidget {
                       to: MaterialShapes.cookie9Sided,
                       morphed: busy,
                       spin: job.status == 'downloading',
-                      size: 64,
+                      size: glass ? 52 : 64,
                       child: SquareArt(
                           url: _thumb,
                           bytes: job.track.albumArt,
-                          size: 64,
+                          size: glass ? 52 : 64,
                           radius: 0),
                     ),
-                    if (done || failed)
+                    if ((done || failed) && !glass)
                       Positioned(
                         right: 0,
                         bottom: 0,
@@ -208,7 +218,7 @@ class _JobCard extends StatelessWidget {
                           from: MaterialShapes.cookie4Sided,
                           size: 24,
                           color: failed ? scheme.error : scheme.primary,
-                          child: Icon(
+                          child: AppIcon(
                               failed
                                   ? Icons.priority_high_rounded
                                   : Icons.check_rounded,
@@ -228,22 +238,32 @@ class _JobCard extends StatelessWidget {
                     Text(job.track.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text.titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                        style: glass
+                            ? TextStyle(
+                                fontSize: glassTitleSize,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurface)
+                            : text.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w700)),
                     Text(job.track.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
-                    const SizedBox(height: 8),
+                        style: glass
+                            ? TextStyle(
+                                fontSize: glassSubtitleSize,
+                                color: scheme.onSurfaceVariant)
+                            : text.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant)),
+                    SizedBox(height: glass ? 4 : 8),
                     Row(
                       children: [
                         Expanded(
                           child: busy
                               ? (queued
-                                  ? const M3EIndeterminateBar(height: 8)
+                                  ? M3EIndeterminateBar(height: glass ? 4 : 8)
                                   : M3EProgressBar(
-                                      value: job.progress, height: 8))
+                                      value: job.progress,
+                                      height: glass ? 4 : 8))
                               : Text(status,
                                   style: text.labelMedium?.copyWith(
                                       color: failed
@@ -270,13 +290,13 @@ class _JobCard extends StatelessWidget {
               if (isDesktop && failed)
                 // tap-to-retry is not discoverable with mouse so failed jobs get a button
                 IconButton(
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  icon: const AppIcon(Icons.refresh_rounded, size: 20),
                   tooltip: 'Retry',
                   onPressed: () => manager.retry(job),
                 ),
               if (job.status != 'downloading')
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const AppIcon(Icons.close_rounded, size: 20),
                   tooltip: isDesktop ? 'Remove' : null,
                   onPressed: () => manager.remove(job),
                 )
