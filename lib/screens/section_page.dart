@@ -16,10 +16,16 @@ import '../widgets/m3e_cover_card.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/now_playing_bars.dart';
 import '../widgets/square_art.dart';
+import '../widgets/section_header.dart';
+import '../widgets/stream_song_row.dart';
 import '../widgets/page_mini_player.dart';
 import '../widgets/track_options_sheet.dart';
 import '../services/ytmusic_service.dart';
 import 'artist_screen.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/app_search_field.dart';
+import '../utils/toast.dart';
+import '../theme/app_theme.dart';
 
 enum ViewMode { grid, list }
 
@@ -45,7 +51,7 @@ class SectionPage extends StatefulWidget {
 
 class _SectionPageState extends State<SectionPage> {
   // wide desktop windows center the content instead of stretching it
-  static const double _maxContentWidth = 1200;
+  static const double _maxContentWidth = kPageMaxWidth;
 
   ViewMode _viewMode = ViewMode.grid;
   bool _searchOpen = false;
@@ -87,7 +93,7 @@ class _SectionPageState extends State<SectionPage> {
           placeholderTrack.sourceUrl ?? placeholderTrack.path);
       if (stream == null) {
         audioProvider.cancelPendingTrack(placeholderTrack.id);
-        _showSnackBar('Unable to load audio stream.');
+        _showSnackBar('This song isn\'t available to play');
         return;
       }
 
@@ -108,6 +114,7 @@ class _SectionPageState extends State<SectionPage> {
 
   void _showSnackBar(String message) {
     if (!mounted) return;
+    if (usesLiquidGlass(context)) return showToast(message);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
@@ -235,7 +242,7 @@ class _SectionPageState extends State<SectionPage> {
           elevation: 0,
           actions: [
             IconButton(
-              icon: Icon(_searchOpen ? Icons.search_off : Icons.search),
+              icon: AppIcon(_searchOpen ? Icons.search_off : Icons.search),
               onPressed: () {
                 setState(() {
                   _searchOpen = !_searchOpen;
@@ -245,7 +252,7 @@ class _SectionPageState extends State<SectionPage> {
               tooltip: 'Search',
             ),
             IconButton(
-              icon: Icon(
+              icon: AppIcon(
                   _viewMode == ViewMode.grid ? Icons.list : Icons.grid_view),
               onPressed: () {
                 setState(() {
@@ -317,7 +324,7 @@ class _SectionPageState extends State<SectionPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          AppIcon(
             Icons.music_off,
             size: 64,
             color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -339,7 +346,7 @@ class _SectionPageState extends State<SectionPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          AppIcon(
             Icons.search_off,
             size: 64,
             color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -374,11 +381,13 @@ class _SectionPageState extends State<SectionPage> {
         children: [
           Row(
             children: [
-              ClipPath(
-                clipper: ShapeBorderClipper(
-                    shape: PolygonBorder(MaterialShapes.cookie12Sided)),
-                child: SquareArt(url: cover, size: 132, radius: 0),
-              ),
+              usesLiquidGlass(context)
+                  ? SquareArt(url: cover, size: 132, radius: 12)
+                  : ClipPath(
+                      clipper: ShapeBorderClipper(
+                          shape: PolygonBorder(MaterialShapes.cookie12Sided)),
+                      child: SquareArt(url: cover, size: 132, radius: 0),
+                    ),
               const SizedBox(width: 18),
               Expanded(
                 child: Column(
@@ -396,21 +405,29 @@ class _SectionPageState extends State<SectionPage> {
                     ),
                     if (!_loadingItems) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(rFull),
-                        ),
-                        child: Text(
+                      if (usesLiquidGlass(context))
+                        Text(
                           '${_items.length} ${_items.isNotEmpty && _items.any((it) => it['playlistId'] != null) ? "items" : "songs"}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colorScheme.onSecondaryContainer,
-                            fontWeight: FontWeight.w700,
+                          style: TextStyle(
+                              fontSize: glassSubtitleSize,
+                              color: colorScheme.onSurfaceVariant),
+                        )
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(rFull),
+                          ),
+                          child: Text(
+                            '${_items.length} ${_items.isNotEmpty && _items.any((it) => it['playlistId'] != null) ? "items" : "songs"}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: colorScheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ],
                 ),
@@ -420,57 +437,71 @@ class _SectionPageState extends State<SectionPage> {
           if (_items.isEmpty ||
               _items.every((it) => it['playlistId'] == null)) ...[
             const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 56,
-                    child: FilledButton.icon(
-                      onPressed: _filteredItems.isEmpty ? null : _playAll,
-                      icon: const Icon(Icons.play_arrow_rounded, size: 28),
-                      label: const Text('Play'),
-                      style: FilledButton.styleFrom(
-                        textStyle: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                        shape: const StadiumBorder(),
+            if (usesLiquidGlass(context))
+              glassPlayShuffle(
+                context,
+                _filteredItems.isEmpty ? null : _playAll,
+                _filteredItems.isEmpty ? null : _shufflePlay,
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 56,
+                      child: FilledButton.icon(
+                        onPressed: _filteredItems.isEmpty ? null : _playAll,
+                        icon: const AppIcon(Icons.play_arrow_rounded, size: 28),
+                        label: const Text('Play'),
+                        style: FilledButton.styleFrom(
+                          textStyle: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                          shape: const StadiumBorder(),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                _desktopTooltip(
-                  'Shuffle play',
-                  MorphShape(
-                    from: MaterialShapes.cookie4Sided,
-                    size: 56,
-                    color: colorScheme.tertiaryContainer,
-                    onTap: _filteredItems.isEmpty ? null : _shufflePlay,
-                    child: Icon(Icons.shuffle_rounded,
-                        size: 24, color: colorScheme.onTertiaryContainer),
+                  const SizedBox(width: 12),
+                  _desktopTooltip(
+                    'Shuffle play',
+                    MorphShape(
+                      from: MaterialShapes.cookie4Sided,
+                      size: 56,
+                      color: colorScheme.tertiaryContainer,
+                      onTap: _filteredItems.isEmpty ? null : _shufflePlay,
+                      child: AppIcon(Icons.shuffle_rounded,
+                          size: 24, color: colorScheme.onTertiaryContainer),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
           if (_searchOpen) ...[
             const SizedBox(height: 14),
-            TextField(
-              controller: _searchController,
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: 'Search in ${widget.title}',
-                prefixIcon:
-                    Icon(Icons.search, color: colorScheme.onSurfaceVariant),
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHigh,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(rMd),
-                  borderSide: BorderSide.none,
+            if (usesLiquidGlass(context))
+              AppSearchField(
+                controller: _searchController,
+                autofocus: true,
+                placeholder: 'Search in ${widget.title}',
+              )
+            else
+              TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: 'Search in ${widget.title}',
+                  prefixIcon: AppIcon(Icons.search,
+                      color: colorScheme.onSurfaceVariant),
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHigh,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(rMd),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               ),
-            ),
           ],
         ],
       ),
@@ -550,6 +581,28 @@ class _SectionPageState extends State<SectionPage> {
 
     final (current, playing) = _stateOf(context, video);
     final song = video['playlistId'] == null && video['type'] != 'artist';
+    if (usesLiquidGlass(context)) {
+      return GlassSongRow(
+        leading: MorphArt(
+          art: SquareArt(
+            url: thumbnail ??
+                'https://i.ytimg.com/vi/${video['id']}/mqdefault.jpg',
+            size: 48,
+            radius: rSm,
+          ),
+          current: current,
+          playing: playing,
+          size: 48,
+        ),
+        title: video['title'] ?? 'Unknown',
+        subtitle: video['channel'] ?? '',
+        current: current,
+        onTap: () => _playVideo(video),
+        onMore: song
+            ? () => showTrackOptionsSheet(context, _trackFor(video))
+            : null,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
@@ -631,7 +684,7 @@ class _SectionPageState extends State<SectionPage> {
                   onTap: () => _toggle(video),
                   child: playing
                       ? NowPlayingBars(color: colorScheme.onPrimary, size: 18)
-                      : Icon(Icons.play_arrow_rounded,
+                      : AppIcon(Icons.play_arrow_rounded,
                           size: 24, color: colorScheme.onPrimaryContainer),
                 ),
               ],
