@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -16,6 +17,8 @@ import '../widgets/square_art.dart';
 import '../widgets/track_list_item.dart';
 import '../widgets/track_options_sheet.dart';
 import '../widgets/page_mini_player.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/section_header.dart';
 
 // see all target for the local sections
 class TrackListPage extends StatefulWidget {
@@ -42,7 +45,7 @@ class TrackListPage extends StatefulWidget {
 
 class _TrackListPageState extends State<TrackListPage> {
   // wide windows get a centered column instead of an edge-to-edge phone layout
-  static const double _desktopMaxContentWidth = 1100;
+  static const double _desktopMaxContentWidth = kPageMaxWidth;
 
   bool _grid = false;
 
@@ -50,8 +53,8 @@ class _TrackListPageState extends State<TrackListPage> {
     final scheme = Theme.of(context).colorScheme;
     final fallback = Container(
       color: scheme.surfaceContainerHigh,
-      child:
-          Icon(Icons.album_rounded, size: 64, color: scheme.onSurfaceVariant),
+      child: AppIcon(Icons.album_rounded,
+          size: 64, color: scheme.onSurfaceVariant),
     );
     Widget img;
     final cover = widget.cover;
@@ -169,7 +172,7 @@ class _TrackListPageState extends State<TrackListPage> {
                   tooltip: isDesktop
                       ? (_grid ? 'Show as list' : 'Show as grid')
                       : null,
-                  icon: Icon(_grid
+                  icon: AppIcon(_grid
                       ? Icons.view_list_rounded
                       : Icons.grid_view_rounded),
                   onPressed: () => setState(() => _grid = !_grid),
@@ -177,7 +180,7 @@ class _TrackListPageState extends State<TrackListPage> {
                 if (widget.onOptions != null)
                   IconButton(
                     tooltip: isDesktop ? 'More options' : null,
-                    icon: const Icon(Icons.more_vert_rounded),
+                    icon: const AppIcon(Icons.more_vert_rounded),
                     onPressed: widget.onOptions,
                   ),
               ],
@@ -327,6 +330,17 @@ class _TrackListPageState extends State<TrackListPage> {
   }
 
   Widget _playButton(BuildContext context) {
+    if (usesLiquidGlass(context)) {
+      return glassActionButton(
+          context,
+          CupertinoIcons.play_fill,
+          'Play',
+          widget.tracks.isEmpty
+              ? null
+              : () => context
+                  .read<AudioProvider>()
+                  .playTrack(widget.tracks.first, playlist: widget.tracks));
+    }
     return FilledButton.icon(
       onPressed: widget.tracks.isEmpty
           ? null
@@ -334,7 +348,7 @@ class _TrackListPageState extends State<TrackListPage> {
                 widget.tracks.first,
                 playlist: widget.tracks,
               ),
-      icon: const Icon(Icons.play_arrow_rounded),
+      icon: const AppIcon(Icons.play_arrow_rounded),
       label: const Text('Play'),
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -346,6 +360,20 @@ class _TrackListPageState extends State<TrackListPage> {
   }
 
   Widget _shuffleButton(BuildContext context) {
+    if (usesLiquidGlass(context)) {
+      return glassActionButton(
+          context,
+          CupertinoIcons.shuffle,
+          'Shuffle',
+          widget.tracks.isEmpty
+              ? null
+              : () {
+                  final shuffled = List<Track>.from(widget.tracks)..shuffle();
+                  context
+                      .read<AudioProvider>()
+                      .playTrack(shuffled.first, playlist: shuffled);
+                });
+    }
     return FilledButton.tonalIcon(
       onPressed: widget.tracks.isEmpty
           ? null
@@ -356,7 +384,7 @@ class _TrackListPageState extends State<TrackListPage> {
                     playlist: shuffled,
                   );
             },
-      icon: const Icon(Icons.shuffle_rounded),
+      icon: const AppIcon(Icons.shuffle_rounded),
       label: const Text('Shuffle'),
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -378,7 +406,7 @@ class _TrackListPageState extends State<TrackListPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+          AppIcon(icon, size: 16, color: scheme.onSurfaceVariant),
           const SizedBox(width: 6),
           Text(
             label,

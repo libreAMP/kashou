@@ -13,6 +13,7 @@ import '../widgets/loading_indicator.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_options_sheet.dart';
 import 'section_page.dart';
+import '../widgets/app_icon.dart';
 
 // widest the content is allowed to stretch on desktop windows
 const double _desktopMaxWidth = 1100;
@@ -93,7 +94,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.person_off_rounded,
+                AppIcon(Icons.person_off_rounded,
                     size: 56, color: scheme.onSurfaceVariant),
                 const SizedBox(height: 16),
                 Text('No artist page',
@@ -151,7 +152,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
                           IconButton(
                             tooltip: 'Refresh',
                             onPressed: _refresh,
-                            icon: const Icon(Icons.refresh_rounded),
+                            icon: const AppIcon(Icons.refresh_rounded),
                           ),
                       ],
                       flexibleSpace: FlexibleSpaceBar(
@@ -265,7 +266,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: scheme.onSurfaceVariant)),
-      trailing: Icon(Icons.play_arrow_rounded, color: scheme.onSurfaceVariant),
+      trailing:
+          AppIcon(Icons.play_arrow_rounded, color: scheme.onSurfaceVariant),
     );
     if (!isDesktop) return tile;
     return GestureDetector(

@@ -13,6 +13,10 @@ import '../widgets/morph_shape.dart';
 import '../widgets/now_playing_bars.dart';
 import '../widgets/sheet_handle.dart';
 import '../widgets/track_options_sheet.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
+import '../widgets/section_header.dart';
+import '../theme/app_theme.dart';
 
 enum CollectionType { album, playlist }
 
@@ -39,7 +43,7 @@ class AlbumDetailScreen extends StatefulWidget {
 
 class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   // desktop: content is centered and capped at this width on wide windows
-  static const double _maxContentWidth = 900;
+  static const double _maxContentWidth = kPageMaxWidth;
 
   final ScrollController _scrollController = ScrollController();
   double _headerOpacity = 0.0;
@@ -145,7 +149,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const AppIcon(Icons.arrow_back),
               tooltip: isDesktop ? 'Back' : null,
               onPressed: () => Navigator.pop(context),
             ),
@@ -158,7 +162,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 shape: BoxShape.circle,
               ),
               child: IconButton(
-                icon: const Icon(Icons.more_vert),
+                icon: const AppIcon(Icons.more_vert),
                 tooltip: isDesktop ? 'More options' : null,
                 onPressed: () => _showOptions(context),
               ),
@@ -248,7 +252,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       right: 16,
       child: FloatingActionButton.extended(
         onPressed: () => _playAll(context),
-        icon: const Icon(Icons.play_arrow),
+        icon: const AppIcon(Icons.play_arrow),
         label: const Text('Play'),
         elevation: 8,
       ),
@@ -339,7 +343,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             .colorScheme
             .surfaceContainerHighest
             .withValues(alpha: opacity),
-        child: Icon(
+        child: AppIcon(
           widget.type == CollectionType.album
               ? Icons.album
               : Icons.playlist_play,
@@ -403,6 +407,11 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
   Widget _buildMetadataChip(BuildContext context, IconData icon, String label) {
     final scheme = Theme.of(context).colorScheme;
+    if (usesLiquidGlass(context)) {
+      return Text(label,
+          style: TextStyle(
+              fontSize: glassSubtitleSize, color: scheme.onSurfaceVariant));
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
@@ -412,7 +421,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: scheme.onSecondaryContainer),
+          AppIcon(icon, size: 16, color: scheme.onSecondaryContainer),
           const SizedBox(width: 6),
           Text(
             label,
@@ -427,6 +436,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
+    if (usesLiquidGlass(context)) {
+      return glassPlayShuffle(
+          context, () => _playAll(context), () => _shufflePlay(context));
+    }
     final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
@@ -435,7 +448,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             height: 56,
             child: FilledButton.icon(
               onPressed: () => _playAll(context),
-              icon: const Icon(Icons.play_arrow_rounded, size: 28),
+              icon: const AppIcon(Icons.play_arrow_rounded, size: 28),
               label: const Text('Play'),
               style: FilledButton.styleFrom(
                 textStyle: Theme.of(context)
@@ -455,7 +468,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
             size: 56,
             color: scheme.tertiaryContainer,
             onTap: () => _shufflePlay(context),
-            child: Icon(Icons.shuffle_rounded,
+            child: AppIcon(Icons.shuffle_rounded,
                 size: 24, color: scheme.onTertiaryContainer),
           ),
         ),
@@ -470,7 +483,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: isCurrentTrack ? scheme.secondaryContainer : Colors.transparent,
+      color: isCurrentTrack && !usesLiquidGlass(context)
+          ? scheme.secondaryContainer
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(rLg),
       child: InkWell(
         borderRadius: BorderRadius.circular(rLg),
@@ -496,7 +511,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                           child: isPlaying
                               ? NowPlayingBars(
                                   color: scheme.onPrimary, size: 14)
-                              : Icon(Icons.pause_rounded,
+                              : AppIcon(Icons.pause_rounded,
                                   size: 18, color: scheme.onPrimary),
                         )
                       : Text(
@@ -559,7 +574,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.more_vert, size: 20),
+                icon: const AppIcon(Icons.more_vert, size: 20),
                 tooltip: isDesktop ? 'More options' : null,
                 onPressed: () => _showTrackOptions(context, track),
               ),
@@ -618,7 +633,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   void _showOptions(BuildContext context) {
     // desktop: present the same options as a dialog instead of a bottom sheet
     if (isDesktop) {
-      showDialog(
+      showAppDialog(
         context: context,
         builder: (context) => Dialog(
           clipBehavior: Clip.antiAlias,
@@ -635,7 +650,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       );
       return;
     }
-    showModalBottomSheet(
+    showAppSheet(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -649,7 +664,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   List<Widget> _optionTiles(BuildContext context) {
     return [
       SheetTile(
-        leading: const Icon(Icons.queue_music),
+        leading: const AppIcon(Icons.queue_music),
         title: const Text('Add to queue'),
         onTap: () {
           Navigator.pop(context);
@@ -657,7 +672,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         },
       ),
       SheetTile(
-        leading: const Icon(Icons.playlist_add),
+        leading: const AppIcon(Icons.playlist_add),
         title: const Text('Add to playlist'),
         onTap: () {
           Navigator.pop(context);
@@ -665,7 +680,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         },
       ),
       SheetTile(
-        leading: const Icon(Icons.share),
+        leading: const AppIcon(Icons.share),
         title: const Text('Share'),
         onTap: () {
           Navigator.pop(context);
@@ -674,7 +689,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       ),
       if (widget.type == CollectionType.playlist)
         SheetTile(
-          leading: const Icon(Icons.edit),
+          leading: const AppIcon(Icons.edit),
           title: const Text('Edit playlist'),
           onTap: () {
             Navigator.pop(context);
