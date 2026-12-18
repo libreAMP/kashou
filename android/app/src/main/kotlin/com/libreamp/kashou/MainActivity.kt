@@ -14,6 +14,9 @@ class MainActivity : AudioServiceActivity() {
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private var effectsOn = false
+    private var bassStrength = 0
+    private var virtualizerStrength = 0
     private var pendingLink: String? = null
     private var intentChannel: MethodChannel? = null
 
@@ -142,13 +145,20 @@ class MainActivity : AudioServiceActivity() {
 
     // created idle, enabling these here cost loudness
     private fun initEqualizer(sessionId: Int) {
-        equalizer = Equalizer(0, sessionId)
-        bassBoost = BassBoost(0, sessionId)
-        virtualizer = Virtualizer(0, sessionId)
+        // new session every track so drop the old chain
+        releaseEqualizer()
+        equalizer = runCatching { Equalizer(0, sessionId) }.getOrNull()
+        bassBoost = runCatching { BassBoost(0, sessionId) }.getOrNull()
+        virtualizer = runCatching { Virtualizer(0, sessionId) }.getOrNull()
+        applyEnabled()
     }
 
+    // most phones expose 5 bands not 10
     private fun setBandLevel(bandId: Int, level: Int) {
-        equalizer?.setBandLevel(bandId.toShort(), level.toShort())
+        val eq = equalizer ?: return
+        if (bandId >= eq.numberOfBands) return
+        val range = eq.bandLevelRange
+        runCatching { eq.setBandLevel(bandId.toShort(), level.coerceIn(range[0].toInt(), range[1].toInt()).toShort()) }
     }
 
     private fun getBandLevelRange(): List<Int> {
@@ -187,17 +197,27 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun setBassBoost(strength: Int) {
-        bassBoost?.setStrength(strength.toShort())
+        bassStrength = strength
+        runCatching { bassBoost?.setStrength(strength.toShort()) }
+        applyEnabled()
     }
 
     private fun setVirtualizer(strength: Int) {
-        virtualizer?.setStrength(strength.toShort())
+        virtualizerStrength = strength
+        runCatching { virtualizer?.setStrength(strength.toShort()) }
+        applyEnabled()
     }
 
     private fun enableEffects(enabled: Boolean) {
-        equalizer?.enabled = enabled
-        bassBoost?.enabled = enabled
-        virtualizer?.enabled = enabled
+        effectsOn = enabled
+        applyEnabled()
+    }
+
+    // these still mute some bluetooth outputs at zero
+    private fun applyEnabled() {
+        runCatching { equalizer?.enabled = effectsOn }
+        runCatching { bassBoost?.enabled = effectsOn && bassStrength > 0 }
+        runCatching { virtualizer?.enabled = effectsOn && virtualizerStrength > 0 }
     }
 
     private fun releaseEqualizer() {

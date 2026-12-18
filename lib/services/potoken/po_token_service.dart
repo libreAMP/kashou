@@ -37,7 +37,8 @@ class PoTokenService {
   static bool get _potokenSupported {
     if (kIsWeb) return false;
     try {
-      return Platform.isAndroid || Platform.isIOS;
+      // macos has wkwebview too
+      return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
     } catch (_) {
       return false;
     }

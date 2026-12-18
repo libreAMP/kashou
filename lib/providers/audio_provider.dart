@@ -1232,14 +1232,13 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  // fresh native eq every track
   Future<void> _loadEqualizerBands() async {
-    try {
-      await CustomEqualizer.getCenterBandFreqs();
-      _equalizerBands = List.filled(10, 0.0);
-    } catch (e) {
-      _equalizerBands = List.filled(10, 0.0);
+    if (!_equalizerEnabled) return;
+    for (var i = 0; i < _equalizerBands.length; i++) {
+      await CustomEqualizer.setBandLevel(i, (_equalizerBands[i] * 125).toInt())
+          .catchError((_) {});
     }
-    notifyListeners();
   }
 
   Timer? _eqNotifyDebounce;
@@ -1264,6 +1263,7 @@ class AudioProvider extends ChangeNotifier {
     _equalizerEnabled = enabled;
     try {
       await CustomEqualizer.enableEffects(enabled);
+      await _loadEqualizerBands();
     } catch (e) {
       // desktop has no equalizer session, the platform call is a no-op there
       debugPrint('Equalizer enable failed: $e');

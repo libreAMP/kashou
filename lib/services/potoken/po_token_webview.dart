@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -17,8 +18,16 @@ class PoTokenException implements Exception {
 class PoTokenWebView {
   static const _requestKey = 'O43z0dpjhgX20SCx4KAo';
   static const _apiKey = 'AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw';
-  static const _userAgent =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  // botguard checks the ua against the real engine
+  static String get _userAgent {
+    if (Platform.isMacOS) {
+      return 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+    }
+    if (Platform.isIOS) {
+      return 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    }
+    return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  }
 
   HeadlessInAppWebView? _headless;
   InAppWebViewController? _controller;
@@ -139,7 +148,7 @@ class PoTokenWebView {
   Future<String> _jnn(String endpoint, String data) async {
     final r = await http.post(
       Uri.parse('https://www.youtube.com/api/jnn/v1/$endpoint'),
-      headers: const {
+      headers: {
         'User-Agent': _userAgent,
         'Accept': 'application/json',
         'Content-Type': 'application/json+protobuf',

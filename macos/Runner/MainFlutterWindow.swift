@@ -13,4 +13,8 @@ class MainFlutterWindow: NSWindow {
 
     super.awakeFromNib()
   }
+
+  override func performClose(_ sender: Any?) {
+    orderOut(nil)
+  }
 }
