@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
@@ -7,8 +8,10 @@ import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import 'adaptive_controls.dart';
 import 'eq_band.dart';
+import 'm3e_button_group.dart';
 import 'morph_shape.dart';
 import 'settings_tiles.dart';
+import 'app_icon.dart';
 
 const _presetIcons = {
   'normal': Icons.tune_rounded,
@@ -46,9 +49,10 @@ class EqualizerWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final glass = usesLiquidGlass(context);
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: glass ? Colors.transparent : scheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(rLg)),
       ),
       child: Column(
@@ -91,6 +95,38 @@ class EqualizerWidget extends StatelessWidget {
         final on = audio.equalizerEnabled;
         final fg = on ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
         final preset = audio.activePreset;
+        if (usesLiquidGlass(context)) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Equalizer',
+                          style: TextStyle(
+                              fontSize: glassTitleSize + 6,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface)),
+                      Text(
+                        !on
+                            ? 'Off'
+                            : preset == null
+                                ? 'Custom'
+                                : _cleanPreset(preset),
+                        style: TextStyle(
+                            fontSize: glassSubtitleSize,
+                            color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSwitch(value: on, onChanged: audio.setEqualizerEnabled),
+              ],
+            ),
+          );
+        }
         return AnimatedContainer(
           duration: EMotion.medium,
           curve: EMotion.standard,
@@ -117,7 +153,7 @@ class EqualizerWidget extends StatelessWidget {
                         color: on
                             ? scheme.primary
                             : scheme.surfaceContainerHighest,
-                        child: Icon(
+                        child: AppIcon(
                           Icons.graphic_eq_rounded,
                           size: 28,
                           color:
@@ -202,6 +238,81 @@ class EqualizerWidget extends StatelessWidget {
                 .textTheme
                 .labelSmall
                 ?.copyWith(color: scheme.onSurfaceVariant);
+            if (usesLiquidGlass(context)) {
+              final on = audio.equalizerEnabled;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        _sectionTitle(context, 'Bands'),
+                        const Spacer(),
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          minimumSize: Size.zero,
+                          onPressed: on ? audio.resetEqualizer : null,
+                          child: Text('Reset',
+                              style: TextStyle(
+                                  fontSize: glassTitleSize,
+                                  color: on
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        for (final v in audio.equalizerBands.take(10))
+                          Expanded(
+                            child: Center(
+                              child: Text('${v > 0 ? '+' : ''}${v.round()}',
+                                  style: small?.copyWith(
+                                      color: v == 0 ? null : scheme.primary,
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 200,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Divider(
+                              color: scheme.onSurface.withValues(alpha: 0.12)),
+                          Row(
+                            children: [
+                              for (var i = 0; i < 10; i++)
+                                Expanded(
+                                  child: EqBand(
+                                    label: labels[i],
+                                    value: i < audio.equalizerBands.length
+                                        ? audio.equalizerBands[i]
+                                        : 0.0,
+                                    onChanged: on
+                                        ? (v) => audio.setEqualizerBand(i, v)
+                                        : null,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (final l in labels)
+                          Expanded(child: Center(child: Text(l, style: small))),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Column(
@@ -218,7 +329,7 @@ class EqualizerWidget extends StatelessWidget {
                         onPressed: audio.equalizerEnabled
                             ? audio.resetEqualizer
                             : null,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const AppIcon(Icons.refresh_rounded, size: 18),
                         label: const Text('Reset'),
                       ),
                     ],
@@ -315,6 +426,27 @@ class EqualizerWidget extends StatelessWidget {
             final presets = hardware.isNotEmpty ? hardware : _defaultPresets;
             final scheme = Theme.of(context).colorScheme;
             final on = audio.equalizerEnabled;
+            if (usesLiquidGlass(context)) {
+              final names = [for (final p in presets) _cleanPreset(p)];
+              final sel = presets.indexWhere((p) =>
+                  p.toLowerCase().trim() ==
+                  audio.activePreset?.toLowerCase().trim());
+              return IgnorePointer(
+                ignoring: !on,
+                child: Opacity(
+                  opacity: on ? 1 : 0.5,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: M3EButtonGroup(
+                      labels: names,
+                      selected: sel,
+                      onSelected: (i) => audio.applyEqualizerPreset(presets[i]),
+                    ),
+                  ),
+                ),
+              );
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -369,7 +501,7 @@ class EqualizerWidget extends StatelessWidget {
                                 color: selected
                                     ? scheme.primary
                                     : scheme.surfaceContainerHighest,
-                                child: Icon(
+                                child: AppIcon(
                                   _presetIcons[label.toLowerCase()] ??
                                       Icons.graphic_eq_rounded,
                                   color: fg,
@@ -483,7 +615,7 @@ class EqualizerWidget extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon,
+              AppIcon(icon,
                   size: 20,
                   color: enabled ? scheme.primary : scheme.onSurfaceVariant),
               const SizedBox(width: 10),
@@ -507,7 +639,7 @@ class EqualizerWidget extends StatelessWidget {
                 IconButton(
                   onPressed: enabled ? resetAction : null,
                   iconSize: 18,
-                  icon: Icon(Icons.refresh_rounded,
+                  icon: AppIcon(Icons.refresh_rounded,
                       color: scheme.onSurfaceVariant),
                   tooltip: 'Reset',
                 ),

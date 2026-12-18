@@ -236,7 +236,11 @@ class EqCurve extends StatelessWidget {
 }
 
 class _CurvePainter extends CustomPainter {
-  _CurvePainter({required this.bands, required this.max, required this.color});
+  _CurvePainter({
+    required this.bands,
+    required this.max,
+    required this.color,
+  });
 
   final List<double> bands;
   final double max;
