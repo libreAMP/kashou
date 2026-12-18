@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/track.dart';
+import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../utils/toast.dart';
 import 'sheet_handle.dart';
 import 'square_art.dart';
+import 'app_sheet.dart';
+import 'app_icon.dart';
 
 IconData _trackInfoIcon(String key) {
   switch (key.toLowerCase()) {
@@ -77,7 +80,8 @@ void showTrackInfoModal(BuildContext context, Track track) {
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
+        color:
+            usesLiquidGlass(ctx) ? Colors.transparent : scheme.surfaceContainer,
         borderRadius: isDesktop
             ? BorderRadius.circular(rXl)
             : const BorderRadius.vertical(top: Radius.circular(rXl)),
@@ -145,6 +149,59 @@ void showTrackInfoModal(BuildContext context, Track track) {
                       : const Radius.circular(4),
                 );
                 final icon = _trackInfoIcon(row.key);
+                void copy() {
+                  Clipboard.setData(ClipboardData(text: row.value));
+                  showToast('Copied ${row.key.toLowerCase()}');
+                }
+
+                if (usesLiquidGlass(ctx)) {
+                  return Material(
+                    color: scheme.onSurface.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(isFirst ? 12 : 0),
+                      bottom: Radius.circular(isLast ? 12 : 0),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: copy,
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 16),
+                        padding: const EdgeInsets.fromLTRB(0, 12, 16, 12),
+                        decoration: isLast
+                            ? null
+                            : BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
+                                      color: scheme.outlineVariant
+                                          .withValues(alpha: 0.35),
+                                      width: 0.5),
+                                ),
+                              ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(row.key,
+                                style: TextStyle(
+                                    fontSize: glassTitleSize,
+                                    color: scheme.onSurface)),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Text(
+                                row.value,
+                                textAlign: TextAlign.right,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: glassTitleSize,
+                                    color: scheme.onSurfaceVariant),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 2.5),
@@ -154,10 +211,7 @@ void showTrackInfoModal(BuildContext context, Track track) {
                   ),
                   child: InkWell(
                     borderRadius: radius,
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: row.value));
-                      showToast('Copied ${row.key.toLowerCase()}');
-                    },
+                    onTap: copy,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
@@ -171,7 +225,8 @@ void showTrackInfoModal(BuildContext context, Track track) {
                                   .withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(rSm),
                             ),
-                            child: Icon(icon, size: 18, color: scheme.primary),
+                            child:
+                                AppIcon(icon, size: 18, color: scheme.primary),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -202,7 +257,7 @@ void showTrackInfoModal(BuildContext context, Track track) {
                               ],
                             ),
                           ),
-                          Icon(
+                          AppIcon(
                             Icons.copy_rounded,
                             size: 15,
                             color:
@@ -222,7 +277,7 @@ void showTrackInfoModal(BuildContext context, Track track) {
   }
 
   if (isDesktop) {
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (dialogContext) => Dialog(
         backgroundColor: Colors.transparent,
@@ -237,7 +292,7 @@ void showTrackInfoModal(BuildContext context, Track track) {
     return;
   }
 
-  showModalBottomSheet(
+  showAppSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
