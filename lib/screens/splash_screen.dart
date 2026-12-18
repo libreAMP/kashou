@@ -8,6 +8,7 @@ import '../services/audio_service.dart';
 import '../theme/shapes.dart';
 import '../utils/platform.dart';
 import '../widgets/loading_indicator.dart';
+import '../widgets/app_icon.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -154,7 +155,8 @@ class _SplashScreenState extends State<SplashScreen>
                             dark
                                 ? 'assets/images/ka_mark_light_ink.png'
                                 : 'assets/images/ka_mark_dark_ink.png',
-                            errorBuilder: (context, error, stackTrace) => Icon(
+                            errorBuilder: (context, error, stackTrace) =>
+                                AppIcon(
                               Icons.music_note_rounded,
                               size: 64,
                               color: scheme.onPrimaryContainer,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_scaffold.dart';
 
 import '../services/ytmusic_service.dart';
@@ -86,7 +87,7 @@ class _MoodCategoryScreenState extends State<MoodCategoryScreen> {
   // shelf wraps its cards into as many columns as fit instead of scrolling
   // sideways
   Widget _buildDesktopBody() {
-    const maxContentWidth = 1200.0;
+    const maxContentWidth = kPageMaxWidth;
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontal = constraints.maxWidth > maxContentWidth + 40

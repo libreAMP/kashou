@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
 import '../widgets/m3e_search.dart';
 import '../widgets/track_list_item.dart';
+import '../widgets/app_icon.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -111,7 +112,7 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 56, color: scheme.onSurfaceVariant),
+          AppIcon(icon, size: 56, color: scheme.onSurfaceVariant),
           const SizedBox(height: 16),
           Text(
             title,

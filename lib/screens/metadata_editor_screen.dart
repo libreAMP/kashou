@@ -11,6 +11,8 @@ import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../providers/library_provider.dart';
 import '../utils/platform.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 class MetadataEditorScreen extends StatefulWidget {
   final Track track;
@@ -88,7 +90,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
   // PopScope replacement for the old WillPopScope gate: confirm with the user
   // before dropping unsaved edits.
   Future<void> _confirmPop() async {
-    final result = await showDialog<bool>(
+    final result = await showAppDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Discard changes?'),
@@ -375,7 +377,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
                         fit: BoxFit.cover,
                       ),
                     )
-                  : Icon(
+                  : AppIcon(
                       Icons.music_note,
                       size: 80,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -395,7 +397,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
                       }
                     : null,
                 tooltip: isDesktop ? 'Edit album art' : null,
-                child: const Icon(Icons.edit),
+                child: const AppIcon(Icons.edit),
               ),
             ),
           ],
@@ -484,7 +486,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon),
+        prefixIcon: AppIcon(icon),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
         ),
@@ -529,7 +531,7 @@ class _MetadataEditorScreenState extends State<MetadataEditorScreen> {
   Widget _buildInfoCard(String label, String value, IconData icon) {
     return Card(
       child: ListTile(
-        leading: Icon(icon),
+        leading: AppIcon(icon),
         title: Text(label),
         subtitle: Text(
           value,
@@ -608,7 +610,7 @@ class _DisabledFieldState extends State<_DisabledField> {
       decoration: InputDecoration(
         labelText: widget.label,
         labelStyle: theme.textTheme.labelMedium?.copyWith(color: muted),
-        prefixIcon: Icon(widget.icon, color: muted),
+        prefixIcon: AppIcon(widget.icon, color: muted),
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
         border: OutlineInputBorder(borderRadius: radius),

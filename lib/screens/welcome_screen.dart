@@ -17,6 +17,7 @@ import '../theme/radii.dart';
 import '../theme/shapes.dart';
 import '../utils/platform.dart';
 import '../widgets/morph_shape.dart';
+import '../widgets/app_icon.dart';
 
 const _repoUrl = 'https://github.com/libreAMP/kashou';
 
@@ -170,7 +171,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     tooltip: 'back',
                     iconSize: 26,
                     style: IconButton.styleFrom(fixedSize: const Size(56, 56)),
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const AppIcon(Icons.arrow_back_rounded),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -255,7 +256,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         key: const ValueKey('mark'),
                         width: size * 0.5,
                       )
-                    : Icon(step.$2,
+                    : AppIcon(step.$2,
                         key: ValueKey(step.$2), size: size * 0.38, color: ink),
               ),
             ],
@@ -324,7 +325,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
               SizedBox(
                 width: 24,
-                child: Icon(
+                child: AppIcon(
                     last
                         ? Icons.play_arrow_rounded
                         : Icons.arrow_forward_rounded,
@@ -428,7 +429,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     from: f.$1,
                     size: 48,
                     color: f.$6,
-                    child: Icon(f.$2, color: f.$5, size: 24),
+                    child: AppIcon(f.$2, color: f.$5, size: 24),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -503,7 +504,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       child: Column(
                         children: [
-                          Icon(m.$2,
+                          AppIcon(m.$2,
                               color: theme.themeMode == m.$1
                                   ? scheme.onSecondaryContainer
                                   : scheme.onSurfaceVariant),
@@ -533,7 +534,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       padding: const EdgeInsets.fromLTRB(18, 6, 10, 6),
                       child: Row(
                         children: [
-                          const Icon(Icons.contrast_rounded),
+                          const AppIcon(Icons.contrast_rounded),
                           const SizedBox(width: 12),
                           Expanded(
                               child: Text('pure black',
@@ -567,7 +568,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       color: theme.themeSource == c.$1
                           ? scheme.primary
                           : scheme.surfaceContainerHighest,
-                      child: Icon(c.$2,
+                      child: AppIcon(c.$2,
                           size: 20,
                           color: theme.themeSource == c.$1
                               ? scheme.onPrimary
@@ -622,7 +623,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     size: 48,
                     spin: true,
                     color: scheme.onTertiaryContainer,
-                    child: Icon(Icons.star_rounded,
+                    child: AppIcon(Icons.star_rounded,
                         color: scheme.tertiaryContainer, size: 26),
                   ),
                   const SizedBox(width: 14),
@@ -648,7 +649,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Icon(Icons.arrow_outward_rounded,
+                  AppIcon(Icons.arrow_outward_rounded,
                       color: scheme.onTertiaryContainer),
                 ],
               ),
@@ -825,7 +826,7 @@ class _PermissionsPageState extends State<_PermissionsPage>
                         color: rows[i].$4
                             ? scheme.primary
                             : scheme.surfaceContainerHighest,
-                        child: Icon(
+                        child: AppIcon(
                           rows[i].$4 ? Icons.check_rounded : rows[i].$1,
                           size: 22,
                           color: rows[i].$4

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_new_shapes/material_new_shapes.dart';
@@ -12,10 +13,11 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
 import '../widgets/morph_shape.dart';
+import '../widgets/app_icon.dart';
 
 const _repoUrl = 'https://github.com/libreAMP/kashou';
 const _issuesUrl = 'https://github.com/libreAMP/kashou/issues';
-const double _desktopMaxContentWidth = 640;
+const double _desktopMaxContentWidth = kPageMaxWidth;
 
 class _Contributor {
   final String login;
@@ -56,11 +58,12 @@ class AboutScreen extends StatelessWidget {
       backgroundColor: scheme.surface,
       appBar: AppBar(
         leading: const BackChip(),
-        backgroundColor: scheme.surface,
+        backgroundColor:
+            usesLiquidGlass(context) ? Colors.transparent : scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text('About'),
+        title: usesLiquidGlass(context) ? null : const Text('About'),
       ),
       body: isDesktop
           ? Center(
@@ -260,7 +263,7 @@ class _AboutContentState extends State<AboutContent> {
                   ],
                 ),
               ),
-              Icon(
+              AppIcon(
                 Icons.arrow_outward_rounded,
                 size: 18,
                 color: scheme.onSurfaceVariant,
@@ -290,7 +293,7 @@ class _AboutContentState extends State<AboutContent> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(icon, size: 22, color: scheme.primary),
+              AppIcon(icon, size: 22, color: scheme.primary),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -329,6 +332,11 @@ class _AboutContentState extends State<AboutContent> {
 
     final versionText =
         _buildNumber.isNotEmpty ? 'v$_version ($_buildNumber)' : 'v$_version';
+    final glass = usesLiquidGlass(context);
+    final starBg = glass
+        ? scheme.onSurface.withValues(alpha: 0.06)
+        : scheme.tertiaryContainer;
+    final starFg = glass ? scheme.onSurface : scheme.onTertiaryContainer;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -364,7 +372,7 @@ class _AboutContentState extends State<AboutContent> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
+              color: glass ? null : scheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(rFull),
             ),
             child: Text(
@@ -386,23 +394,29 @@ class _AboutContentState extends State<AboutContent> {
           ),
         ),
         const SizedBox(height: 20),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _chip(context, 'no account', scheme.primaryContainer,
-                scheme.onPrimaryContainer),
-            _chip(context, 'no ads', scheme.tertiaryContainer,
-                scheme.onTertiaryContainer),
-            _chip(context, 'open source', scheme.secondaryContainer,
-                scheme.onSecondaryContainer),
-          ],
-        ),
+        if (glass)
+          Text('no account · no ads · open source',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: glassSubtitleSize, color: scheme.onSurfaceVariant))
+        else
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _chip(context, 'no account', scheme.primaryContainer,
+                  scheme.onPrimaryContainer),
+              _chip(context, 'no ads', scheme.tertiaryContainer,
+                  scheme.onTertiaryContainer),
+              _chip(context, 'open source', scheme.secondaryContainer,
+                  scheme.onSecondaryContainer),
+            ],
+          ),
         const SizedBox(height: 28),
         Material(
-          color: scheme.tertiaryContainer,
-          borderRadius: BorderRadius.circular(rXl),
+          color: starBg,
+          borderRadius: BorderRadius.circular(glass ? 12 : rXl),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => launchUrl(
@@ -417,10 +431,12 @@ class _AboutContentState extends State<AboutContent> {
                     from: MaterialShapes.sunny,
                     size: 48,
                     spin: true,
-                    color: scheme.onTertiaryContainer,
-                    child: Icon(
+                    color: glass
+                        ? scheme.onSurface.withValues(alpha: 0.1)
+                        : starFg,
+                    child: AppIcon(
                       Icons.star_rounded,
-                      color: scheme.tertiaryContainer,
+                      color: glass ? scheme.primary : scheme.tertiaryContainer,
                       size: 26,
                     ),
                   ),
@@ -433,23 +449,22 @@ class _AboutContentState extends State<AboutContent> {
                           'star on github',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: scheme.onTertiaryContainer,
+                            color: starFg,
                           ),
                         ),
                         Text(
                           'libreAMP/kashou',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onTertiaryContainer
-                                .withValues(alpha: 0.8),
+                            color: starFg.withValues(alpha: 0.8),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Icon(
+                  AppIcon(
                     Icons.arrow_outward_rounded,
-                    color: scheme.onTertiaryContainer,
+                    color: starFg,
                   ),
                 ],
               ),
@@ -459,26 +474,29 @@ class _AboutContentState extends State<AboutContent> {
         const SizedBox(height: 18),
         Container(
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
+            color: glass ? null : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(rXl),
           ),
-          padding: const EdgeInsets.all(16),
+          padding: glass
+              ? const EdgeInsets.symmetric(vertical: 8)
+              : const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  MorphShape(
-                    from: MaterialShapes.clover4Leaf,
-                    size: 40,
-                    color: scheme.secondaryContainer,
-                    child: Icon(
-                      Icons.people_rounded,
-                      size: 22,
-                      color: scheme.onSecondaryContainer,
+                  if (!glass)
+                    MorphShape(
+                      from: MaterialShapes.clover4Leaf,
+                      size: 40,
+                      color: scheme.secondaryContainer,
+                      child: AppIcon(
+                        Icons.people_rounded,
+                        size: 22,
+                        color: scheme.onSecondaryContainer,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                  if (!glass) const SizedBox(width: 12),
                   Text(
                     'Community & team',
                     style: theme.textTheme.titleMedium?.copyWith(
@@ -498,7 +516,7 @@ class _AboutContentState extends State<AboutContent> {
                 icon: Icons.bug_report_outlined,
                 title: 'Issues & feedback',
                 subtitle: 'Report problems or suggest new features',
-                trailing: Icon(
+                trailing: AppIcon(
                   Icons.arrow_outward_rounded,
                   size: 18,
                   color: scheme.onSurfaceVariant,
