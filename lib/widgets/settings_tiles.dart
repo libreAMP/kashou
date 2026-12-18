@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import 'adaptive_controls.dart';
+import 'app_icon.dart';
 
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
@@ -31,7 +32,23 @@ class SettingsSection extends StatelessWidget {
           ),
           margin: const EdgeInsets.symmetric(horizontal: 16),
           surfaceStyle: GlassSurfaceStyle.solid,
-          children: children,
+          children: [
+            for (final child in children)
+              ListTileTheme.merge(
+                iconColor: scheme.primary,
+                horizontalTitleGap: 14,
+                minVerticalPadding: 10,
+                titleTextStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    fontSize: glassTitleSize, color: scheme.onSurface),
+                subtitleTextStyle: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(
+                        fontSize: glassSubtitleSize,
+                        color: scheme.onSurfaceVariant),
+                child: child,
+              ),
+          ],
         ),
       );
     }
@@ -109,7 +126,7 @@ class SettingsSwitchTile extends StatelessWidget {
     final sub = subtitle;
     return ListTile(
       contentPadding: contentPadding,
-      leading: Icon(icon),
+      leading: AppIcon(icon),
       title: Text(title),
       subtitle: sub != null ? Text(sub) : null,
       trailing: AppSwitch(

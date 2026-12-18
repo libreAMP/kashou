@@ -15,6 +15,8 @@ import '../widgets/back_chip.dart';
 import '../widgets/m3e_list.dart';
 import '../widgets/m3e_select.dart';
 import '../widgets/settings_tiles.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -24,7 +26,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const double _maxContentWidth = 1100;
+  static const double _maxContentWidth = kPageMaxWidth;
   static const EdgeInsets _tvPanePadding = EdgeInsets.fromLTRB(20, 12, 20, 32);
 
   int _category = 0;
@@ -135,7 +137,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final scheme = Theme.of(context).colorScheme;
     return M3EListRow(
       label: label,
-      leading: Icon(
+      leading: AppIcon(
         icon,
         color: selected ? scheme.onSecondaryContainer : scheme.onSurface,
       ),
@@ -204,10 +206,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'Appearance',
         children: [
           ListTile(
-            leading: const Icon(Icons.palette_outlined),
+            leading: const AppIcon(Icons.palette_outlined),
             title: const Text('Personalization'),
             subtitle: const Text('Theme, colors, and fonts'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const AppIcon(Icons.chevron_right),
             onTap: () {
               Navigator.push(
                 context,
@@ -223,16 +225,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'Library',
         children: [
           ListTile(
-            leading: const Icon(Icons.folder_outlined),
+            leading: const AppIcon(Icons.folder_outlined),
             title: const Text('Music Folders'),
             subtitle: const Text('Manage custom music locations'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const AppIcon(Icons.chevron_right),
             onTap: () {
               _showMusicFoldersDialog(context);
             },
           ),
           ListTile(
-            leading: const Icon(Icons.refresh),
+            leading: const AppIcon(Icons.refresh),
             title: const Text('Rescan Library'),
             subtitle: const Text('Scan for new music files'),
             onTap: () {
@@ -284,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: settings.setEnableReplayGain,
             ),
             ListTile(
-              leading: const Icon(Icons.tune),
+              leading: const AppIcon(Icons.tune),
               title: const Text('Audio Buffer'),
               subtitle:
                   const Text('Stream cache duration, applies on next launch'),
@@ -330,20 +332,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
             ListTile(
-              leading: const Icon(Icons.history_rounded),
+              leading: const AppIcon(Icons.history_rounded),
               title: const Text('Stream History'),
               subtitle: const Text('Recently played online tracks'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const AppIcon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const YoutubeHistoryScreen()),
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.download_rounded),
+              leading: const AppIcon(Icons.download_rounded),
               title: const Text('Downloads'),
               subtitle: const Text('Downloaded tracks and cache'),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const AppIcon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const DownloadsScreen()),
@@ -356,10 +358,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: 'About',
         children: [
           ListTile(
-            leading: const Icon(Icons.info_outline),
+            leading: const AppIcon(Icons.info_outline),
             title: const Text('About Kashou'),
             subtitle: const Text('Contributors, source code and licenses'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const AppIcon(Icons.chevron_right),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AboutScreen()),
@@ -376,7 +378,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (!context.mounted) return;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
@@ -398,10 +400,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 )
               else
                 ...customPaths.map((path) => ListTile(
-                      leading: const Icon(Icons.folder),
+                      leading: const AppIcon(Icons.folder),
                       title: Text(path),
                       trailing: IconButton(
-                        icon: const Icon(Icons.delete),
+                        icon: const AppIcon(Icons.delete),
                         tooltip: 'Remove folder',
                         onPressed: () async {
                           final navigator = Navigator.of(context);
@@ -438,7 +440,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
               }
             },
-            icon: const Icon(Icons.add),
+            icon: const AppIcon(Icons.add),
             label: const Text('Add Folder'),
           ),
         ],

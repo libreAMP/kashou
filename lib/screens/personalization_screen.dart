@@ -12,6 +12,8 @@ import '../widgets/back_chip.dart';
 import '../widgets/dpad_focus.dart';
 import '../widgets/m3e_select.dart';
 import '../widgets/settings_tiles.dart';
+import '../widgets/app_sheet.dart';
+import '../widgets/app_icon.dart';
 
 // the screen content without its own app bar so a tv pane can host it
 class PersonalizationContent extends StatelessWidget {
@@ -29,7 +31,7 @@ class PersonalizationScreen extends StatelessWidget {
   const PersonalizationScreen({super.key});
 
   // desktop windows get a centered column instead of the phone-width list
-  static const double _desktopMaxContentWidth = 720;
+  static const double _desktopMaxContentWidth = kPageMaxWidth;
   static const _themeModes = [
     ThemeMode.light,
     ThemeMode.dark,
@@ -74,7 +76,7 @@ class PersonalizationScreen extends StatelessWidget {
             title: 'Theme',
             children: [
               ListTile(
-                leading: const Icon(Icons.phone_iphone_rounded),
+                leading: const AppIcon(Icons.phone_iphone_rounded),
                 title: const Text('Appearance'),
                 subtitle: const Text('Material Design or Apple Liquid Glass'),
                 trailing: M3ESelect<AppAppearance>(
@@ -94,19 +96,11 @@ class PersonalizationScreen extends StatelessWidget {
                   child: usesLiquidGlass(context)
                       ? GlassSegmentedControl(
                           segments: const [
-                            GlassSegment(
-                              label: 'Light',
-                              icon: Icon(Icons.light_mode),
-                            ),
-                            GlassSegment(
-                              label: 'Dark',
-                              icon: Icon(Icons.dark_mode),
-                            ),
-                            GlassSegment(
-                              label: 'Auto',
-                              icon: Icon(Icons.brightness_auto),
-                            ),
+                            GlassSegment(label: 'Light'),
+                            GlassSegment(label: 'Dark'),
+                            GlassSegment(label: 'Auto'),
                           ],
+                          height: 36,
                           selectedIndex: _themeModes.indexOf(theme.themeMode),
                           onSegmentSelected: (index) =>
                               theme.setThemeMode(_themeModes[index]),
@@ -116,17 +110,17 @@ class PersonalizationScreen extends StatelessWidget {
                             ButtonSegment(
                               value: ThemeMode.light,
                               label: Text('Light'),
-                              icon: Icon(Icons.light_mode),
+                              icon: AppIcon(Icons.light_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.dark,
                               label: Text('Dark'),
-                              icon: Icon(Icons.dark_mode),
+                              icon: AppIcon(Icons.dark_mode),
                             ),
                             ButtonSegment(
                               value: ThemeMode.system,
                               label: Text('Auto'),
-                              icon: Icon(Icons.brightness_auto),
+                              icon: AppIcon(Icons.brightness_auto),
                             ),
                           ],
                           selected: {theme.themeMode},
@@ -163,7 +157,7 @@ class PersonalizationScreen extends StatelessWidget {
                     ['art', 'Now playing', 'Dominant color of the album art'],
                   ])
                     RadioListTile<String>(
-                      secondary: Icon(m[0] == 'system'
+                      secondary: AppIcon(m[0] == 'system'
                           ? Icons.brightness_auto
                           : m[0] == 'accent'
                               ? Icons.palette_outlined
@@ -209,7 +203,7 @@ class PersonalizationScreen extends StatelessWidget {
                                           : null,
                                     ),
                                     child: theme.accentColor == color
-                                        ? const Icon(
+                                        ? const AppIcon(
                                             Icons.check,
                                             color: Colors.white,
                                           )
@@ -224,7 +218,7 @@ class PersonalizationScreen extends StatelessWidget {
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
                               onPressed: () => _showColorPicker(context, theme),
-                              icon: const Icon(Icons.colorize),
+                              icon: const AppIcon(Icons.colorize),
                               label: const Text('Custom Color'),
                             ),
                           ],
@@ -241,7 +235,7 @@ class PersonalizationScreen extends StatelessWidget {
           children: [
             Consumer<SettingsProvider>(
               builder: (context, settings, child) => ListTile(
-                leading: const Icon(Icons.font_download_outlined),
+                leading: const AppIcon(Icons.font_download_outlined),
                 title: const Text('Font Family'),
                 trailing: M3ESelect<String>(
                   value: settings.fontFamily,
@@ -292,7 +286,7 @@ class PersonalizationScreen extends StatelessWidget {
           children: [
             Consumer<SettingsProvider>(
               builder: (context, settings, child) => ListTile(
-                leading: const Icon(Icons.tv_outlined),
+                leading: const AppIcon(Icons.tv_outlined),
                 title: const Text('Screen Layout'),
                 trailing: M3ESelect<String>(
                   value: settings.layoutMode,
@@ -352,7 +346,7 @@ class PersonalizationScreen extends StatelessWidget {
   void _showColorPicker(BuildContext context, ThemeProvider theme) {
     Color pickerColor = theme.accentColor;
 
-    showDialog(
+    showAppDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
