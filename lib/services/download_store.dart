@@ -12,10 +12,7 @@ const _audioExts = {'.m4a', '.webm', '.opus', '.mp3', '.flac', '.ogg', '.aac'};
 class DownloadStore {
   static Future<Directory> dir() async {
     // ios wipes tmp so keep them in documents
-    if (Platform.isIOS) {
-      final docs = await getApplicationDocumentsDirectory();
-      return Directory('${docs.path}/Downloads').create(recursive: true);
-    }
+    if (Platform.isIOS) return (await _privateDir()).create(recursive: true);
     try {
       final downloadsDir = await getDownloadsDirectory();
       if (downloadsDir != null) return downloadsDir;
@@ -38,6 +35,35 @@ class DownloadStore {
       await downloadDir.create(recursive: true);
     }
     return downloadDir;
+  }
+
+  static Future<Directory> _privateDir() async {
+    final docs = await getApplicationDocumentsDirectory();
+    return Directory('${docs.path}/Downloads');
+  }
+
+  static Future<Directory> writableDir() async {
+    final d = await dir();
+    try {
+      final probe = File('${d.path}/.kashou');
+      await probe.writeAsString('');
+      await probe.delete();
+      return d;
+    } on FileSystemException {
+      return (await _privateDir()).create(recursive: true);
+    }
+  }
+
+  static Future<List<File>> _files() async {
+    final out = <String, File>{};
+    for (final open in [dir, _privateDir]) {
+      try {
+        for (final f in (await open()).listSync().whereType<File>()) {
+          out[f.path] = f;
+        }
+      } catch (_) {}
+    }
+    return out.values.toList();
   }
 
   static Map<String, String> _artIds = {};
@@ -74,11 +100,9 @@ class DownloadStore {
   }
 
   static Future<List<Track>> tracks() async {
-    final d = await dir();
-    if (!await d.exists()) return const [];
     final artIds = await loadArtIds();
 
-    final files = d.listSync().whereType<File>().where((f) {
+    final files = (await _files()).where((f) {
       final dot = f.path.lastIndexOf('.');
       return dot > 0 &&
           _audioExts.contains(f.path.substring(dot).toLowerCase());
