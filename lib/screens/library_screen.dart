@@ -418,7 +418,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               child: _centeredContent(
                 Consumer2<LibraryProvider, AudioProvider>(
                   builder: (context, library, audioProvider, child) {
-                    if (library.isScanning) {
+                    if (library.isScanning && library.allTracks.isEmpty) {
                       return Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

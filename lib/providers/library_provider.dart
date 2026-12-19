@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/track.dart';
@@ -8,6 +10,17 @@ import '../models/album.dart';
 import '../models/artist.dart';
 import '../models/playlist.dart';
 import '../services/music_scanner_service.dart';
+
+List<Track> _decodeTracks(String raw) => [
+      for (final item in jsonDecode(raw) as List)
+        Track.fromMap(Map<String, dynamic>.from(item as Map)),
+    ];
+
+String _encodeTracks(List<Track> tracks) =>
+    jsonEncode([for (final t in tracks) t.toMap()]);
+
+Future<File> _libraryFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/library_cache.json');
 
 class LibraryProvider extends ChangeNotifier {
   List<Track> _allTracks = [];
@@ -31,7 +44,8 @@ class LibraryProvider extends ChangeNotifier {
   List<Playlist> get playlists => _playlists;
   bool get isScanning => _isScanning;
   double get scanProgress => _scanProgress;
-  Set<String> get favoriteTrackIds => _favoriteTracks.map((t) => t.id).toSet();
+  Set<String> _favoriteIds = {};
+  Set<String> get favoriteTrackIds => _favoriteIds;
   List<Track> get favoriteTracks => _favoriteTracks;
 
   LibraryProvider() {
@@ -63,14 +77,13 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> _loadLibrary() async {
     try {
+      final file = await _libraryFile();
       final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(_libraryCacheKey);
+      final cached = await file.exists()
+          ? await file.readAsString()
+          : prefs.getString(_libraryCacheKey);
       if (cached != null && cached.isNotEmpty) {
-        final List<dynamic> data = jsonDecode(cached) as List<dynamic>;
-        _allTracks = data
-            .map(
-                (item) => Track.fromMap(Map<String, dynamic>.from(item as Map)))
-            .toList();
+        _allTracks = await compute(_decodeTracks, cached);
         _rebuildCollections();
         _scanProgress = 1.0;
         notifyListeners();
@@ -128,10 +141,12 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> _saveLibraryCache() async {
     try {
+      final payload = await compute(_encodeTracks, _allTracks);
+      final file = await _libraryFile();
+      final tmp = await File('${file.path}.tmp').writeAsString(payload);
+      await tmp.rename(file.path);
       final prefs = await SharedPreferences.getInstance();
-      final payload =
-          jsonEncode(_allTracks.map((track) => track.toMap()).toList());
-      await prefs.setString(_libraryCacheKey, payload);
+      await prefs.remove(_libraryCacheKey);
     } catch (e) {
       debugPrint('Error saving library cache: $e');
     }
@@ -147,6 +162,7 @@ class LibraryProvider extends ChangeNotifier {
             .map(
                 (item) => Track.fromMap(Map<String, dynamic>.from(item as Map)))
             .toList();
+        _favoriteIds = {for (final t in _favoriteTracks) t.id};
         debugPrint('Loaded ${_favoriteTracks.length} favorite tracks');
         notifyListeners();
       } else {
@@ -157,8 +173,7 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  bool isTrackFavorite(String trackId) =>
-      _favoriteTracks.any((t) => t.id == trackId);
+  bool isTrackFavorite(String trackId) => _favoriteIds.contains(trackId);
 
   Future<void> toggleFavorite(Track track) async {
     try {
@@ -167,18 +182,22 @@ class LibraryProvider extends ChangeNotifier {
 
       if (index != -1) {
         _favoriteTracks.removeAt(index);
+        _favoriteIds.remove(track.id);
         debugPrint('Removed from favorites: ${track.title}');
       } else {
         _favoriteTracks.add(track);
+        _favoriteIds.add(track.id);
         debugPrint('Added to favorites: ${track.title}');
       }
 
+      notifyListeners();
       // Save to storage
-      final payload =
-          jsonEncode(_favoriteTracks.map((t) => t.toMap()).toList());
+      final payload = jsonEncode([
+        for (final t in _favoriteTracks)
+          t.isOnline ? (t.toMap()..remove('albumArt')) : t.toMap(),
+      ]);
       await prefs.setString(_favoriteTracksKey, payload);
       debugPrint('Saved ${_favoriteTracks.length} favorites to storage');
-      notifyListeners();
     } catch (e) {
       debugPrint('Error toggling favorite: $e');
     }
@@ -201,6 +220,7 @@ class LibraryProvider extends ChangeNotifier {
         notifyListeners();
       }
 
+      if (scanner.failed) throw Exception('scan failed');
       _allTracks = await scanner.getAllTracks();
       _albums = await scanner.getAlbums();
       _artists = await scanner.getArtists();

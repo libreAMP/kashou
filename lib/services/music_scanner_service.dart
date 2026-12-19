@@ -46,9 +46,11 @@ Future<void> _scanMusicEntryPoint(_ScanMusicParams params) async {
     for (final path in params.directoryPaths) {
       final directory = Directory(path);
       if (!await directory.exists()) continue;
+      await directory.list().isEmpty;
 
-      await for (final entity
-          in directory.list(recursive: true, followLinks: false)) {
+      await for (final entity in directory
+          .list(recursive: true, followLinks: false)
+          .handleError((_) {})) {
         if (entity is File) {
           final ext = entity.path.split('.').last.toLowerCase();
           if (supportedExtensions.contains(ext)) {
@@ -88,8 +90,9 @@ Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
     final file = File(path);
     if (!await file.exists()) return null;
 
-    final fileName = file.path.split('/').last;
-    final titleWithExt = fileName.split('.').first;
+    final fileName = file.uri.pathSegments.last;
+    final dot = fileName.lastIndexOf('.');
+    final titleWithExt = dot > 0 ? fileName.substring(0, dot) : fileName;
 
     Tag? tag;
     try {
@@ -190,9 +193,11 @@ class MusicScannerService {
   ];
 
   List<Track> _tracks = [];
+  bool failed = false;
 
   Stream<ScanProgress> scanMusic() async* {
     _tracks.clear();
+    failed = false;
 
     try {
       final directories = await _getMusicDirectories();
@@ -234,6 +239,7 @@ class MusicScannerService {
 
       isolate.kill(priority: Isolate.immediate);
     } catch (e) {
+      failed = true;
       debugPrint('Error scanning music: $e');
     }
   }
@@ -259,11 +265,12 @@ class MusicScannerService {
       } else if (Platform.isIOS) {
         // files app drops songs here
         uniquePaths.add((await getApplicationDocumentsDirectory()).path);
-      } else if (Platform.isLinux || Platform.isMacOS) {
-        final home = Platform.environment['HOME'];
+      } else {
+        final home =
+            Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'];
         if (home != null) {
-          uniquePaths.add('$home/Music');
-          uniquePaths.add('$home/Downloads');
+          uniquePaths.add('$home${Platform.pathSeparator}Music');
+          uniquePaths.add('$home${Platform.pathSeparator}Downloads');
         }
       }
     } catch (e) {

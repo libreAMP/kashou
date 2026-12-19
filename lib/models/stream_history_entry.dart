@@ -24,7 +24,7 @@ class StreamHistoryEntry {
       'duration': track.duration.inMilliseconds,
       'timestamp': timestamp.toIso8601String(),
       'isYouTube': isYouTube,
-      'albumArt': track.albumArt?.toList(),
+      if (!isYouTube) 'albumArt': track.albumArt?.toList(),
       'thumbnailUrl': track.thumbnailUrl,
     };
   }

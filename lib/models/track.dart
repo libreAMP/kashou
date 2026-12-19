@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 class Track {
@@ -103,9 +104,11 @@ class Track {
       album: map['album'] as String,
       path: map['path'] as String,
       duration: Duration(milliseconds: map['duration'] as int),
-      albumArt: map['albumArt'] != null
-          ? Uint8List.fromList((map['albumArt'] as List).cast<int>())
-          : null,
+      albumArt: switch (map['albumArt']) {
+        String s => base64Decode(s),
+        List l => Uint8List.fromList(l.cast<int>()),
+        _ => null,
+      },
       thumbnailUrl: map['thumbnailUrl'] as String?,
       trackNumber: map['trackNumber'] as int?,
       year: map['year'] as int?,
@@ -128,7 +131,7 @@ class Track {
       'album': album,
       'path': path,
       'duration': duration.inMilliseconds,
-      'albumArt': albumArt?.toList(),
+      'albumArt': albumArt == null ? null : base64Encode(albumArt!),
       'thumbnailUrl': thumbnailUrl,
       'trackNumber': trackNumber,
       'year': year,
