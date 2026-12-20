@@ -62,6 +62,8 @@ class YtdlWrapperService {
         await Future.delayed(Duration(milliseconds: 400 * attempt));
       }
     }
+    final last = await _resolveExplodeAudio(watchUrl, forceRefresh: true);
+    if (last != null && await isStreamUrlUsable(last.url)) return last;
     return null;
   }
 
@@ -91,8 +93,11 @@ class YtdlWrapperService {
     final client = http.Client();
     try {
       final req = http.Request('GET', Uri.parse(url));
+      final size = int.tryParse(req.url.queryParameters['clen'] ?? '') ?? 2;
       // an m3u8 is a text manifest, not a byte range
-      if (!url.contains('.m3u8')) req.headers['Range'] = 'bytes=0-1';
+      if (!url.contains('.m3u8')) {
+        req.headers['Range'] = 'bytes=${size - 2}-${size - 1}';
+      }
       final res = await client.send(req).timeout(timeout);
       final ok = res.statusCode == 200 || res.statusCode == 206;
       // a 206 that carries no bytes would hang mpv just as badly as a 403, so
@@ -242,6 +247,7 @@ class YtdlWrapperService {
         };
       }).toList(growable: false);
 
+      if (_searchCache.length > 100) _searchCache.clear();
       _searchCache[key] = _CachedResult(items);
       return items;
     } catch (e) {
@@ -321,10 +327,10 @@ class YtdlWrapperService {
 
       final primaryFormats = <YouTubeStreamFormat>[
         ...hlsAudioStreams.map(_mapToStreamFormat),
-        ...hlsMuxedStreams.map(_mapToStreamFormat),
+        ...progressiveStreams.map(_mapToStreamFormat),
       ];
       final fallbackFormats = <YouTubeStreamFormat>[
-        ...progressiveStreams.map(_mapToStreamFormat),
+        ...hlsMuxedStreams.map(_mapToStreamFormat),
       ];
 
       final streamingData = YouTubeStreamingData(

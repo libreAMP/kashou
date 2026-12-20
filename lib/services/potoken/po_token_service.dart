@@ -9,9 +9,9 @@ import 'po_token_webview.dart';
 
 class PoTokenSession {
   final String visitorData;
-  final String poToken;
+  final String? poToken;
   final String? gvsPoToken;
-  PoTokenSession(this.visitorData, this.poToken, {this.gvsPoToken});
+  PoTokenSession(this.visitorData, {this.poToken, this.gvsPoToken});
 }
 
 class PoTokenService {
@@ -21,45 +21,36 @@ class PoTokenService {
   PoTokenWebView? _webView;
   String? _visitorData;
   String? _poToken;
-  bool _broken = false;
+  DateTime? _retryAt;
+  Future<void>? _inflight;
 
   // BotGuard PoToken needs a JS engine. On Android/iOS that's the free
   // system WebView (see po_token_webview.dart, same as Metrolist/NewPipe).
-  // On desktop there is no system WebView: flutter_inappwebview has no
-  // stable Linux backend (only beta WPE WebKit with system deps + crashes),
-  // and an embedded QuickJS engine can't mint either — BotGuard fills
-  // webPoSignalOutput from background tasks QuickJS never runs.
-  // So skip PoToken on desktop entirely (zero bloat, zero 10s timeout) and
-  // rely on the proven no-token path: token-less InnerTube clients
-  // (VISIONOS/ANDROID_VR/...) + youtube_explode safari/android fallback in
-  // ytdl_service.dart, which returns playable progressive audio for all
-  // probed tracks including licensed ones.
   static bool get _potokenSupported {
     if (kIsWeb) return false;
     try {
       // macos has wkwebview too
-      return Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
+      return Platform.isAndroid ||
+          Platform.isIOS ||
+          Platform.isMacOS ||
+          Platform.isWindows;
     } catch (_) {
       return false;
     }
   }
 
-  /// Whether this platform can mint a PoToken at all. Desktop cannot, so
-  /// callers use this to pick a stream source that works without one.
   static bool get supported => _potokenSupported;
 
   Future<PoTokenSession?> getSession({String? videoId}) async {
-    if (_broken || !_potokenSupported) return null;
+    final waiting = _retryAt != null && DateTime.now().isBefore(_retryAt!);
+    if (!_potokenSupported || waiting) return _visitorOnly();
     try {
-      _visitorData ??= await _fetchVisitorData();
-
-      if (_webView == null || _webView!.isExpired) {
-        _webView?.close();
-        _webView = PoTokenWebView();
-        await _webView!.init().timeout(const Duration(seconds: 10));
-        _poToken = null;
+      final ready = _inflight ??= _warm();
+      try {
+        await ready;
+      } finally {
+        if (identical(_inflight, ready)) _inflight = null;
       }
-      _poToken ??= await _webView!.generatePoToken(_visitorData!);
 
       String? gvsPoToken;
       if (videoId != null) {
@@ -70,15 +61,41 @@ class PoTokenService {
         }
       }
 
-      return PoTokenSession(_visitorData!, _poToken!, gvsPoToken: gvsPoToken);
+      return PoTokenSession(_visitorData!,
+          poToken: _poToken, gvsPoToken: gvsPoToken);
     } catch (e) {
       debugPrint('[potoken] unavailable, falling back: $e');
       _webView?.close();
       _webView = null;
       _poToken = null;
-      _broken = true;
+      _retryAt = DateTime.now().add(const Duration(minutes: 2));
+      return _visitorOnly();
+    }
+  }
+
+  Future<PoTokenSession?> _visitorOnly() async {
+    try {
+      return PoTokenSession(_visitorData ??= await _fetchVisitorData());
+    } catch (e) {
+      debugPrint('[potoken] no visitor id: $e');
       return null;
     }
+  }
+
+  void forgetVisitor() {
+    _visitorData = null;
+    _poToken = null;
+  }
+
+  Future<void> _warm() async {
+    _visitorData ??= await _fetchVisitorData();
+    if (_webView == null || _webView!.isExpired) {
+      _webView?.close();
+      _webView = PoTokenWebView();
+      await _webView!.init().timeout(const Duration(seconds: 10));
+      _poToken = null;
+    }
+    _poToken ??= await _webView!.generatePoToken(_visitorData!);
   }
 
   Future<String> _fetchVisitorData() async {

@@ -84,12 +84,12 @@ class YouTubeStreamingData {
   bool get isCacheExpired => DateTime.now().isAfter(cacheExpiry);
 
   List<YouTubeStreamFormat> get _streamsByPreference {
-    final combined = <YouTubeStreamFormat>[
-      ...primaryStreams,
-      ...fallbackStreams,
+    int byRate(YouTubeStreamFormat a, YouTubeStreamFormat b) =>
+        b.bitrate.compareTo(a.bitrate);
+    return [
+      ...List.of(primaryStreams)..sort(byRate),
+      ...List.of(fallbackStreams)..sort(byRate),
     ];
-    combined.sort((a, b) => b.bitrate.compareTo(a.bitrate));
-    return combined;
   }
 
   YouTubeStreamFormat? get bestStream {

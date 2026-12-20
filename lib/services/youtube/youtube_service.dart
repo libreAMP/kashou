@@ -34,6 +34,10 @@ class YoutubeService {
         return cached;
       }
     }
+    if (forceRefresh) {
+      PoTokenService.instance.forgetVisitor();
+      _innerTube.resetDeadClients();
+    }
     return await _fetchFresh(videoId);
   }
 
@@ -65,12 +69,13 @@ class YoutubeService {
       // don't poison the cache with empty desktop results (no PoToken):
       // callers retry with forceRefresh + explode fallback instead.
       if (result.audioStreams.isNotEmpty || result.videoStreams.isNotEmpty) {
-        _cacheStreams(videoId, result);
+        _cacheStreams(videoId, result, streamInfo.expiresAt);
       }
 
       return result;
     } catch (e) {
       debugPrint('[YoutubeService] Error fetching streams for $videoId: $e');
+      PoTokenService.instance.forgetVisitor();
       return null;
     }
   }
@@ -87,7 +92,8 @@ class YoutubeService {
     return cached.streamInfo;
   }
 
-  void _cacheStreams(String videoId, YoutubeStreamInfo streamInfo) {
+  void _cacheStreams(
+      String videoId, YoutubeStreamInfo streamInfo, DateTime? expiresAt) {
     if (_streamCache.length >= _maxCacheSize) {
       final oldestKey = _streamCache.entries
           .reduce(
@@ -99,7 +105,8 @@ class YoutubeService {
     _streamCache[videoId] = CachedStreamData(
       streamInfo: streamInfo,
       fetchTime: DateTime.now(),
-      expirationTime: DateTime.now().add(_streamExpiration),
+      expirationTime: expiresAt?.subtract(const Duration(minutes: 5)) ??
+          DateTime.now().add(_streamExpiration),
     );
   }
 
