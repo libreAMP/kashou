@@ -164,7 +164,7 @@ class _JobCard extends StatelessWidget {
     final status = done
         ? (job.artFailed ? 'saved without art' : 'saved')
         : failed
-            ? (isDesktop ? 'failed, click to retry' : 'failed, tap to retry')
+            ? '${job.error ?? 'failed'}, ${isDesktop ? 'click' : 'tap'} to retry'
             : queued
                 ? 'waiting in line'
                 : 'saving';

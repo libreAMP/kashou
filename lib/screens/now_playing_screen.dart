@@ -169,11 +169,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return;
     }
 
-    DownloadManager.instance.enqueue(
+    final started = DownloadManager.instance.enqueue(
       track,
       thumbUrl: _bigThumb(track) ?? _buildYoutubeThumbnailUrl(track),
     );
-    showToast('Download started, see Downloads');
+    showToast(
+        started ? 'Download started, see Downloads' : 'Already downloading');
   }
 
   @override

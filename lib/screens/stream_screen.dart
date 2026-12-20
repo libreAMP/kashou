@@ -1477,11 +1477,10 @@ class _StreamScreenState extends State<StreamScreen>
                   title: const Text('Download'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    DownloadManager.instance.enqueue(
-                      track,
-                      thumbUrl: thumb,
-                    );
-                    _snack('Download started, see Downloads');
+                    _snack(
+                        DownloadManager.instance.enqueue(track, thumbUrl: thumb)
+                            ? 'Download started, see Downloads'
+                            : 'Already downloading');
                   },
                 ),
                 if (artistId != null)

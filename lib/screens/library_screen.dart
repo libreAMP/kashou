@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/playlist.dart';
 import '../models/track.dart';
 import '../providers/library_provider.dart';
+import '../services/download_manager.dart';
 import '../services/download_store.dart';
 import '../services/ytmusic_service.dart';
 import '../theme/app_theme.dart';
@@ -75,9 +76,21 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
   }
 
+  Future<List<Track>>? _downloads;
+  int _doneCount = -1;
+
+  void _onDownloads() {
+    final n =
+        DownloadManager.instance.jobs.where((j) => j.status == 'done').length;
+    if (n == _doneCount) return;
+    _doneCount = n;
+    if (mounted) setState(() => _downloads = null);
+  }
+
   @override
   void initState() {
     super.initState();
+    DownloadManager.instance.addListener(_onDownloads);
     _tabController = TabController(length: 6, vsync: this);
     SharedPreferences.getInstance().then((prefs) {
       if (mounted) {
@@ -142,6 +155,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   @override
   void dispose() {
+    DownloadManager.instance.removeListener(_onDownloads);
     _tabController.dispose();
     _searchController.dispose();
     for (final controller in _tabScrollControllers.values) {
@@ -735,7 +749,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   Widget _buildDownloadsTab(
       double bottomPadding, ScrollController? controller) {
     return FutureBuilder<List<Track>>(
-      future: DownloadStore.tracks(),
+      future: _downloads ??= DownloadStore.tracks(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Center(child: KashouLoader());

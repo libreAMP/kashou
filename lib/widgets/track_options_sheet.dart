@@ -136,14 +136,16 @@ List<_TrackAction> _trackActions(
         (context) => showAddToPlaylistDialog(context, track)),
     if (isOnline)
       _TrackAction('Download', Icons.download_rounded, (ctx) {
-        DownloadManager.instance.enqueue(
+        final started = DownloadManager.instance.enqueue(
           track,
           thumbUrl: 'https://i.ytimg.com/vi/${_videoId(track)}/mqdefault.jpg',
         );
         ScaffoldMessenger.of(ctx).showSnackBar(
-          const SnackBar(
-            content: Text('Download started, see Downloads'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(started
+                ? 'Download started, see Downloads'
+                : 'Already downloading'),
+            duration: const Duration(seconds: 2),
           ),
         );
       }),
