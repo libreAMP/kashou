@@ -79,10 +79,13 @@ class _TrackListPageState extends State<TrackListPage> {
     );
   }
 
-  String _totalMinutes() {
-    final mins =
-        widget.tracks.fold<int>(0, (sum, t) => sum + t.duration.inMinutes);
-    return '$mins min';
+  String? _totalMinutes() {
+    if (widget.tracks.any((t) => t.duration == Duration.zero)) return null;
+    final total =
+        widget.tracks.fold(Duration.zero, (sum, t) => sum + t.duration);
+    final mins = total.inMinutes;
+    if (mins == 0) return null;
+    return mins < 60 ? '$mins min' : '${mins ~/ 60} hr ${mins % 60} min';
   }
 
   String? _ytId(Track track) {
@@ -322,7 +325,8 @@ class _TrackListPageState extends State<TrackListPage> {
             _chip(context, Icons.music_note_rounded,
                 '${widget.tracks.length} songs'),
             const SizedBox(width: 8),
-            _chip(context, Icons.schedule_rounded, _totalMinutes()),
+            if (_totalMinutes() case final length?)
+              _chip(context, Icons.schedule_rounded, length),
           ],
         ),
       ],

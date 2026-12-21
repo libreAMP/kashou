@@ -11,6 +11,15 @@ class YtMusicService {
       'https://music.youtube.com/youtubei/v1/browse?prettyPrint=false';
   static const _clientVersion = '1.20260213.01.00';
 
+  static Map<String, dynamic> get _client => {
+        'clientName': 'WEB_REMIX',
+        'clientVersion': _clientVersion,
+        'hl': 'en',
+        // follow the device locale
+        if (PlatformDispatcher.instance.locale.countryCode != null)
+          'gl': PlatformDispatcher.instance.locale.countryCode,
+      };
+
   static final Map<String, _Cached> _cache = HashMap();
   static const _ttl = Duration(minutes: 15);
 
@@ -21,7 +30,7 @@ class YtMusicService {
   const YtMusicService();
 
   Future<Map<String, dynamic>?> _browse(String browseId,
-      {String? params}) async {
+      {String? params, String? continuation}) async {
     try {
       final res = await http
           .post(
@@ -32,17 +41,11 @@ class YtMusicService {
               'X-Goog-Api-Format-Version': '1',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  // follow the device locale
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
-              'browseId': browseId,
+              'context': {'client': _client},
+              if (continuation != null)
+                'continuation': continuation
+              else
+                'browseId': browseId,
               if (params != null) 'params': params,
             }),
           )
@@ -192,15 +195,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'query': query,
               'params': 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D',
             }),
@@ -240,15 +235,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'videoId': videoId,
               'playlistId': 'RDAMVM$videoId',
               'isAudioOnly': true,
@@ -337,15 +324,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'query': name,
               'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
             }),
@@ -394,15 +373,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'query': name,
               'params': 'EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D',
             }),
@@ -533,15 +504,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'query': query,
               'params': 'EgeKAQQoAEABagoQAxAEEAoQCRAF',
             }),
@@ -585,18 +548,25 @@ class YtMusicService {
 
   // songs inside a playlist
   Future<List<Map<String, dynamic>>> getPlaylistSongs(String playlistId,
-      {int limit = 100}) async {
+      {int limit = 1000}) async {
     final id =
         playlistId.startsWith('VL') ? playlistId.substring(2) : playlistId;
     final key = 'pl_$id';
     final hit = _get(key);
     if (hit != null) return hit;
 
-    final json = await _browse('VL$id');
-    if (json == null) return const [];
-
     final rows = <dynamic>[];
-    _collect(json, 'musicResponsiveListItemRenderer', rows);
+    String? next;
+    for (var page = 0; page < 20 && rows.length < limit; page++) {
+      final json = await _browse('VL$id', continuation: next);
+      if (json == null) break;
+      _collect(json, 'musicResponsiveListItemRenderer', rows);
+      final tokens = <dynamic>[];
+      _collect(json, 'continuationCommand', tokens);
+      next = tokens.isEmpty ? null : tokens.first['token'] as String?;
+      if (next == null) break;
+    }
+    if (rows.isEmpty) return const [];
 
     final songs = <Map<String, dynamic>>[];
     for (final r in rows) {
@@ -702,15 +672,7 @@ class YtMusicService {
               'User-Agent': 'Mozilla/5.0',
             },
             body: jsonEncode({
-              'context': {
-                'client': {
-                  'clientName': 'WEB_REMIX',
-                  'clientVersion': _clientVersion,
-                  'hl': PlatformDispatcher.instance.locale.languageCode,
-                  if (PlatformDispatcher.instance.locale.countryCode != null)
-                    'gl': PlatformDispatcher.instance.locale.countryCode,
-                }
-              },
+              'context': {'client': _client},
               'query': query,
               'params': 'EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D',
             }),

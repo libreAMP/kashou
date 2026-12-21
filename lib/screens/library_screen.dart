@@ -952,7 +952,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               album: '',
               path: song['url'] as String? ??
                   'https://www.youtube.com/watch?v=${song['id']}',
-              duration: Duration.zero,
+              duration: Duration(seconds: song['duration'] as int? ?? 0),
               sourceUrl: song['url'] as String? ??
                   'https://www.youtube.com/watch?v=${song['id']}',
               artistId: song['artistId'] as String?,

@@ -521,8 +521,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     final messenger = ScaffoldMessenger.of(context);
 
     const ytm = YtMusicService();
+    showToast('Importing playlist');
     final songs = await ytm.getPlaylistSongs(list);
-    if (songs.isEmpty || !mounted) return;
+    if (!mounted) return;
+    if (songs.isEmpty) return showToast('Couldnt import that playlist');
     final name = await ytm.getPlaylistTitle(list) ?? 'YouTube import';
     final cover = await ytm.getPlaylistThumb(list);
     if (!mounted) return;
@@ -539,7 +541,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 'https://www.youtube.com/watch?v=${s['id']}',
             sourceUrl: s['url'] as String? ??
                 'https://www.youtube.com/watch?v=${s['id']}',
-            duration: Duration.zero,
+            duration: Duration(seconds: s['duration'] as int? ?? 0),
             thumbnailUrl: s['thumbnail'] as String?,
           ),
       ],
