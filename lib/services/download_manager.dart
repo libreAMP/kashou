@@ -154,6 +154,21 @@ class DownloadManager extends ChangeNotifier {
     } catch (_) {}
   }
 
+  String? localPathFor(Track track) {
+    String? vid(String? url) =>
+        url == null ? null : Uri.tryParse(url)?.queryParameters['v'];
+    final id = vid(track.sourceUrl ?? track.path);
+    if (id == null) return null;
+    for (final j in jobs) {
+      if (j.status == 'done' &&
+          vid(j.id) == id &&
+          File(j.track.path).existsSync()) {
+        return j.track.path;
+      }
+    }
+    return null;
+  }
+
   bool enqueue(Track track, {String? thumbUrl}) {
     final id = track.sourceUrl ?? track.path;
     if (jobs.any((j) => j.id == id && j.status != 'failed')) return false;

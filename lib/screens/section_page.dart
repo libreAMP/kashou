@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:shimmer/shimmer.dart';
 import '../providers/audio_provider.dart';
-import '../services/ytdl_service.dart';
 import '../models/track.dart';
 import '../theme/radii.dart';
 import '../theme/shapes.dart';
@@ -24,7 +23,6 @@ import '../services/ytmusic_service.dart';
 import 'artist_screen.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_search_field.dart';
-import '../utils/toast.dart';
 import '../theme/app_theme.dart';
 
 enum ViewMode { grid, list }
@@ -85,39 +83,7 @@ class _SectionPageState extends State<SectionPage> {
       orElse: () => _trackFor(video),
     );
 
-    await audioProvider.prepareTrackLoad(placeholderTrack, playlist: tracks);
-
-    try {
-      // youtube_explode leads on desktop, see resolveAudioStream
-      final stream = await YtdlWrapperService.resolveAudioStream(
-          placeholderTrack.sourceUrl ?? placeholderTrack.path);
-      if (stream == null) {
-        audioProvider.cancelPendingTrack(placeholderTrack.id);
-        _showSnackBar('This song isn\'t available to play');
-        return;
-      }
-
-      final finalTrack = placeholderTrack.copyWith(
-        path: stream.url,
-        duration: stream.duration != null && stream.duration! > Duration.zero
-            ? stream.duration!
-            : placeholderTrack.duration,
-        loudnessDb: stream.loudnessDb,
-      );
-
-      await audioProvider.playTrack(finalTrack, playlist: tracks);
-    } catch (e) {
-      audioProvider.cancelPendingTrack(placeholderTrack.id);
-      _showSnackBar('Error loading audio: $e');
-    }
-  }
-
-  void _showSnackBar(String message) {
-    if (!mounted) return;
-    if (usesLiquidGlass(context)) return showToast(message);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    await audioProvider.playTrack(placeholderTrack, playlist: tracks);
   }
 
   int _asInt(dynamic value) {

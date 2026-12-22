@@ -16,6 +16,7 @@ import '../providers/settings_provider.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/cast_service.dart';
+import '../services/download_manager.dart';
 import '../services/custom_equalizer.dart';
 import '../models/stream_history_entry.dart';
 import '../utils/toast.dart';
@@ -723,6 +724,8 @@ class AudioProvider extends ChangeNotifier {
     final seq = ++_playSeq;
     final startRadio = playlist == null;
     _streamDied = false;
+    final local = DownloadManager.instance.localPathFor(track);
+    if (local != null) track = track.copyWith(path: local);
     _audioHandler?.setTrackMediaItem(track);
     if (_isRemotePath(track.path) &&
         (_isWatchUrl(track.path) || _isStaleStreamUrl(track.path))) {

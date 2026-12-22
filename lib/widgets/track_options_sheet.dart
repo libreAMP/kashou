@@ -14,6 +14,7 @@ import 'm3e_menu.dart';
 import 'sheet_handle.dart';
 import 'square_art.dart';
 import 'track_info_sheet.dart';
+import '../utils/toast.dart';
 import 'app_sheet.dart';
 import 'app_icon.dart';
 
@@ -105,9 +106,6 @@ class _TrackAction {
 
 List<_TrackAction> _trackActions(
     BuildContext context, Track track, bool isOnline, String? playlistId) {
-  final shareUrl = isOnline
-      ? 'https://www.youtube.com/watch?v=${_videoId(track)}'
-      : '${track.title} - ${track.artist}';
   final audio = Provider.of<AudioProvider>(context, listen: false);
 
   return [
@@ -124,10 +122,11 @@ List<_TrackAction> _trackActions(
       );
     }),
     _TrackAction('Add to queue', Icons.queue_music_rounded, (ctx) {
-      audio.addTracksToQueue([track]);
+      final added = audio.addTracksToQueue([track]) > 0;
       ScaffoldMessenger.of(ctx).showSnackBar(
         SnackBar(
-          content: Text('Added "${track.title}" to queue'),
+          content: Text(
+              added ? 'Added "${track.title}" to queue' : 'Already in queue'),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -156,8 +155,15 @@ List<_TrackAction> _trackActions(
           MaterialPageRoute(builder: (_) => MetadataEditorScreen(track: track)),
         );
       }),
-    _TrackAction('Share', Icons.share_rounded,
-        (_) => SharePlus.instance.share(ShareParams(uri: Uri.parse(shareUrl)))),
+    _TrackAction('Share', Icons.share_rounded, (_) {
+      final id = _videoId(track);
+      SharePlus.instance.share(!isOnline
+          ? ShareParams(files: [XFile(track.path)])
+          : id == null
+              ? ShareParams(text: '${track.title} - ${track.artist}')
+              : ShareParams(
+                  uri: Uri.parse('https://music.youtube.com/watch?v=$id')));
+    }),
     if (isOnline && track.artistId != null)
       _TrackAction('View artist', Icons.person_rounded, (context) {
         Navigator.push(
@@ -264,15 +270,19 @@ void showAddToPlaylistDialog(BuildContext context, Track track) {
                     (p) => p.name == name.trim(),
                     orElse: () => library.playlists.last);
                 await library.addToPlaylist(created.id, track);
+                showToast('Added to ${name.trim()}');
               },
             ),
             for (final playlist in library.playlists)
               ListTile(
                 title: Text(playlist.name),
                 subtitle: Text('${playlist.tracks.length} songs'),
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(dialogContext);
-                  library.addToPlaylist(playlist.id, track);
+                  final added = await library.addToPlaylist(playlist.id, track);
+                  showToast(added
+                      ? 'Added to ${playlist.name}'
+                      : 'Already in ${playlist.name}');
                 },
               ),
           ],

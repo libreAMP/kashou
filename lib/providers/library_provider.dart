@@ -279,13 +279,15 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addToPlaylist(String playlistId, Track track) async {
+  Future<bool> addToPlaylist(String playlistId, Track track) async {
     final index = _playlists.indexWhere((p) => p.id == playlistId);
-    if (index != -1) {
-      _playlists[index].tracks.add(track);
-      notifyListeners();
-      await _savePlaylists();
-    }
+    if (index == -1) return false;
+    final tracks = _playlists[index].tracks;
+    if (tracks.any((t) => t.id == track.id)) return false;
+    tracks.add(track);
+    notifyListeners();
+    await _savePlaylists();
+    return true;
   }
 
   Future<void> removeFromPlaylist(String playlistId, Track track) async {

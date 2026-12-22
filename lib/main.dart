@@ -7,6 +7,7 @@ import 'utils/now_playing_modal.dart';
 import 'utils/platform.dart';
 import 'utils/sheet_scope.dart';
 import 'utils/smooth_scroll.dart';
+import 'package:youtube_explode_dart/youtube_explode_dart.dart' show VideoId;
 import 'utils/toast.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -473,17 +474,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _handleLink(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
-    final id = uri.queryParameters['v'] ??
-        (uri.host.contains('youtu.be') && uri.pathSegments.isNotEmpty
-            ? uri.pathSegments.first
-            : null);
+    final id = VideoId.parseVideoId(url);
     final list = uri.queryParameters['list'];
     if (id != null && id.isNotEmpty) {
       setState(() => _selectedIndex = 0);
       final watch = 'https://www.youtube.com/watch?v=$id';
       Provider.of<AudioProvider>(context, listen: false).playTrack(Track(
         id: id,
-        title: '',
+        title: 'YouTube link',
         artist: '',
         album: '',
         path: watch,

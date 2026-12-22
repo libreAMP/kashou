@@ -6,7 +6,6 @@ import '../models/stream_history_entry.dart';
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../services/download_manager.dart';
-import '../services/ytdl_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
@@ -48,36 +47,8 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
       _loadingEntryId = entry.track.id;
     });
 
-    await audioProvider.prepareTrackLoad(placeholder);
-
-    try {
-      // youtube_explode leads on desktop, see resolveAudioStream
-      final stream = await YtdlWrapperService.resolveAudioStream(sourceUrl);
-      if (stream == null) {
-        if (!mounted) return;
-        audioProvider.cancelPendingTrack(entry.track.id);
-        _showSnackBar('Unable to refresh YouTube stream.');
-        setState(() {
-          _loadingEntryId = null;
-        });
-        return;
-      }
-
-      final updatedTrack = placeholder.copyWith(
-        loudnessDb: stream.loudnessDb,
-        path: stream.url,
-      );
-
-      await audioProvider.playTrack(updatedTrack);
-    } catch (error) {
-      _showSnackBar('Failed to start playback: $error');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loadingEntryId = null;
-        });
-      }
-    }
+    await audioProvider.playTrack(placeholder);
+    if (mounted) setState(() => _loadingEntryId = null);
   }
 
   Future<void> _confirmClearHistory() async {

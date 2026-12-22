@@ -14,7 +14,6 @@ import '../providers/audio_provider.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/download_manager.dart';
-import '../services/ytdl_service.dart';
 import '../services/ytmusic_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
@@ -253,16 +252,17 @@ class _StreamScreenState extends State<StreamScreen>
         _ytm.searchPlaylists(query),
         _ytm.searchAlbums(query),
       ]);
-      if (mounted) {
-        setState(() {
-          _searchResults = results[0];
-          _searchPlaylists = results[1];
-          _searchAlbums = results[2];
-          _isSearching = false;
-        });
-      }
+      if (!mounted || query != _currentQuery) return;
+      setState(() {
+        _searchResults = results[0];
+        _searchPlaylists = results[1];
+        _searchAlbums = results[2];
+        _isSearching = false;
+      });
     } catch (_) {
-      if (mounted) setState(() => _isSearching = false);
+      if (!mounted || query != _currentQuery) return;
+      setState(() => _isSearching = false);
+      _snack('Search failed, check your connection');
     }
   }
 
@@ -335,32 +335,7 @@ class _StreamScreenState extends State<StreamScreen>
     _rememberSearch();
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     final placeholder = _trackFromVideo(video);
-    final videoId = placeholder.id;
-    final videoUrl = placeholder.path;
-
-    await audioProvider.prepareTrackLoad(placeholder, playlist: playlist);
-
-    try {
-      final stream = await YtdlWrapperService.resolveAudioStream(videoUrl);
-      if (stream == null) {
-        audioProvider.cancelPendingTrack(videoId);
-        _snack('This song isn\'t available to play');
-        return;
-      }
-
-      final finalTrack = placeholder.copyWith(
-        path: stream.url,
-        duration: stream.duration != null && stream.duration! > Duration.zero
-            ? stream.duration!
-            : placeholder.duration,
-        loudnessDb: stream.loudnessDb,
-      );
-
-      await audioProvider.playTrack(finalTrack, playlist: playlist);
-    } catch (e) {
-      audioProvider.cancelPendingTrack(videoId);
-      _snack('Error loading audio: $e');
-    }
+    await audioProvider.playTrack(placeholder, playlist: playlist);
   }
 
   void _playQuickPicks(List<Map<String, dynamic>> items) {
@@ -1460,8 +1435,9 @@ class _StreamScreenState extends State<StreamScreen>
                   title: const Text('Add to queue'),
                   onTap: () {
                     Navigator.of(sheetContext).pop();
-                    audio.addTracksToQueue([track]);
-                    _snack('Added "${track.title}" to queue');
+                    _snack(audio.addTracksToQueue([track]) > 0
+                        ? 'Added "${track.title}" to queue'
+                        : 'Already in queue');
                   },
                 ),
                 SheetTile(
