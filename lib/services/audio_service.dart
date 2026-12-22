@@ -97,7 +97,6 @@ Future<List<double>> _sideBarInsets(ui.Image src) async {
 }
 
 class AudioPlayerService {
-  static AudioPlayer? _audioPlayer;
   static AudioHandler? _audioHandler;
   static Future<void>? _init;
 
@@ -106,8 +105,6 @@ class AudioPlayerService {
   static Future<void> _initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final bufferSize = prefs.getInt('buffer_size') ?? 2048;
-    _audioPlayer =
-        AudioPlayer(audioLoadConfiguration: _loadConfigFor(bufferSize));
 
     // audio_service only implements android/ios/macos; desktop plays
     // straight through the plain player
@@ -119,7 +116,7 @@ class AudioPlayerService {
         config: const AudioServiceConfig(
           androidNotificationChannelId: 'com.libreamp.kashou.audio',
           androidNotificationChannelName: 'Kashou Audio Service',
-          androidNotificationOngoing: true,
+          androidStopForegroundOnPause: true,
           androidShowNotificationBadge: true,
           androidNotificationIcon: 'drawable/ic_stat_kashou',
         ),
@@ -127,10 +124,6 @@ class AudioPlayerService {
     } catch (e) {
       debugPrint('Error initializing audio service: $e');
     }
-  }
-
-  static AudioPlayer get audioPlayer {
-    return _audioPlayer ??= AudioPlayer();
   }
 
   static AudioHandler? get audioHandler => _audioHandler;
@@ -142,6 +135,8 @@ class AudioPlayerHandler extends BaseAudioHandler
   late final AudioPlayer _player;
   Function()? onSkipNext;
   Function()? onSkipPrevious;
+  File? _lastArt;
+  int _itemSeq = 0;
 
   AudioPlayerHandler(int bufferSize) {
     loudness.setEnabled(true);
@@ -149,7 +144,9 @@ class AudioPlayerHandler extends BaseAudioHandler
       audioLoadConfiguration: _loadConfigFor(bufferSize),
       audioPipeline: AudioPipeline(androidAudioEffects: [loudness]),
     );
-    _player.playbackEventStream.map(_transformEvent).listen(playbackState.add);
+    _player.playbackEventStream
+        .map(_transformEvent)
+        .listen(playbackState.add, onError: (_) {});
   }
 
   AudioPlayer get player => _player;
@@ -162,6 +159,7 @@ class AudioPlayerHandler extends BaseAudioHandler
   }
 
   Future<void> setTrackMediaItem(Track track) async {
+    final seq = ++_itemSeq;
     Uri? artUri;
     if (track.albumArt != null) {
       try {
@@ -170,8 +168,17 @@ class AudioPlayerHandler extends BaseAudioHandler
         // the name carries the byte length
         final artFile = File(
             '${tempDir.path}/album_art_${track.id.hashCode}_${track.albumArt!.length}_$aspect.jpg');
-        final art = await _centerCrop(track.albumArt!, aspect);
-        await artFile.writeAsBytes(art ?? track.albumArt!);
+        if (!await artFile.exists()) {
+          final art = await _centerCrop(track.albumArt!, aspect);
+          final part = File('${artFile.path}.$seq');
+          await part.writeAsBytes(art ?? track.albumArt!);
+          await part.rename(artFile.path);
+          final old = _lastArt;
+          if (old != null && old.path != artFile.path) {
+            old.delete().catchError((_) => old);
+          }
+        }
+        _lastArt = artFile;
         artUri = Uri.file(artFile.path);
       } catch (e) {
         debugPrint('Error saving album art to file: $e');
@@ -184,6 +191,7 @@ class AudioPlayerHandler extends BaseAudioHandler
       }
     }
 
+    if (seq != _itemSeq) return;
     mediaItem.add(
       MediaItem(
         id: '${track.id}_${track.albumArt?.length ?? 0}',
@@ -302,10 +310,5 @@ class AudioPlayerHandler extends BaseAudioHandler
     if (onSkipPrevious != null) {
       onSkipPrevious!();
     }
-  }
-
-  @override
-  Future<void> skipToQueueItem(int index) async {
-    // Handle queue item skip
   }
 }

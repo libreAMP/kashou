@@ -18,6 +18,7 @@ import '../providers/library_provider.dart';
 import '../services/cast_service.dart';
 import '../services/custom_equalizer.dart';
 import '../models/stream_history_entry.dart';
+import '../utils/toast.dart';
 
 enum RepeatMode { off, all, one }
 
@@ -29,6 +30,10 @@ class AudioProvider extends ChangeNotifier {
   SettingsProvider? _settingsProvider;
   RecommendationProvider? _recProvider;
   List<AudioSource>? _playlistSources;
+  List<String> _gaplessIds = [];
+  bool _mirroring = false;
+  bool _mirrorAgain = false;
+  List<Track>? _unshuffled;
 
   final List<StreamSubscription> _playerSubs = [];
   // re-subscribed on each gapless setup
@@ -115,19 +120,20 @@ class AudioProvider extends ChangeNotifier {
   bool get equalizerEnabled => _equalizerEnabled;
   String? get activePreset => _activePreset;
 
-  void addTracksToQueue(List<Track> tracks) {
-    if (tracks.isEmpty) return;
-
-    for (final track in tracks) {
-      final exists = _queue.any((t) => t.id == track.id);
-      if (!exists) {
-        _queue.add(track);
-      }
-    }
+  int addTracksToQueue(List<Track> tracks) {
+    final fresh = [
+      for (final t in tracks)
+        if (!_queue.any((q) => q.id == t.id)) t
+    ];
+    if (fresh.isEmpty) return 0;
+    _queue.addAll(fresh);
+    _unshuffled?.addAll(fresh);
 
     debugPrint(
         '[Audio] Added ${tracks.length} tracks to queue. Queue size: ${_queue.length}');
     notifyListeners();
+    _queueEdited();
+    return fresh.length;
   }
 
   void playTrackNext(Track track) {
@@ -146,6 +152,7 @@ class AudioProvider extends ChangeNotifier {
     debugPrint(
         '[Audio] Inserted track next at $targetIndex. Queue size: ${_queue.length}');
     notifyListeners();
+    _queueEdited();
     _prefetchNext();
   }
 
@@ -155,8 +162,10 @@ class AudioProvider extends ChangeNotifier {
     final current = _queue[_currentIndex];
     _queue = [current];
     _currentIndex = 0;
+    _unshuffled = null;
     debugPrint('[Audio] Cleared queue after current track');
     notifyListeners();
+    _queueEdited();
   }
 
   double get bassBoost => _bassBoost;
@@ -192,6 +201,10 @@ class AudioProvider extends ChangeNotifier {
 
   void updateSettings(SettingsProvider settings) {
     _settingsProvider = settings;
+  }
+
+  void _queueEdited() {
+    _mirrorQueue().whenComplete(_prefetchNext);
   }
 
   void _storePendingSnapshot() {
@@ -416,6 +429,17 @@ class AudioProvider extends ChangeNotifier {
       }
     }));
 
+    _playerSubs.add(audioPlayer.playbackEventStream.listen((_) {},
+        onError: (Object e, StackTrace _) {
+      debugPrint('[Audio] playback error: $e');
+      if (!_isRemotePath(_currentTrack?.path ?? '')) return;
+      if (audioPlayer.playing) {
+        _reloadStream();
+      } else {
+        _streamDied = true;
+      }
+    }));
+
     _playerSubs.add(audioPlayer.bufferedPositionStream.listen((buffered) {
       _bufferedPosition = buffered;
       notifyListeners();
@@ -554,11 +578,16 @@ class AudioProvider extends ChangeNotifier {
     }
 
     if (playlist != null) {
-      _queue = List<Track>.from(playlist);
+      final fresh = !identical(playlist, _queue);
+      _queue = {for (final t in playlist) t.id: t}.values.toList();
       _currentIndex = _queue.indexWhere((t) => t.id == track.id);
       if (_currentIndex == -1) {
         _queue.insert(0, track);
         _currentIndex = 0;
+      }
+      if (fresh) {
+        _unshuffled = null;
+        if (_shuffleMode != ShuffleMode.off) _reorderQueue();
       }
     } else if (_queue.isEmpty) {
       _queue = [track];
@@ -633,6 +662,16 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  Track _withLiveMeta(Track track) {
+    final live = currentTrack;
+    if (live == null || live.id != track.id) return track;
+    return track.copyWith(
+      title: live.title.isEmpty ? track.title : live.title,
+      artist: live.artist.isEmpty ? track.artist : live.artist,
+      albumArt: live.albumArt,
+    );
+  }
+
   static final Map<String, Uint8List> _artCache = {};
 
   Future<void> _hydrateArt(Track track) async {
@@ -661,6 +700,7 @@ class AudioProvider extends ChangeNotifier {
         }
         if (fetched == null) return;
         bytes = fetched;
+        if (_artCache.length >= 30) _artCache.remove(_artCache.keys.first);
         _artCache[id] = bytes;
       } catch (_) {
         return;
@@ -673,43 +713,50 @@ class AudioProvider extends ChangeNotifier {
     if (_pendingTrack?.id == track.id) _pendingTrack = withArt;
     if (_lastCommittedTrack?.id == track.id) _lastCommittedTrack = withArt;
     notifyListeners();
-    await _audioHandler?.setTrackMediaItem(withArt);
+    if (currentTrack?.id == track.id) {
+      await _audioHandler?.setTrackMediaItem(withArt);
+    }
   }
 
-  Future<void> playTrack(Track track, {List<Track>? playlist}) async {
+  Future<bool> playTrack(Track track, {List<Track>? playlist}) async {
     // two plays can overlap on the resolve await, the newer one wins
     final seq = ++_playSeq;
+    final startRadio = playlist == null;
+    _streamDied = false;
     _audioHandler?.setTrackMediaItem(track);
     if (_isRemotePath(track.path) &&
         (_isWatchUrl(track.path) || _isStaleStreamUrl(track.path))) {
       final pendingAlready =
           _pendingTrack != null && _pendingTrack!.id == track.id;
-      if (!pendingAlready) {
+      if (!pendingAlready || playlist != null) {
         preparePendingTrack(track, playlist: playlist);
+        playlist = null;
       }
+      final resumeOld = audioPlayer.playing &&
+          audioPlayer.processingState != ProcessingState.completed;
       try {
         await audioPlayer.pause();
-      } catch (_) {}
-      try {
-        await audioPlayer.stop();
       } catch (_) {}
       _isLoadingTrack = true;
       notifyListeners();
 
       final resolved = await _resolveWatchTrack(track);
-      if (seq != _playSeq) return;
+      if (seq != _playSeq) return true;
       if (resolved == null) {
         cancelPendingTrack(track.id);
-        return;
+        if (resumeOld) audioPlayer.play();
+        showToast('Couldnt play ${track.title}');
+        return false;
       }
-      track = resolved;
+      track = _withLiveMeta(resolved);
       final qi = _queue.indexWhere((t) => t.id == track.id);
       if (qi != -1) _queue[qi] = track;
       _audioHandler?.setTrackMediaItem(track);
     }
 
-    final bool alreadyPending =
-        _pendingTrack != null && _pendingTrack!.id == track.id;
+    final bool alreadyPending = playlist == null &&
+        _pendingTrack != null &&
+        _pendingTrack!.id == track.id;
     final bool wasPlaying = alreadyPending
         ? _isPlaying
         : preparePendingTrack(track, playlist: playlist);
@@ -727,14 +774,7 @@ class AudioProvider extends ChangeNotifier {
     }
 
     if (alreadyPending) {
-      if (playlist != null) {
-        _queue = List<Track>.from(playlist);
-        _currentIndex = _queue.indexWhere((t) => t.id == track.id);
-        if (_currentIndex == -1) {
-          _queue.insert(0, track);
-          _currentIndex = 0;
-        }
-      } else if (_queue.isEmpty) {
+      if (_queue.isEmpty) {
         _queue = [track];
         _currentIndex = 0;
       } else {
@@ -750,7 +790,7 @@ class AudioProvider extends ChangeNotifier {
       notifyListeners();
     }
 
-    if (seq != _playSeq) return;
+    if (seq != _playSeq) return true;
     try {
       _hydrateArt(track);
 
@@ -761,36 +801,41 @@ class AudioProvider extends ChangeNotifier {
 
       if (!CastService.instance.isCasting &&
           enableGapless &&
+          !enableCrossfade &&
           _queue.length > 1 &&
-          !_isRemotePath(track.path)) {
+          !_queue.any((t) => _isRemotePath(t.path))) {
         await _applyLoudness(track, enableReplayGain);
         await _setupGaplessPlayback();
       } else {
         _gaplessIndexSub?.cancel();
         _gaplessIndexSub = null;
         _playlistSources = null;
+        _gaplessIds = [];
+        _applyLoopMode();
         await _applyLoudness(track, enableReplayGain);
 
         if (enableCrossfade && wasPlaying && !_isRemotePath(track.path)) {
-          await _crossfadeToTrack(track, crossfadeDuration);
+          await _crossfadeToTrack(track, crossfadeDuration, seq);
         } else {
           await _loadTrackIntoPlayer(track);
+          if (seq != _playSeq) return true;
           if (CastService.instance.isCasting) {
             await audioPlayer.pause();
             await audioPlayer.setVolume(0.0);
             await CastService.instance.loadTrack(track);
           } else {
-            await audioPlayer.play();
+            _startPlayback();
           }
         }
       }
 
-      if (playlist == null && _isRemotePath(track.path)) {
+      if (startRadio && _isRemotePath(track.path)) {
         _recProvider?.queueRadioFor(track, this);
       }
 
-      if (seq != _playSeq) return;
+      if (seq != _playSeq) return true;
       _isPlaying = audioPlayer.playing;
+      track = _withLiveMeta(track);
       _currentTrack = track;
       _pendingTrack = null;
       _isLoadingTrack = false;
@@ -811,12 +856,13 @@ class AudioProvider extends ChangeNotifier {
       } catch (e) {
         debugPrint('[Audio] history bookkeeping failed: $e');
       }
+      return true;
     } catch (e) {
       debugPrint('Error playing track: $e');
       // a resolved googlevideo url can still 403 at playback time (token-less
       // desktop clients, stale potoken): re-resolve once via youtube_explode
-      if (await _retryViaFallback(track, seq)) return;
-      if (seq != _playSeq) return;
+      if (await _retryViaFallback(track, seq)) return true;
+      if (seq != _playSeq) return true;
       _isLoadingTrack = false;
       _pendingTrack = null;
       _pendingShouldUseExistingSource = false;
@@ -829,6 +875,8 @@ class AudioProvider extends ChangeNotifier {
         _restorePendingSnapshot();
       }
       notifyListeners();
+      showToast('Couldnt play ${track.title}');
+      return false;
     }
   }
 
@@ -849,15 +897,16 @@ class AudioProvider extends ChangeNotifier {
       debugPrint('[Audio] retrying via fallback: ${track.title}');
       track = track.copyWith(path: fallbackUrl);
       await _loadTrackIntoPlayer(track);
+      if (seq != _playSeq) return true;
       if (CastService.instance.isCasting) {
         await audioPlayer.pause();
         await audioPlayer.setVolume(0.0);
         await CastService.instance.loadTrack(track);
       } else {
-        await audioPlayer.play();
+        _startPlayback();
       }
-      if (seq != _playSeq) return true;
       _isPlaying = audioPlayer.playing;
+      track = _withLiveMeta(track);
       _currentTrack = track;
       _pendingTrack = null;
       _isLoadingTrack = false;
@@ -898,13 +947,20 @@ class AudioProvider extends ChangeNotifier {
     await audioPlayer.setVolume(volume.clamp(0.0, 1.0));
   }
 
+  Timer? _prefetchTimer;
+
   void _prefetchNext() {
+    _prefetchTimer?.cancel();
     final next = _currentIndex + 1;
     if (next >= _queue.length) return;
     final track = _queue[next];
     final watchUrl = _isWatchUrl(track.path) ? track.path : track.sourceUrl;
-    if (watchUrl == null || !_isWatchUrl(watchUrl)) return;
-    Future.delayed(const Duration(seconds: 2), () async {
+    if (!_isRemotePath(track.path) ||
+        watchUrl == null ||
+        !_isWatchUrl(watchUrl)) {
+      return;
+    }
+    _prefetchTimer = Timer(const Duration(seconds: 2), () async {
       final resolved = await _resolveWatchTrack(track);
       if (resolved == null) return;
       final index = _queue.indexWhere((t) => t.id == track.id);
@@ -920,50 +976,127 @@ class AudioProvider extends ChangeNotifier {
     });
   }
 
+  void _startPlayback() => audioPlayer.play().ignore();
+
   Future<void> _setupGaplessPlayback() async {
-    _playlistSources = _queue.map((track) {
-      return _createAudioSource(track);
-    }).toList();
+    _playlistSources = _queue.map(_createAudioSource).toList();
+    _gaplessIds = [for (final t in _queue) t.id];
 
     await audioPlayer.setAudioSources(_playlistSources!,
         initialIndex: _currentIndex);
-    await audioPlayer.play();
+    _applyLoopMode();
+    _startPlayback();
 
     _gaplessIndexSub?.cancel();
-    _gaplessIndexSub = audioPlayer.currentIndexStream.listen((index) {
-      // stale gapless events fire mid handoff
-      if (_playlistSources == null || _pendingTrack != null) return;
-      if (index != null && index < _queue.length) {
-        _currentIndex = index;
-        _currentTrack = _queue[index];
-        _lastCommittedTrack = _currentTrack;
-        _pendingTrack = null;
-        _isLoadingTrack = false;
-        _clearPendingSnapshot();
-        if (_audioHandler != null) {
-          _audioHandler!.setTrackMediaItem(_queue[index]);
-        }
-        _hydrateArt(_queue[index]);
-        notifyListeners();
-      }
-    });
+    _gaplessIndexSub = audioPlayer.currentIndexStream.listen(_onGaplessIndex);
   }
 
-  Future<void> _crossfadeToTrack(Track track, double duration) async {
+  void _onGaplessIndex(int? index) {
+    // stale gapless events fire mid handoff
+    if (_playlistSources == null || _pendingTrack != null || _mirroring) return;
+    if (index == null || index >= _gaplessIds.length) return;
+    final qi = _queue.indexWhere((t) => t.id == _gaplessIds[index]);
+    if (qi == -1) return;
+    final changed = qi != _currentIndex || _currentTrack?.id != _queue[qi].id;
+    _currentIndex = qi;
+    _currentTrack = _queue[qi];
+    _lastCommittedTrack = _currentTrack;
+    _pendingTrack = null;
+    _isLoadingTrack = false;
+    _clearPendingSnapshot();
+    if (!changed) return notifyListeners();
+    _audioHandler?.setTrackMediaItem(_queue[qi]);
+    _hydrateArt(_queue[qi]);
+    notifyListeners();
+  }
+
+  Future<void> _mirrorQueue() async {
+    if (_playlistSources == null) return;
+    if (_mirroring) {
+      _mirrorAgain = true;
+      return;
+    }
+    if (_queue.any((t) => _isRemotePath(t.path))) return _leaveGapless();
+    _mirroring = true;
+    final target = List.of(_queue);
+    final ids = _gaplessIds;
+    final sources = _playlistSources!;
+    bool replaced() => !identical(ids, _gaplessIds);
+    try {
+      for (var i = 0; i < target.length; i++) {
+        if (replaced()) break;
+        final id = target[i].id;
+        if (i < ids.length && ids[i] == id) continue;
+        final j = i < ids.length ? ids.indexOf(id, i) : -1;
+        if (j == -1) {
+          final source = _createAudioSource(target[i]);
+          await audioPlayer.insertAudioSource(i, source);
+          sources.insert(i, source);
+          ids.insert(i, id);
+        } else {
+          await audioPlayer.moveAudioSource(j, i);
+          sources.insert(i, sources.removeAt(j));
+          ids.insert(i, ids.removeAt(j));
+        }
+      }
+      if (!replaced() && ids.length > target.length) {
+        await audioPlayer.removeAudioSourceRange(target.length, ids.length);
+        sources.removeRange(target.length, sources.length);
+        ids.removeRange(target.length, ids.length);
+      }
+    } catch (e) {
+      debugPrint('[Audio] gapless queue sync failed: $e');
+    } finally {
+      _mirroring = false;
+    }
+    if (_mirrorAgain) {
+      _mirrorAgain = false;
+      return _mirrorQueue();
+    }
+    _onGaplessIndex(audioPlayer.currentIndex);
+  }
+
+  Future<void> _leaveGapless() async {
+    _gaplessIndexSub?.cancel();
+    _gaplessIndexSub = null;
+    _playlistSources = null;
+    _gaplessIds = [];
+    _applyLoopMode();
+    final at = audioPlayer.currentIndex ?? 0;
+    await audioPlayer
+        .removeAudioSourceRange(at + 1, audioPlayer.sequence.length)
+        .catchError((_) {});
+  }
+
+  void _applyLoopMode() {
+    final mode = switch (_repeatMode) {
+      RepeatMode.one => LoopMode.one,
+      RepeatMode.all when _playlistSources != null => LoopMode.all,
+      _ => LoopMode.off,
+    };
+    audioPlayer.setLoopMode(mode).catchError((_) {});
+  }
+
+  Future<void> _crossfadeToTrack(Track track, double duration, int seq) async {
     // fade out then in on the one player, real overlap needs two players
     final currentVolume = audioPlayer.volume;
+    final step = Duration(milliseconds: (duration * 50).toInt());
+    final ended = audioPlayer.processingState == ProcessingState.completed;
 
-    for (int i = 10; i >= 0; i--) {
+    for (int i = 10; i >= 0 && !ended; i--) {
       await audioPlayer.setVolume(currentVolume * (i / 10));
-      await Future.delayed(Duration(milliseconds: (duration * 100).toInt()));
+      await Future.delayed(step);
+      if (seq != _playSeq) return;
     }
 
     await _loadTrackIntoPlayer(track);
-    await audioPlayer.play();
+    if (seq != _playSeq) return;
+    _startPlayback();
 
     for (int i = 0; i <= 10; i++) {
+      if (seq != _playSeq) return;
       await audioPlayer.setVolume(currentVolume * (i / 10));
-      await Future.delayed(Duration(milliseconds: (duration * 100).toInt()));
+      await Future.delayed(step);
     }
   }
 
@@ -1040,6 +1173,7 @@ class AudioProvider extends ChangeNotifier {
   }
 
   bool _isLoadingSource = false;
+  bool _streamDied = false;
 
   Future<void> _loadTrackIntoPlayer(Track track) async {
     if (_isLoadingSource) {
@@ -1054,7 +1188,7 @@ class AudioProvider extends ChangeNotifier {
     // rather than sitting on a dead socket for the full 30s. Local files load
     // off disk, keep the generous bound.
     final timeout = _isRemotePath(track.path)
-        ? const Duration(seconds: 10)
+        ? const Duration(seconds: 20)
         : const Duration(seconds: 30);
     try {
       await audioPlayer.setAudioSource(source).timeout(timeout);
@@ -1071,6 +1205,8 @@ class AudioProvider extends ChangeNotifier {
     }
     if (audioPlayer.playing) {
       await audioPlayer.pause();
+    } else if (_streamDied || _isStaleStreamUrl(_currentTrack?.path ?? '')) {
+      return _reloadStream();
     } else {
       final completed = _position >= _duration && _duration > Duration.zero;
       if (completed) {
@@ -1080,6 +1216,16 @@ class AudioProvider extends ChangeNotifier {
     }
     _isPlaying = audioPlayer.playing;
     notifyListeners();
+  }
+
+  Future<void> _reloadStream() async {
+    final track = _currentTrack;
+    final watch = track?.sourceUrl;
+    if (track == null || _isLoadingTrack) return;
+    if (watch == null || !_isWatchUrl(watch)) return;
+    final at = _position;
+    final ok = await playTrack(track.copyWith(path: watch), playlist: _queue);
+    if (ok && at > Duration.zero) await audioPlayer.seek(at);
   }
 
   Future<void> stop() async {
@@ -1092,6 +1238,12 @@ class AudioProvider extends ChangeNotifier {
     _lastCommittedTrack = null;
     _queue = [];
     _currentIndex = 0;
+    _unshuffled = null;
+    _prefetchTimer?.cancel();
+    _playlistSources = null;
+    _gaplessIds = [];
+    _gaplessIndexSub?.cancel();
+    _gaplessIndexSub = null;
     _clearPendingSnapshot();
     _position = Duration.zero;
     _duration = Duration.zero;
@@ -1100,7 +1252,6 @@ class AudioProvider extends ChangeNotifier {
 
   Future<void> playAt(int index) async {
     if (index < 0 || index >= _queue.length) return;
-    _currentIndex = index;
     await playTrack(_queue[index], playlist: _queue);
   }
 
@@ -1120,6 +1271,7 @@ class AudioProvider extends ChangeNotifier {
       _currentIndex += 1;
     }
     notifyListeners();
+    _queueEdited();
   }
 
   Future<void> skipNext() async {
@@ -1148,15 +1300,16 @@ class AudioProvider extends ChangeNotifier {
       }
     }
 
-    _currentIndex = nextIndex;
-    await playTrack(_queue[_currentIndex], playlist: _queue);
+    for (var tries = 0; tries < 3 && nextIndex < _queue.length; tries++) {
+      if (await playTrack(_queue[nextIndex++], playlist: _queue)) return;
+    }
   }
 
   Future<void> skipPrevious() async {
     if (_queue.isEmpty) return;
 
-    if (_position.inSeconds > 3) {
-      await audioPlayer.seek(Duration.zero);
+    if (position.inSeconds > 3) {
+      await seek(Duration.zero);
       return;
     }
 
@@ -1166,13 +1319,12 @@ class AudioProvider extends ChangeNotifier {
       if (_repeatMode == RepeatMode.all) {
         prevIndex = _queue.length - 1;
       } else {
-        await audioPlayer.seek(Duration.zero);
+        await seek(Duration.zero);
         return;
       }
     }
 
-    _currentIndex = prevIndex;
-    await playTrack(_queue[_currentIndex], playlist: _queue);
+    await playTrack(_queue[prevIndex], playlist: _queue);
   }
 
   Future<void> seek(Duration position) async {
@@ -1186,35 +1338,34 @@ class AudioProvider extends ChangeNotifier {
 
   void setRepeatMode(RepeatMode mode) {
     _repeatMode = mode;
-    try {
-      final loopMode = switch (mode) {
-        RepeatMode.off => LoopMode.off,
-        RepeatMode.all => LoopMode.all,
-        RepeatMode.one => LoopMode.one,
-      };
-      audioPlayer.setLoopMode(loopMode);
-    } catch (e) {
-      debugPrint('Failed to set repeat mode: $e');
-    }
+    _applyLoopMode();
     notifyListeners();
   }
 
   void setShuffleMode(ShuffleMode mode) {
     _shuffleMode = mode;
-    try {
-      audioPlayer.setShuffleModeEnabled(mode != ShuffleMode.off);
-      if (mode != ShuffleMode.off) {
-        audioPlayer.shuffle();
-      }
-    } catch (e) {
-      debugPrint('Failed to set shuffle mode: $e');
-    }
-    if (mode == ShuffleMode.songs && _queue.isNotEmpty) {
-      final currentTrack = _queue[_currentIndex];
-      _queue.shuffle();
-      _currentIndex = _queue.indexOf(currentTrack);
-    }
+    _reorderQueue();
     notifyListeners();
+    _queueEdited();
+  }
+
+  void _reorderQueue() {
+    if (_queue.isNotEmpty) {
+      final current = _queue[_currentIndex];
+      if (_shuffleMode == ShuffleMode.off) {
+        final original = _unshuffled ?? _queue;
+        _queue = [
+          ...original.where((t) => _queue.any((q) => q.id == t.id)),
+          ..._queue.where((q) => !original.any((t) => t.id == q.id)),
+        ];
+        _unshuffled = null;
+      } else {
+        _unshuffled ??= List.of(_queue);
+        final rest = List.of(_queue)..removeAt(_currentIndex);
+        _queue = [current, ...rest..shuffle()];
+      }
+      _currentIndex = _queue.indexWhere((t) => t.id == current.id);
+    }
   }
 
   void _handleTrackComplete() {
@@ -1365,7 +1516,12 @@ class AudioProvider extends ChangeNotifier {
 
   Future<void> setMasterVolume(double value) async {
     _masterVolume = value.clamp(0.0, 1.0);
-    await audioPlayer.setVolume(_masterVolume);
+    final track = _currentTrack;
+    if (track != null) {
+      await _applyLoudness(track, _settingsProvider?.enableReplayGain ?? false);
+    } else {
+      await audioPlayer.setVolume(_masterVolume);
+    }
     notifyListeners();
   }
 
@@ -1376,6 +1532,7 @@ class AudioProvider extends ChangeNotifier {
     }
     _playerSubs.clear();
     _eqNotifyDebounce?.cancel();
+    _prefetchTimer?.cancel();
     _gaplessIndexSub?.cancel();
     if (_audioHandler == null && _audioPlayer != null) {
       _audioPlayer!.dispose();

@@ -6,12 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:kashou/models/track.dart';
 import 'package:kashou/providers/audio_provider.dart';
+import 'package:kashou/providers/settings_provider.dart';
 
 class FakeAudioPlayer implements AudioPlayer {
   final positionEvents = StreamController<Duration>.broadcast();
   final bufferedEvents = StreamController<Duration>.broadcast();
   final durationEvents = StreamController<Duration?>.broadcast();
   final stateEvents = StreamController<PlayerState>.broadcast();
+  final playbackEvents = StreamController<PlaybackEvent>.broadcast();
+  final broken = <String>{};
+  bool holdPlay = false;
+  final loaded = <String>[];
+  final volumes = <double>[];
 
   bool _playing = false;
   double _volume = 1.0;
@@ -34,6 +40,64 @@ class FakeAudioPlayer implements AudioPlayer {
   Stream<PlayerState> get playerStateStream => stateEvents.stream;
 
   @override
+  Stream<PlaybackEvent> get playbackEventStream => playbackEvents.stream;
+
+  @override
+  Future<void> setLoopMode(LoopMode mode) async {}
+
+  List<String> list = [];
+  int? index;
+  String _uri(AudioSource s) =>
+      ((s is ClippingAudioSource ? s.child : s) as UriAudioSource).uri.path;
+  final indexEvents = StreamController<int?>.broadcast();
+
+  void moveToNext() {
+    index = index! + 1;
+    indexEvents.add(index);
+  }
+
+  @override
+  Stream<int?> get currentIndexStream => indexEvents.stream;
+
+  @override
+  int? get currentIndex => index;
+
+  @override
+  List<IndexedAudioSource> get sequence =>
+      [for (final p in list) AudioSource.uri(Uri.parse(p))];
+
+  @override
+  Future<Duration?> setAudioSources(List<AudioSource> sources,
+      {int? initialIndex,
+      Duration? initialPosition,
+      bool preload = true,
+      ShuffleOrder? shuffleOrder}) async {
+    list = sources.map(_uri).toList();
+    index = initialIndex;
+    return null;
+  }
+
+  @override
+  Future<void> moveAudioSource(int from, int to) async {
+    final playing = list[index!];
+    list.insert(to, list.removeAt(from));
+    index = list.indexOf(playing);
+  }
+
+  @override
+  Future<void> removeAudioSourceRange(int start, int end) async {
+    list.removeRange(start, end);
+    if (index! >= end) index = index! - (end - start);
+  }
+
+  @override
+  Future<void> insertAudioSource(int at, AudioSource source) async {
+    final playing = list[index!];
+    list.insert(at, _uri(source));
+    index = list.indexOf(playing);
+  }
+
+  @override
   bool get playing => _playing;
 
   @override
@@ -53,6 +117,13 @@ class FakeAudioPlayer implements AudioPlayer {
     Duration? initialPosition,
   }) async {
     loadCalls++;
+    final child = source is ClippingAudioSource ? source.child : source;
+    if (child is UriAudioSource && broken.contains(child.uri.toString())) {
+      throw Exception('dead stream');
+    }
+    if (child is UriAudioSource) loaded.add(child.uri.pathSegments.last);
+    list = [_uri(source)];
+    index = 0;
     _position = Duration.zero;
     positionEvents.add(_position);
     return null;
@@ -63,7 +134,11 @@ class FakeAudioPlayer implements AudioPlayer {
     playCalls++;
     _playing = true;
     stateEvents.add(PlayerState(true, ProcessingState.ready));
+    if (holdPlay) await Completer<void>().future;
   }
+
+  @override
+  ProcessingState get processingState => ProcessingState.ready;
 
   @override
   Future<void> pause() async {
@@ -80,6 +155,7 @@ class FakeAudioPlayer implements AudioPlayer {
   @override
   Future<void> setVolume(double volume) async {
     _volume = volume;
+    volumes.add(volume);
   }
 
   @override
@@ -94,6 +170,8 @@ class FakeAudioPlayer implements AudioPlayer {
     await bufferedEvents.close();
     await durationEvents.close();
     await stateEvents.close();
+    await playbackEvents.close();
+    await indexEvents.close();
   }
 
   @override
@@ -168,5 +246,111 @@ void main() {
 
     expect(provider.currentTrack?.id, 'b');
     expect(player.playCalls, 2);
+  });
+
+  test('skip moves past a dead stream', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final a = track('a', 'https://example.com/a.m4a');
+    final b = track('b', 'https://example.com/b.m4a');
+    final c = track('c', 'https://example.com/c.m4a');
+    player.broken.add(b.path);
+
+    await provider.playTrack(a, playlist: [a, b, c]);
+    await provider.skipNext();
+
+    expect(provider.currentTrack?.id, 'c');
+    expect(provider.currentIndex, 2);
+  });
+
+  test('gapless player list follows queue edits', () async {
+    final player = FakeAudioPlayer();
+    final settings = SettingsProvider();
+    await settle();
+    final provider = AudioProvider(player: player, settingsProvider: settings);
+    final a = track('a', '/m/a.mp3');
+    final b = track('b', '/m/b.mp3');
+    final c = track('c', '/m/c.mp3');
+    final d = track('d', '/m/d.mp3');
+
+    await provider.playTrack(a, playlist: [a, b, c]);
+    expect(player.list, ['/m/a.mp3', '/m/b.mp3', '/m/c.mp3']);
+
+    provider.playTrackNext(c);
+    provider.addTracksToQueue([d]);
+    provider.moveQueueItem(3, 1);
+    await settle();
+
+    expect(provider.queue.map((t) => t.id), ['a', 'd', 'c', 'b']);
+    expect(player.list, [for (final t in provider.queue) t.path]);
+    expect(player.index, 0);
+  });
+
+  test('playTrack returns while the song is still playing', () async {
+    final player = FakeAudioPlayer()..holdPlay = true;
+    final provider = AudioProvider(player: player);
+    final a = track('a', 'https://example.com/a.m4a');
+
+    final ok = await provider
+        .playTrack(a, playlist: [a]).timeout(const Duration(seconds: 2));
+    expect(ok, isTrue);
+    expect(provider.isLoadingTrack, isFalse);
+    expect(provider.streamHistory, hasLength(1));
+  });
+
+  test('failed skip keeps showing the old song', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final list = [
+      for (final id in ['a', 'b']) track(id, 'https://example.com/$id.m4a')
+    ];
+    await provider.playTrack(list[0], playlist: list);
+    await player.pause();
+    player.broken.add(list[1].path);
+    await provider.skipNext();
+    expect(provider.currentTrack?.id, 'a');
+    expect(provider.currentIndex, 0);
+  });
+
+  test('skip during a crossfade never loads the skipped song', () async {
+    SharedPreferences.setMockInitialValues(
+        {'enable_crossfade': true, 'crossfade_duration': 1.0});
+    final settings = SettingsProvider();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final player = FakeAudioPlayer()..holdPlay = true;
+    final provider = AudioProvider(player: player, settingsProvider: settings);
+    final list = [
+      for (final id in ['a', 'b', 'c']) track(id, '/tmp/$id.mp3')
+    ];
+    await provider.playTrack(list[0], playlist: list);
+    await settle();
+    final b = provider.playTrack(list[1], playlist: list);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await provider.playTrack(list[2], playlist: list);
+    await b;
+    expect(player.loaded, isNot(contains('b.mp3')));
+    expect(player.loaded.last, 'c.mp3');
+    expect(player.volume, 1.0);
+  });
+
+  test('shuffled gapless playlist loads each song once', () async {
+    SharedPreferences.setMockInitialValues({'enable_gapless': true});
+    final settings = SettingsProvider();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player, settingsProvider: settings);
+    final first = [
+      for (final id in ['a', 'b', 'c']) track(id, '/tmp/$id.mp3')
+    ];
+    final next = [
+      for (final id in ['d', 'e', 'f', 'g']) track(id, '/tmp/$id.mp3')
+    ];
+    await provider.playTrack(first[0], playlist: first);
+    provider.setShuffleMode(ShuffleMode.songs);
+    await settle();
+    await provider.playTrack(next[0], playlist: next);
+    await settle();
+    expect(player.list, provider.queue.map((t) => t.path).toList());
+    expect(player.list.toSet(), hasLength(4));
   });
 }
