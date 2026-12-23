@@ -75,13 +75,13 @@ class AudioProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _streamHistory = [];
   static const String _streamHistoryKey = 'stream_history_v1';
 
-  List<double> _equalizerBands = List.filled(10, 0.0);
+  List<int> _bandFreqs = [60, 230, 910, 3600, 14000];
+  List<double> _equalizerBands = List.filled(5, 0.0);
   bool _equalizerEnabled = false;
   String? _activePreset;
 
   double _bassBoost = 0.0;
   double _trebleBoost = 0.0;
-  double _reverbLevel = 0.0;
   double _tempoControl = 1.0;
   double _masterVolume = 1.0;
 
@@ -118,6 +118,8 @@ class AudioProvider extends ChangeNotifier {
   RepeatMode get repeatMode => _repeatMode;
   ShuffleMode get shuffleMode => _shuffleMode;
   List<double> get equalizerBands => _equalizerBands;
+  List<int> get bandFreqs => _bandFreqs;
+  bool get equalizerSupported => Platform.isAndroid;
   bool get equalizerEnabled => _equalizerEnabled;
   String? get activePreset => _activePreset;
 
@@ -171,7 +173,6 @@ class AudioProvider extends ChangeNotifier {
 
   double get bassBoost => _bassBoost;
   double get trebleBoost => _trebleBoost;
-  double get reverbLevel => _reverbLevel;
   double get tempoControl => _tempoControl;
   double get masterVolume => _masterVolume;
   List<Map<String, dynamic>> get streamHistory =>
@@ -194,6 +195,64 @@ class AudioProvider extends ChangeNotifier {
     }
     _loadRecentTracks();
     _loadStreamHistory();
+    _eqLoaded = _loadEqSettings();
+  }
+
+  static const _eqKey = 'eq_settings_v1';
+  late final Future<void> _eqLoaded;
+
+  Future<void> _loadEqSettings() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_eqKey);
+    if (raw == null) return;
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      _equalizerEnabled = m['on'] as bool? ?? false;
+      _equalizerBands = [
+        for (final v in m['bands'] as List? ?? []) (v as num).toDouble()
+      ];
+      _bandFreqs = [
+        for (final f in m['freqs'] as List? ?? _bandFreqs) f as int
+      ];
+      if (_equalizerBands.length != _bandFreqs.length) {
+        _equalizerBands = List.filled(_bandFreqs.length, 0.0);
+      }
+      _activePreset = m['preset'] as String?;
+      _bassBoost = (m['bass'] as num?)?.toDouble() ?? 0.0;
+      _trebleBoost = (m['surround'] as num?)?.toDouble() ?? 0.0;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Timer? _eqSaveDebounce;
+
+  void _saveEqSettings() {
+    _eqSaveDebounce?.cancel();
+    _eqSaveDebounce = Timer(const Duration(milliseconds: 500), () async {
+      (await SharedPreferences.getInstance()).setString(
+          _eqKey,
+          jsonEncode({
+            'on': _equalizerEnabled,
+            'bands': _equalizerBands,
+            'freqs': _bandFreqs,
+            'preset': _activePreset,
+            'bass': _bassBoost,
+            'surround': _trebleBoost,
+          }));
+    });
+  }
+
+  Future<void> _syncDeviceBands() async {
+    try {
+      final freqs = [
+        for (final f in await CustomEqualizer.getCenterBandFreqs()) f ~/ 1000
+      ];
+      if (freqs.isEmpty) return;
+      if (freqs.length != _equalizerBands.length) {
+        _equalizerBands = List.filled(freqs.length, 0.0);
+      }
+      _bandFreqs = freqs;
+      notifyListeners();
+    } catch (_) {}
   }
 
   void updateRecommendationProvider(RecommendationProvider rec) {
@@ -489,9 +548,16 @@ class AudioProvider extends ChangeNotifier {
       _playerSubs
           .add(audioPlayer.androidAudioSessionIdStream.listen((sessionId) {
         if (sessionId != null) {
-          CustomEqualizer.init(sessionId);
-          CustomEqualizer.enableEffects(_equalizerEnabled);
-          _loadEqualizerBands();
+          () async {
+            await _eqLoaded;
+            await CustomEqualizer.init(sessionId);
+            await _syncDeviceBands();
+            await CustomEqualizer.enableEffects(_equalizerEnabled);
+            await _loadEqualizerBands();
+            await CustomEqualizer.setBassBoost((_bassBoost * 1000).toInt());
+            await CustomEqualizer.setVirtualizer((_trebleBoost * 1000).toInt());
+          }()
+              .catchError((e) => debugPrint('[Audio] eq init failed: $e'));
         }
       }));
     }
@@ -1407,14 +1473,16 @@ class AudioProvider extends ChangeNotifier {
         debugPrint('Error setting equalizer band $index: $e');
       });
     }
+    _saveEqSettings();
     // dont notify per tick
     _eqNotifyDebounce?.cancel();
     _eqNotifyDebounce =
         Timer(const Duration(milliseconds: 150), notifyListeners);
   }
 
-  void setEqualizerEnabled(bool enabled) async {
+  Future<void> setEqualizerEnabled(bool enabled) async {
     _equalizerEnabled = enabled;
+    _saveEqSettings();
     try {
       await CustomEqualizer.enableEffects(enabled);
       await _loadEqualizerBands();
@@ -1437,6 +1505,7 @@ class AudioProvider extends ChangeNotifier {
         }
       }
     }
+    _saveEqSettings();
     notifyListeners();
   }
 
@@ -1454,8 +1523,9 @@ class AudioProvider extends ChangeNotifier {
   };
 
   Future<void> applyEqualizerPreset(String presetName) async {
-    if (!_equalizerEnabled) return;
+    if (!_equalizerEnabled) await setEqualizerEnabled(true);
     _activePreset = presetName;
+    _saveEqSettings();
 
     try {
       await CustomEqualizer.setPreset(presetName);
@@ -1464,6 +1534,7 @@ class AudioProvider extends ChangeNotifier {
         _equalizerBands = presetValues.map((millibelValue) {
           return (millibelValue / 125.0).clamp(-12.0, 12.0);
         }).toList();
+        _saveEqSettings();
         notifyListeners();
         return;
       }
@@ -1471,9 +1542,12 @@ class AudioProvider extends ChangeNotifier {
 
     final curve = equalizerPresetCurves[presetName.toLowerCase().trim()];
     if (curve != null) {
-      final bandCount =
-          _equalizerBands.isNotEmpty ? _equalizerBands.length : 10;
-      _equalizerBands = curve.take(bandCount).toList();
+      final n = _equalizerBands.length;
+      _equalizerBands = [
+        for (var i = 0; i < n; i++)
+          curve[n == 1 ? 0 : (i * (curve.length - 1) / (n - 1)).round()]
+      ];
+      _saveEqSettings();
       if (Platform.isAndroid) {
         for (int i = 0; i < _equalizerBands.length; i++) {
           final millibels = (_equalizerBands[i] * 125).toInt();
@@ -1486,6 +1560,7 @@ class AudioProvider extends ChangeNotifier {
 
   void setBassBoost(double value) async {
     _bassBoost = value;
+    _saveEqSettings();
     try {
       await CustomEqualizer.setBassBoost((value * 1000).toInt());
     } catch (e) {
@@ -1497,17 +1572,12 @@ class AudioProvider extends ChangeNotifier {
   void setTrebleBoost(double value) async {
     // no dedicated treble effect on android, virtualizer is the closest
     _trebleBoost = value;
+    _saveEqSettings();
     try {
       await CustomEqualizer.setVirtualizer((value * 1000).toInt());
     } catch (e) {
       debugPrint('Treble boost failed: $e');
     }
-    notifyListeners();
-  }
-
-  void setReverbLevel(double value) {
-    // TODO hook up a native reverb effect, stored only for now
-    _reverbLevel = value;
     notifyListeners();
   }
 
@@ -1535,6 +1605,7 @@ class AudioProvider extends ChangeNotifier {
     }
     _playerSubs.clear();
     _eqNotifyDebounce?.cancel();
+    _eqSaveDebounce?.cancel();
     _prefetchTimer?.cancel();
     _gaplessIndexSub?.cancel();
     if (_audioHandler == null && _audioPlayer != null) {

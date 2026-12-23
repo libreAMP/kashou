@@ -50,6 +50,7 @@ class EqualizerWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final glass = usesLiquidGlass(context);
+    final eq = context.read<AudioProvider>().equalizerSupported;
     return Container(
       decoration: BoxDecoration(
         color: glass ? Colors.transparent : scheme.surface,
@@ -66,14 +67,14 @@ class EqualizerWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          _buildHeader(context),
+          if (eq) _buildHeader(context),
           const SizedBox(height: 12),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  _buildPresets(context),
-                  const SizedBox(height: 24),
+                  if (eq) _buildPresets(context),
+                  if (eq) const SizedBox(height: 24),
                   _buildEqualizer(context),
                   _buildVolumeControl(context),
                   _buildAudioEffects(context),
@@ -220,79 +221,139 @@ class EqualizerWidget extends StatelessWidget {
   }
 
   Widget _buildEqualizer(BuildContext context) {
-    return FutureBuilder<List<int>>(
-      future: CustomEqualizer.getCenterBandFreqs(),
-      builder: (context, snapshot) {
-        final deviceFreqs = snapshot.data ?? [];
-        final frequencies = deviceFreqs.length >= 10
-            ? deviceFreqs.take(10).toList()
-            : [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-        final labels = frequencies
-            .map((f) => f >= 1000 ? '${(f / 1000).toStringAsFixed(0)}k' : '$f')
-            .toList();
-
-        return Consumer<AudioProvider>(
-          builder: (context, audio, child) {
-            final scheme = Theme.of(context).colorScheme;
-            final small = Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: scheme.onSurfaceVariant);
-            if (usesLiquidGlass(context)) {
-              final on = audio.equalizerEnabled;
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+    return Consumer<AudioProvider>(
+      builder: (context, audio, child) {
+        if (!audio.equalizerSupported) return const SizedBox.shrink();
+        final labels = [
+          for (final f in audio.bandFreqs)
+            f >= 1000
+                ? '${(f / 1000).toStringAsFixed(f < 10000 ? 1 : 0)}k'
+                : '$f'
+        ];
+        final scheme = Theme.of(context).colorScheme;
+        final small = Theme.of(context)
+            .textTheme
+            .labelSmall
+            ?.copyWith(color: scheme.onSurfaceVariant);
+        if (usesLiquidGlass(context)) {
+          final on = audio.equalizerEnabled;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    _sectionTitle(context, 'Bands'),
+                    const Spacer(),
+                    CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      onPressed: on ? audio.resetEqualizer : null,
+                      child: Text('Reset',
+                          style: TextStyle(
+                              fontSize: glassTitleSize,
+                              color: on
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final v in audio.equalizerBands)
+                      Expanded(
+                        child: Center(
+                          child: Text('${v > 0 ? '+' : ''}${v.round()}',
+                              style: small?.copyWith(
+                                  color: v == 0 ? null : scheme.primary,
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 200,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Divider(color: scheme.onSurface.withValues(alpha: 0.12)),
+                      Row(
+                        children: [
+                          for (var i = 0; i < labels.length; i++)
+                            Expanded(
+                              child: EqBand(
+                                label: labels[i],
+                                value: i < audio.equalizerBands.length
+                                    ? audio.equalizerBands[i]
+                                    : 0.0,
+                                onChanged: on
+                                    ? (v) => audio.setEqualizerBand(i, v)
+                                    : null,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final l in labels)
+                      Expanded(child: Center(child: Text(l, style: small))),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: _sectionTitle(context, 'Bands'),
+                  ),
+                  const Spacer(),
+                  FilledButton.tonalIcon(
+                    onPressed:
+                        audio.equalizerEnabled ? audio.resetEqualizer : null,
+                    icon: const AppIcon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Reset'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.fromLTRB(8, 36, 8, 14),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(rLg),
+                ),
                 child: Column(
                   children: [
-                    Row(
-                      children: [
-                        _sectionTitle(context, 'Bands'),
-                        const Spacer(),
-                        CupertinoButton(
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          onPressed: on ? audio.resetEqualizer : null,
-                          child: Text('Reset',
-                              style: TextStyle(
-                                  fontSize: glassTitleSize,
-                                  color: on
-                                      ? scheme.primary
-                                      : scheme.onSurfaceVariant)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        for (final v in audio.equalizerBands.take(10))
-                          Expanded(
-                            child: Center(
-                              child: Text('${v > 0 ? '+' : ''}${v.round()}',
-                                  style: small?.copyWith(
-                                      color: v == 0 ? null : scheme.primary,
-                                      fontWeight: FontWeight.w600)),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
                     SizedBox(
                       height: 200,
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          Divider(
-                              color: scheme.onSurface.withValues(alpha: 0.12)),
+                          Divider(color: scheme.outlineVariant),
                           Row(
                             children: [
-                              for (var i = 0; i < 10; i++)
+                              for (var i = 0; i < labels.length; i++)
                                 Expanded(
                                   child: EqBand(
                                     label: labels[i],
                                     value: i < audio.equalizerBands.length
                                         ? audio.equalizerBands[i]
                                         : 0.0,
-                                    onChanged: on
+                                    onChanged: audio.equalizerEnabled
                                         ? (v) => audio.setEqualizerBand(i, v)
                                         : null,
                                   ),
@@ -302,7 +363,7 @@ class EqualizerWidget extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Row(
                       children: [
                         for (final l in labels)
@@ -311,79 +372,9 @@ class EqualizerWidget extends StatelessWidget {
                     ),
                   ],
                 ),
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: _sectionTitle(context, 'Bands'),
-                      ),
-                      const Spacer(),
-                      FilledButton.tonalIcon(
-                        onPressed: audio.equalizerEnabled
-                            ? audio.resetEqualizer
-                            : null,
-                        icon: const AppIcon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Reset'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(8, 36, 8, 14),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(rLg),
-                    ),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: 200,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Divider(color: scheme.outlineVariant),
-                              Row(
-                                children: [
-                                  for (var i = 0; i < 10; i++)
-                                    Expanded(
-                                      child: EqBand(
-                                        label: labels[i],
-                                        value: i < audio.equalizerBands.length
-                                            ? audio.equalizerBands[i]
-                                            : 0.0,
-                                        onChanged: audio.equalizerEnabled
-                                            ? (v) =>
-                                                audio.setEqualizerBand(i, v)
-                                            : null,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            for (final l in labels)
-                              Expanded(
-                                  child: Center(child: Text(l, style: small))),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ),
-            );
-          },
+            ],
+          ),
         );
       },
     );
@@ -545,33 +536,26 @@ class EqualizerWidget extends StatelessWidget {
         return SettingsSection(
           title: 'Audio effects',
           children: [
-            tile(_buildSliderTile(
-              context,
-              icon: Icons.graphic_eq_rounded,
-              label: 'Bass boost',
-              value: audio.bassBoost,
-              divisions: 10,
-              onChanged: audio.setBassBoost,
-              resetAction: () => audio.setBassBoost(0.0),
-            )),
-            tile(_buildSliderTile(
-              context,
-              icon: Icons.music_note_rounded,
-              label: 'Treble boost',
-              value: audio.trebleBoost,
-              divisions: 10,
-              onChanged: audio.setTrebleBoost,
-              resetAction: () => audio.setTrebleBoost(0.0),
-            )),
-            tile(_buildSliderTile(
-              context,
-              icon: Icons.waves_rounded,
-              label: 'Reverb',
-              value: audio.reverbLevel,
-              divisions: 10,
-              onChanged: audio.setReverbLevel,
-              resetAction: () => audio.setReverbLevel(0.0),
-            )),
+            if (audio.equalizerSupported)
+              tile(_buildSliderTile(
+                context,
+                icon: Icons.graphic_eq_rounded,
+                label: 'Bass boost',
+                value: audio.bassBoost,
+                divisions: 10,
+                onChanged: audio.setBassBoost,
+                resetAction: () => audio.setBassBoost(0.0),
+              )),
+            if (audio.equalizerSupported)
+              tile(_buildSliderTile(
+                context,
+                icon: Icons.surround_sound_rounded,
+                label: 'Surround',
+                value: audio.trebleBoost,
+                divisions: 10,
+                onChanged: audio.setTrebleBoost,
+                resetAction: () => audio.setTrebleBoost(0.0),
+              )),
             tile(_buildSliderTile(
               context,
               icon: Icons.speed_rounded,
