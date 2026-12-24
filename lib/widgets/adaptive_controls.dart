@@ -36,6 +36,7 @@ class AppSlider extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.onChangeEnd,
     this.min = 0,
     this.max = 1,
     this.divisions,
@@ -46,6 +47,7 @@ class AppSlider extends StatelessWidget {
 
   final double value;
   final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
   final double min;
   final double max;
   final int? divisions;
@@ -59,6 +61,7 @@ class AppSlider extends StatelessWidget {
       return Slider(
         value: value,
         onChanged: onChanged,
+        onChangeEnd: onChangeEnd,
         min: min,
         max: max,
         divisions: divisions,
@@ -71,6 +74,7 @@ class AppSlider extends StatelessWidget {
     return GlassSlider(
       value: value,
       onChanged: onChanged,
+      onChangeEnd: onChangeEnd,
       min: min,
       max: max,
       divisions: divisions,

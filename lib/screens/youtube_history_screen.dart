@@ -197,15 +197,20 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
       ColorScheme colorScheme, int slot, int count) {
     final track = entry.track;
 
-    final tile = Consumer<AudioProvider>(
-      builder: (context, audio, _) {
-        final isCurrent = audio.currentTrack?.id == track.id;
+    final tile = Selector<AudioProvider, (bool, bool)>(
+      selector: (_, a) {
+        final current = a.currentTrack?.id == track.id;
+        return (current, current && a.isPlaying);
+      },
+      builder: (context, state, _) {
+        final audio = context.read<AudioProvider>();
+        final (isCurrent, playing) = state;
         return StreamSongRow(
           artwork: _buildAlbumArt(track, colorScheme),
           title: track.title,
           subtitle: '${track.artist} · ${_formatTimestamp(entry.timestamp)}',
           isCurrent: isCurrent,
-          playing: isCurrent && audio.isPlaying,
+          playing: playing,
           slot: slot,
           count: count,
           onTap: () {

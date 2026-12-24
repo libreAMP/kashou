@@ -68,10 +68,10 @@ class HomeScreen extends StatelessWidget {
             Expanded(
               child: _centeredContent(ValueListenableBuilder(
                 valueListenable: _query,
-                builder: (context, _, __) =>
-                    Consumer2<AudioProvider, LibraryProvider>(
-                  builder: (context, audioProvider, library, child) {
-                    final hasMiniPlayer = audioProvider.currentTrack != null;
+                builder: (context, _, __) => Consumer<LibraryProvider>(
+                  builder: (context, library, child) {
+                    final hasMiniPlayer = context.select<AudioProvider, bool>(
+                        (a) => a.currentTrack != null);
                     final keyboardHeight =
                         MediaQuery.of(context).viewInsets.bottom;
                     final showMiniPlayer = hasMiniPlayer && keyboardHeight == 0;

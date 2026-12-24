@@ -1369,9 +1369,14 @@ class _StreamScreenState extends State<StreamScreen>
     if (slot >= 0 && (count <= 1 || slot >= count)) {
       throw ArgumentError('slot $slot out of range for count $count');
     }
-    return Consumer<AudioProvider>(
-      builder: (context, audio, _) {
-        final isCurrent = audio.currentTrack?.id == video['id'];
+    return Selector<AudioProvider, (bool, bool)>(
+      selector: (_, a) {
+        final current = a.currentTrack?.id == video['id'];
+        return (current, current && a.isPlaying);
+      },
+      builder: (context, state, _) {
+        final audio = context.read<AudioProvider>();
+        final (isCurrent, playing) = state;
         return StreamSongRow(
           artwork: SquareArt(
             url: _videoThumb(video),
@@ -1381,7 +1386,7 @@ class _StreamScreenState extends State<StreamScreen>
           title: video['title'] as String? ?? 'Unknown',
           subtitle: _songSubtitle(video),
           isCurrent: isCurrent,
-          playing: isCurrent && audio.isPlaying,
+          playing: playing,
           slot: slot,
           count: count,
           onTap: () => isCurrent ? audio.togglePlayPause() : _playVideo(video),

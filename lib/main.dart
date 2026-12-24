@@ -222,9 +222,12 @@ class KashouApp extends StatelessWidget {
         ),
       ],
       child: _ArtSeedWatcher(
-        child: Consumer2<ThemeProvider, SettingsProvider>(
-          builder: (context, themeProvider, settingsProvider, child) {
-            applyLayout(settingsProvider.layoutMode);
+        child: Consumer<ThemeProvider>(
+          builder: (context, themeProvider, child) {
+            applyLayout(
+                context.select<SettingsProvider, String>((s) => s.layoutMode));
+            final fontFamily =
+                context.select<SettingsProvider, String>((s) => s.fontFamily);
             return DynamicColorBuilder(
               builder: (dynamic lightDynamic, dynamic darkDynamic) {
                 final lightPrimary = lightDynamic?.primary as Color?;
@@ -271,7 +274,6 @@ class KashouApp extends StatelessWidget {
 
                 TextTheme getTextTheme(ColorScheme colorScheme) {
                   try {
-                    final fontFamily = settingsProvider.fontFamily;
                     final baseTheme = Typography.englishLike2021.apply(
                       displayColor: colorScheme.onSurface,
                       bodyColor: colorScheme.onSurface,
@@ -671,15 +673,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final body = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
-      switchInCurve: Curves.easeInOut,
-      switchOutCurve: Curves.easeInOut,
-      child: IndexedStack(
-        key: ValueKey(_selectedIndex),
-        index: _selectedIndex,
-        children: _screens,
-      ),
+    final body = IndexedStack(
+      index: _selectedIndex,
+      children: [
+        for (var i = 0; i < _screens.length; i++)
+          AnimatedOpacity(
+            opacity: i == _selectedIndex ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            child: _screens[i],
+          ),
+      ],
     );
 
     if (isWideLayout) {

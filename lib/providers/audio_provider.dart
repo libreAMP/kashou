@@ -58,8 +58,8 @@ class AudioProvider extends ChangeNotifier {
   bool _pendingShouldUseExistingSource = false;
 
   bool _isPlaying = false;
+  final positionTick = ValueNotifier(Duration.zero);
   bool _pausedByInterruption = false;
-  int _lastPositionSecond = -1;
   Duration _position = Duration.zero;
   Duration _bufferedPosition = Duration.zero;
   Duration _duration = Duration.zero;
@@ -177,9 +177,11 @@ class AudioProvider extends ChangeNotifier {
   double get masterVolume => _masterVolume;
   List<Map<String, dynamic>> get streamHistory =>
       List.unmodifiable(_streamHistory);
-  List<StreamHistoryEntry> get streamHistoryEntries => _streamHistory
-      .map(StreamHistoryEntry.fromPersistedMap)
-      .toList(growable: false);
+  List<StreamHistoryEntry>? _historyEntries;
+  List<StreamHistoryEntry> get streamHistoryEntries =>
+      _historyEntries ??= _streamHistory
+          .map(StreamHistoryEntry.fromPersistedMap)
+          .toList(growable: false);
   List<StreamHistoryEntry> get youtubeStreamHistoryEntries =>
       streamHistoryEntries
           .where((entry) => entry.isYouTube)
@@ -364,6 +366,7 @@ class AudioProvider extends ChangeNotifier {
       final data = jsonDecode(stored) as List<dynamic>;
       _streamHistory =
           data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      _historyEntries = null;
       notifyListeners();
     }
   }
@@ -374,6 +377,7 @@ class AudioProvider extends ChangeNotifier {
   }
 
   Future<void> _saveStreamHistory() async {
+    _historyEntries = null;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_streamHistoryKey, jsonEncode(_streamHistory));
   }
@@ -420,22 +424,11 @@ class AudioProvider extends ChangeNotifier {
   }
 
   List<Track> getRecentlyPlayedTracks(LibraryProvider library) {
-    final tracks = <Track>[];
-    for (final id in _recentTrackIds) {
-      final track = library.allTracks.firstWhere((track) => track.id == id,
-          orElse: () => Track(
-                id: '',
-                title: '',
-                artist: '',
-                album: '',
-                path: '',
-                duration: Duration.zero,
-              ));
-      if (track.id.isNotEmpty) {
-        tracks.add(track);
-      }
-    }
-    return tracks;
+    final byId = {for (final t in library.allTracks) t.id: t};
+    return [
+      for (final id in _recentTrackIds)
+        if (byId[id] case final t?) t
+    ];
   }
 
   Future<void> _initializeAudioService() async {
@@ -484,9 +477,9 @@ class AudioProvider extends ChangeNotifier {
         return;
       }
       // ui only shows whole seconds
-      if (position.inSeconds != _lastPositionSecond) {
-        _lastPositionSecond = position.inSeconds;
-        notifyListeners();
+      if (!CastService.instance.isCasting) {
+        final second = Duration(seconds: position.inSeconds);
+        positionTick.value = second;
       }
     }));
 
@@ -503,7 +496,6 @@ class AudioProvider extends ChangeNotifier {
 
     _playerSubs.add(audioPlayer.bufferedPositionStream.listen((buffered) {
       _bufferedPosition = buffered;
-      notifyListeners();
     }));
 
     _playerSubs.add(audioPlayer.durationStream.listen((reported) {
@@ -569,6 +561,9 @@ class AudioProvider extends ChangeNotifier {
 
   void _onCastServiceUpdate() {
     final cast = CastService.instance;
+    if (cast.isCasting) {
+      positionTick.value = Duration(seconds: cast.castPosition.inSeconds);
+    }
     if (cast.isCasting != _wasCasting) {
       _wasCasting = cast.isCasting;
       final track = _currentTrack;
@@ -1637,6 +1632,7 @@ class AudioProvider extends ChangeNotifier {
     _eqSaveDebounce?.cancel();
     _prefetchTimer?.cancel();
     _gaplessIndexSub?.cancel();
+    positionTick.dispose();
     if (_audioHandler == null && _audioPlayer != null) {
       _audioPlayer!.dispose();
     }

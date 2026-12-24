@@ -404,21 +404,21 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                   ],
                 ),
               ),
-              Selector<AudioProvider, ({double progress, int totalMillis})>(
-                selector: (_, audio) {
+              ValueListenableBuilder(
+                valueListenable: context.read<AudioProvider>().positionTick,
+                builder: (context, _, __) {
+                  final audio = context.read<AudioProvider>();
                   final dur = audio.duration > Duration.zero
                       ? audio.duration
                       : (audio.currentTrack?.duration ?? Duration.zero);
                   final total = dur.inMilliseconds;
-                  return (
+                  final data = (
                     progress: total > 0
                         ? (audio.position.inMilliseconds / total)
                             .clamp(0.0, 1.0)
                         : 0.0,
                     totalMillis: total,
                   );
-                },
-                builder: (context, data, _) {
                   final progressBar = LinearProgressIndicator(
                     value: data.progress,
                     minHeight: 3,

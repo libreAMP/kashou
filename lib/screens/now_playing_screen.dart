@@ -71,6 +71,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   bool _findingArtist = false;
   final _down = <String>{};
   bool _seekBack = false;
+  double? _scrub;
   double _artDx = 0;
   bool _artHeld = false;
   int _seekFlash = 1;
@@ -191,6 +192,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
           if (_lyricsForId != track.id) {
             _lyricsForId = track.id;
+            _scrub = null;
             _lyrics = null;
             _lyricsOpen = false;
           }
@@ -1577,7 +1579,20 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
+  Future<void> _endScrub(AudioProvider audio, double v) async {
+    await audio.seek(Duration(milliseconds: v.toInt()));
+    if (mounted) setState(() => _scrub = null);
+  }
+
   Widget _buildProgressStrip(BuildContext context, AudioProvider audio,
+          {bool onArt = false}) =>
+      ValueListenableBuilder(
+        valueListenable: audio.positionTick,
+        builder: (context, _, __) =>
+            _progressStrip(context, audio, onArt: onArt),
+      );
+
+  Widget _progressStrip(BuildContext context, AudioProvider audio,
       {bool onArt = false}) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -1627,25 +1642,22 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               trackShape: const RoundedRectSliderTrackShape(),
             ),
             child: Slider(
-              value: position.clamp(0, duration),
+              value: (_scrub ?? position).clamp(0, duration),
               max: duration,
               activeColor: active,
               inactiveColor: inactive,
-              onChanged: isLoading
-                  ? null
-                  : (value) =>
-                      audio.seek(Duration(milliseconds: value.toInt())),
+              onChanged: isLoading ? null : (v) => setState(() => _scrub = v),
+              onChangeEnd: (v) => _endScrub(audio, v),
             ),
           )
         else if (usesLiquidGlass(context))
           AppSlider(
-            value: position.clamp(0, duration),
+            value: (_scrub ?? position).clamp(0, duration),
             max: duration,
             activeColor: active,
             inactiveColor: inactive,
-            onChanged: isLoading
-                ? null
-                : (value) => audio.seek(Duration(milliseconds: value.toInt())),
+            onChanged: isLoading ? null : (v) => setState(() => _scrub = v),
+            onChangeEnd: (v) => _endScrub(audio, v),
           )
         else
           SquigglySlider(

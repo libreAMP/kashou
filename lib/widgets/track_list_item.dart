@@ -40,11 +40,14 @@ class _TrackListItemState extends State<TrackListItem> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AudioProvider>(
-      builder: (context, audio, child) {
-        final isPlaying =
-            audio.currentTrack?.id == widget.track.id && audio.isPlaying;
-        final isCurrent = audio.currentTrack?.id == widget.track.id;
+    return Selector<AudioProvider, (bool, bool)>(
+      selector: (_, a) {
+        final current = a.currentTrack?.id == widget.track.id;
+        return (current, current && a.isPlaying);
+      },
+      builder: (context, state, child) {
+        final audio = context.read<AudioProvider>();
+        final (isCurrent, isPlaying) = state;
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         if (usesLiquidGlass(context)) {

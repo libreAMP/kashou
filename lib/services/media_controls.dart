@@ -24,6 +24,7 @@ class MediaControls {
     if (_audio != null) return;
     _audio = audio;
     audio.addListener(_sync);
+    audio.positionTick.addListener(_sync);
     if (Platform.isLinux) _startMpris(audio);
     if (Platform.isWindows) _startWindows(audio);
     _sync();
