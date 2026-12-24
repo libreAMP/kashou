@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 class LocalMediaServer {
   LocalMediaServer._();
@@ -9,6 +10,7 @@ class LocalMediaServer {
 
   HttpServer? _server;
   String? _hostAddress;
+  final Map<String, String> _files = {};
 
   Future<String?> ensureStarted() async {
     if (_server == null) {
@@ -30,14 +32,21 @@ class LocalMediaServer {
     await _server?.close(force: true);
     _server = null;
     _hostAddress = null;
+    _files.clear();
   }
 
   String? buildStreamUrl(String filePath) {
     final baseUrl = _buildBaseUrl();
     if (baseUrl == null) return null;
 
-    final encodedPath = base64UrlEncode(utf8.encode(filePath));
-    return '$baseUrl/stream?path=$encodedPath';
+    final rnd = Random.secure();
+    final token = _files.entries
+            .where((e) => e.value == filePath)
+            .map((e) => e.key)
+            .firstOrNull ??
+        base64UrlEncode(List.generate(18, (_) => rnd.nextInt(256)));
+    _files[token] = filePath;
+    return '$baseUrl/stream?t=$token';
   }
 
   Future<String?> _resolveHostAddress() async {
@@ -46,7 +55,9 @@ class LocalMediaServer {
       type: InternetAddressType.IPv4,
     );
 
+    final vpn = RegExp(r'tun|tap|ppp|vpn|wg|ipsec|rmnet', caseSensitive: false);
     for (final interface in interfaces) {
+      if (vpn.hasMatch(interface.name)) continue;
       for (final address in interface.addresses) {
         final value = address.address;
         if (!_isPrivateAddress(value)) {
@@ -112,18 +123,9 @@ class LocalMediaServer {
   }
 
   Future<void> _serveAudio(HttpRequest request) async {
-    final encodedPath = request.uri.queryParameters['path'];
-    if (encodedPath == null) {
-      request.response.statusCode = HttpStatus.badRequest;
-      await request.response.close();
-      return;
-    }
-
-    String decodedPath;
-    try {
-      decodedPath = utf8.decode(base64Url.decode(encodedPath));
-    } catch (_) {
-      request.response.statusCode = HttpStatus.badRequest;
+    final decodedPath = _files[request.uri.queryParameters['t']];
+    if (decodedPath == null) {
+      request.response.statusCode = HttpStatus.forbidden;
       await request.response.close();
       return;
     }
@@ -280,6 +282,7 @@ class LocalMediaServer {
     if (lower.endsWith('.flac')) return 'audio/flac';
     if (lower.endsWith('.wav')) return 'audio/wav';
     if (lower.endsWith('.ogg')) return 'audio/ogg';
+    if (lower.endsWith('.opus') || lower.endsWith('.webm')) return 'audio/webm';
 
     return null;
   }

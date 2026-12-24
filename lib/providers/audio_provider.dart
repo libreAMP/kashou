@@ -463,6 +463,7 @@ class AudioProvider extends ChangeNotifier {
 
     CastService.instance.removeListener(_onCastServiceUpdate);
     CastService.instance.addListener(_onCastServiceUpdate);
+    CastService.instance.onTrackEnded = _handleTrackComplete;
 
     _playerSubs.add(audioPlayer.positionStream.listen((position) {
       _position = position;
@@ -563,15 +564,37 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  bool _wasCasting = false;
+  bool _castPlaying = false;
+
   void _onCastServiceUpdate() {
-    if (CastService.instance.isCasting) {
-      if (audioPlayer.playing) {
+    final cast = CastService.instance;
+    if (cast.isCasting != _wasCasting) {
+      _wasCasting = cast.isCasting;
+      final track = _currentTrack;
+      if (cast.isCasting) {
+        final at = _position;
         audioPlayer.pause();
+        audioPlayer.setVolume(0.0);
+        if (track != null) cast.loadTrack(track, startPosition: at);
+      } else {
+        final at = cast.castPosition;
+        final resume = _castPlaying;
+        if (track == null) {
+          audioPlayer.setVolume(_masterVolume);
+        } else {
+          _applyLoudness(track, _settingsProvider?.enableReplayGain ?? false);
+          if (at > Duration.zero) {
+            audioPlayer.seek(at).then((_) {
+              if (resume) audioPlayer.play();
+            });
+          }
+        }
       }
-      audioPlayer.setVolume(0.0);
-    } else {
-      audioPlayer.setVolume(_masterVolume);
+    } else if (cast.isCastPlaying == _castPlaying) {
+      return;
     }
+    _castPlaying = cast.isCastPlaying;
     notifyListeners();
   }
 
@@ -1442,8 +1465,14 @@ class AudioProvider extends ChangeNotifier {
     _isAutoAdvancing = true;
 
     if (_repeatMode == RepeatMode.one) {
-      audioPlayer.seek(Duration.zero);
-      audioPlayer.play();
+      if (CastService.instance.isCasting) {
+        CastService.instance
+            .seek(Duration.zero)
+            .then((_) => CastService.instance.play());
+      } else {
+        audioPlayer.seek(Duration.zero);
+        audioPlayer.play();
+      }
       _isAutoAdvancing = false;
     } else {
       skipNext().whenComplete(() {

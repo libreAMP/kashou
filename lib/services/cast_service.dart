@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
@@ -18,8 +17,9 @@ class CastService extends ChangeNotifier {
   StreamSubscription? _positionSub;
 
   Duration _castPosition = Duration.zero;
-  final Duration _castDuration = Duration.zero;
+  Duration _castDuration = Duration.zero;
   bool _isCastPlaying = false;
+  VoidCallback? onTrackEnded;
 
   GoogleCastSession? get session => _session;
   bool get isCasting => _session != null;
@@ -59,6 +59,14 @@ class CastService extends ChangeNotifier {
         GoogleCastRemoteMediaClient.instance.mediaStatusStream.listen((status) {
       final isPlaying = status?.playerState == CastMediaPlayerState.playing ||
           status?.playerState == CastMediaPlayerState.buffering;
+      final dur = status?.mediaInformation?.duration;
+      if (dur != null && dur > Duration.zero) _castDuration = dur;
+      if (status?.playerState == CastMediaPlayerState.idle &&
+          status?.idleReason == GoogleCastMediaIdleReason.finished &&
+          _isCastPlaying) {
+        _isCastPlaying = false;
+        onTrackEnded?.call();
+      }
       if (_isCastPlaying != isPlaying) {
         _isCastPlaying = isPlaying;
         notifyListeners();
@@ -136,18 +144,14 @@ class CastService extends ChangeNotifier {
       }
 
       final contentType = _inferTrackMimeType(track.path) ?? 'audio/mpeg';
+      final thumb = track.thumbnailUrl;
       final metadata = GoogleCastGenericMediaMetadata(
         title: track.title,
         subtitle: track.artist,
-        images: track.albumArt != null
-            ? [
-                GoogleCastImage(
-                  url: Uri.parse(
-                    'data:image/jpeg;base64,${base64Encode(track.albumArt!)}',
-                  ),
-                ),
-              ]
-            : [],
+        images: [
+          if (thumb != null && thumb.startsWith('http'))
+            GoogleCastImage(url: Uri.parse(thumb)),
+        ],
       );
 
       await GoogleCastRemoteMediaClient.instance.loadMedia(
@@ -164,6 +168,7 @@ class CastService extends ChangeNotifier {
       );
 
       _isCastPlaying = true;
+      _castDuration = track.duration;
       notifyListeners();
       return true;
     } catch (_) {
@@ -184,12 +189,15 @@ class CastService extends ChangeNotifier {
   }
 
   String? _inferTrackMimeType(String path) {
+    final mime = Uri.tryParse(path)?.queryParameters['mime'];
+    if (mime != null && mime.startsWith('audio/')) return mime;
     final lower = path.toLowerCase();
     if (lower.endsWith('.mp3')) return 'audio/mpeg';
     if (lower.endsWith('.m4a') || lower.endsWith('.aac')) return 'audio/mp4';
     if (lower.endsWith('.flac')) return 'audio/flac';
     if (lower.endsWith('.wav')) return 'audio/wav';
     if (lower.endsWith('.ogg')) return 'audio/ogg';
+    if (lower.endsWith('.opus') || lower.endsWith('.webm')) return 'audio/webm';
     return null;
   }
 }
