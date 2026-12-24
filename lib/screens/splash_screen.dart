@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../providers/audio_provider.dart';
 import '../providers/library_provider.dart';
 import '../services/permission_service.dart';
 import '../services/audio_service.dart';
@@ -61,10 +63,11 @@ class _SplashScreenState extends State<SplashScreen>
       context,
       listen: false,
     );
+    final audio = Provider.of<AudioProvider>(context, listen: false);
     void route(String name) => navigator.pushReplacementNamed(name);
 
     try {
-      await Future.delayed(const Duration(seconds: 2));
+      await Future.delayed(const Duration(milliseconds: 1600));
 
       if (!mounted) return;
 
@@ -78,19 +81,12 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
 
-      await PermissionService.requestPermissions();
-
+      await PermissionService.checkStoragePermission();
       await _initializeAudioService();
-
+      await audio.restoreSession(libraryProvider.allTracks);
       // Start library scan
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      if (mounted) {
-        await libraryProvider.scanLibrary(force: true);
-        if (mounted) {
-          route('/home');
-        }
-      }
+      unawaited(libraryProvider.scanLibrary(force: true));
+      if (mounted) route('/home');
     } catch (e) {
       debugPrint('Error during initialization: $e');
       if (mounted) {

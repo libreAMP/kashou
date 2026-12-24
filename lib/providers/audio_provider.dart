@@ -265,8 +265,73 @@ class AudioProvider extends ChangeNotifier {
     _settingsProvider = settings;
   }
 
+  static const _sessionKey = 'last_session';
+  static const _sessionAtKey = 'last_session_at';
+  Timer? _sessionDebounce;
+  Duration? _restoredAt;
+
   void _queueEdited() {
+    _saveSession();
     _mirrorQueue().whenComplete(_prefetchNext);
+  }
+
+  void _saveSession() {
+    _sessionDebounce?.cancel();
+    _sessionDebounce = Timer(const Duration(seconds: 1), () async {
+      final prefs = await SharedPreferences.getInstance();
+      if (_queue.isEmpty) {
+        await prefs.remove(_sessionKey);
+        return;
+      }
+      await prefs.setString(
+          _sessionKey,
+          jsonEncode({
+            'index': _currentIndex,
+            'queue': [for (final t in _queue) t.toMap()..remove('albumArt')],
+          }));
+      await _saveSessionPosition();
+    });
+  }
+
+  Future<void> _saveSessionPosition() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_sessionAtKey, position.inSeconds);
+  }
+
+  Future<void> restoreSession(List<Track> library) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_sessionKey);
+    if (raw == null || currentTrack != null) return;
+    try {
+      final saved = jsonDecode(raw) as Map<String, dynamic>;
+      final byId = {for (final t in library) t.id: t};
+      final all = [
+        for (final m in saved['queue'] as List)
+          Track.fromMap(Map<String, dynamic>.from(m as Map))
+      ];
+      final playing = all[saved['index'] as int].id;
+      _queue = [
+        for (final t in all)
+          if (_isRemotePath(t.path) || File(t.path).existsSync())
+            byId[t.id] ?? t
+      ];
+      _currentIndex = _queue.indexWhere((t) => t.id == playing);
+      if (_currentIndex == -1) {
+        _queue = [];
+        _currentIndex = 0;
+        return;
+      }
+      _currentTrack = _queue[_currentIndex];
+      _lastCommittedTrack = _currentTrack;
+      _duration = _currentTrack!.duration;
+      _position = Duration(seconds: prefs.getInt(_sessionAtKey) ?? 0);
+      _restoredAt = _position;
+      positionTick.value = _position;
+      notifyListeners();
+      _hydrateArt(_currentTrack!);
+    } catch (e) {
+      debugPrint('[Audio] session restore failed: $e');
+    }
   }
 
   void _storePendingSnapshot() {
@@ -443,6 +508,7 @@ class AudioProvider extends ChangeNotifier {
 
       handler.onSkipNext = skipNext;
       handler.onSkipPrevious = skipPrevious;
+      handler.onResume = togglePlayPause;
 
       _initializePlayer();
     } else {
@@ -459,6 +525,7 @@ class AudioProvider extends ChangeNotifier {
     CastService.instance.onTrackEnded = _handleTrackComplete;
 
     _playerSubs.add(audioPlayer.positionStream.listen((position) {
+      if (_restoredAt != null) return;
       _position = position;
       if (_isLoadingTrack &&
           _pendingTrack != null &&
@@ -479,6 +546,9 @@ class AudioProvider extends ChangeNotifier {
       // ui only shows whole seconds
       if (!CastService.instance.isCasting) {
         final second = Duration(seconds: position.inSeconds);
+        if (positionTick.value != second && second.inSeconds % 10 == 0) {
+          _saveSessionPosition();
+        }
         positionTick.value = second;
       }
     }));
@@ -523,6 +593,9 @@ class AudioProvider extends ChangeNotifier {
     }));
 
     _playerSubs.add(audioPlayer.playerStateStream.listen((state) {
+      if (_isPlaying && !state.playing && !_isLoadingTrack) {
+        _saveSessionPosition();
+      }
       _isPlaying = state.playing;
 
       if (state.playing && _isLoadingTrack) {
@@ -808,6 +881,7 @@ class AudioProvider extends ChangeNotifier {
     final seq = ++_playSeq;
     final startRadio = playlist == null;
     _streamDied = false;
+    _restoredAt = null;
     final local = DownloadManager.instance.localPathFor(track);
     if (local != null) track = track.copyWith(path: local);
     _audioHandler?.setTrackMediaItem(track);
@@ -935,6 +1009,7 @@ class AudioProvider extends ChangeNotifier {
         _currentIndex = queueIndex;
       }
       notifyListeners();
+      _saveSession();
       _prefetchNext();
       // history writes cant be allowed to trip the rollback
       try {
@@ -1006,6 +1081,7 @@ class AudioProvider extends ChangeNotifier {
         _currentIndex = queueIndex;
       }
       notifyListeners();
+      _saveSession();
       _prefetchNext();
       try {
         _addToRecentTracks(track.id);
@@ -1092,6 +1168,7 @@ class AudioProvider extends ChangeNotifier {
     _isLoadingTrack = false;
     _clearPendingSnapshot();
     if (!changed) return notifyListeners();
+    _saveSession();
     _audioHandler?.setTrackMediaItem(_queue[qi]);
     _hydrateArt(_queue[qi]);
     notifyListeners();
@@ -1290,6 +1367,11 @@ class AudioProvider extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (_restoredAt case final at?) {
+      await restoreQueue(_queue, _currentIndex, at);
+      if (!audioPlayer.playing) _restoredAt = at;
+      return;
+    }
     if (audioPlayer.playing) {
       await audioPlayer.pause();
     } else if (_streamDied || _isStaleStreamUrl(_currentTrack?.path ?? '')) {
@@ -1326,6 +1408,8 @@ class AudioProvider extends ChangeNotifier {
     _queue = [];
     _currentIndex = 0;
     _unshuffled = null;
+    _restoredAt = null;
+    _saveSession();
     _prefetchTimer?.cancel();
     _playlistSources = null;
     _gaplessIds = [];
@@ -1335,6 +1419,13 @@ class AudioProvider extends ChangeNotifier {
     _position = Duration.zero;
     _duration = Duration.zero;
     notifyListeners();
+  }
+
+  Future<void> restoreQueue(List<Track> queue, int index, Duration at) async {
+    if (index < 0 || index >= queue.length) return;
+    _queue = List.of(queue);
+    final ok = await playTrack(_queue[index], playlist: _queue);
+    if (ok && at > Duration.zero) await seek(at);
   }
 
   Future<void> playAt(int index) async {
@@ -1418,6 +1509,11 @@ class AudioProvider extends ChangeNotifier {
     if (CastService.instance.isCasting) {
       await CastService.instance.seek(position);
       notifyListeners();
+      return;
+    }
+    if (_restoredAt != null) {
+      _restoredAt = _position = position;
+      positionTick.value = Duration(seconds: position.inSeconds);
       return;
     }
     await audioPlayer.seek(position);
@@ -1630,6 +1726,7 @@ class AudioProvider extends ChangeNotifier {
     _playerSubs.clear();
     _eqNotifyDebounce?.cancel();
     _eqSaveDebounce?.cancel();
+    _sessionDebounce?.cancel();
     _prefetchTimer?.cancel();
     _gaplessIndexSub?.cancel();
     positionTick.dispose();

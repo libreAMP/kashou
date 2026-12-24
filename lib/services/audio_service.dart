@@ -135,6 +135,7 @@ class AudioPlayerHandler extends BaseAudioHandler
   late final AudioPlayer _player;
   Function()? onSkipNext;
   Function()? onSkipPrevious;
+  Future<void> Function()? onResume;
   File? _lastArt;
   int _itemSeq = 0;
 
@@ -255,6 +256,7 @@ class AudioPlayerHandler extends BaseAudioHandler
   @override
   Future<void> play() {
     if (mediaItem.value == null) return Future.value();
+    if (_player.audioSource == null && onResume != null) return onResume!();
     return _player.play();
   }
 

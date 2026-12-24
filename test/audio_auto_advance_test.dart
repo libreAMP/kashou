@@ -353,4 +353,27 @@ void main() {
     expect(player.list, provider.queue.map((t) => t.path).toList());
     expect(player.list.toSet(), hasLength(4));
   });
+
+  test('queue comes back after a restart', () async {
+    final list = [
+      for (final id in ['a', 'b']) track(id, 'https://example.com/$id.m4a')
+    ];
+    final before = AudioProvider(player: FakeAudioPlayer());
+    await before.playTrack(list[1], playlist: list);
+    await before.seek(const Duration(seconds: 6));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+
+    final player = FakeAudioPlayer();
+    final after = AudioProvider(player: player);
+    await after.restoreSession(const []);
+    expect(after.queue.map((t) => t.id), ['a', 'b']);
+    expect(after.currentTrack?.id, 'b');
+    expect(after.position, const Duration(seconds: 6));
+    expect(player.playCalls, 0);
+
+    await after.togglePlayPause();
+    await settle();
+    expect(player.playCalls, 1);
+    expect(player.position, const Duration(seconds: 6));
+  });
 }
