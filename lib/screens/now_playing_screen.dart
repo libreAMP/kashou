@@ -31,6 +31,7 @@ import '../widgets/morph_shape.dart';
 import '../widgets/pressable.dart';
 import '../widgets/scrolling_text.dart';
 import '../widgets/sheet_handle.dart';
+import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/square_art.dart';
 import '../widgets/squiggly_slider.dart';
 import '../widgets/track_info_sheet.dart';
@@ -2191,6 +2192,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     ],
                   ),
                   const Spacer(),
+                  IconButton(
+                    icon: const AppIcon(Icons.bedtime_outlined),
+                    isSelected: audio.sleepAt != null || audio.sleepAfterTrack,
+                    tooltip: 'Sleep timer',
+                    onPressed: () => showSleepTimerSheet(context),
+                  ),
                   if (count > 1)
                     IconButton(
                       icon: const AppIcon(Icons.clear_all_rounded),

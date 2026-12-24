@@ -153,6 +153,7 @@ final Map<IconData, IconData> _sf = {
   Icons.light_mode: CupertinoIcons.sun_max,
   Icons.light_mode_rounded: CupertinoIcons.sun_max,
   Icons.dark_mode: CupertinoIcons.moon,
+  Icons.bedtime_outlined: CupertinoIcons.moon_zzz,
   Icons.dark_mode_rounded: CupertinoIcons.moon,
   Icons.add_rounded: CupertinoIcons.add,
   Icons.add: CupertinoIcons.add,

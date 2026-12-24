@@ -376,4 +376,21 @@ void main() {
     expect(player.playCalls, 1);
     expect(player.position, const Duration(seconds: 6));
   });
+
+  test('sleep at the end of a song does not start the next', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final list = [
+      for (final id in ['a', 'b']) track(id, 'https://example.com/$id.m4a')
+    ];
+    await provider.playTrack(list[0], playlist: list);
+    provider.sleepWhenTrackEnds();
+    player.stateEvents.add(PlayerState(true, ProcessingState.completed));
+    await settle();
+    player.stateEvents.add(PlayerState(false, ProcessingState.completed));
+    await settle();
+    expect(player.playing, isFalse);
+    expect(provider.currentTrack?.id, 'a');
+    expect(provider.sleepAfterTrack, isFalse);
+  });
 }

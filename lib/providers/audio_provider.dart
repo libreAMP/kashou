@@ -334,6 +334,50 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  Timer? _sleepTimer;
+  DateTime? _sleepAt;
+  bool _sleepAfterTrack = false;
+  bool _slept = false;
+
+  DateTime? get sleepAt => _sleepAt;
+  bool get sleepAfterTrack => _sleepAfterTrack;
+
+  void sleepIn(Duration wait) {
+    cancelSleep();
+    _sleepAt = DateTime.now().add(wait);
+    _sleepTimer = Timer(wait, _fallAsleep);
+    notifyListeners();
+  }
+
+  void sleepWhenTrackEnds() {
+    cancelSleep();
+    _sleepAfterTrack = true;
+    _applyLoopMode();
+    notifyListeners();
+  }
+
+  void cancelSleep() {
+    _sleepTimer?.cancel();
+    _sleepAt = null;
+    if (_sleepAfterTrack) {
+      _sleepAfterTrack = false;
+      _applyLoopMode();
+    }
+    notifyListeners();
+  }
+
+  Future<void> _fallAsleep() async {
+    cancelSleep();
+    if (CastService.instance.isCasting) return CastService.instance.pause();
+    final volume = audioPlayer.volume;
+    for (var i = 9; i > 0 && audioPlayer.playing; i--) {
+      await audioPlayer.setVolume(volume * i / 10);
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+    await audioPlayer.pause();
+    await audioPlayer.setVolume(volume);
+  }
+
   void _storePendingSnapshot() {
     _queueBeforePending = List<Track>.from(_queue);
     _indexBeforePending = _queue.isNotEmpty ? _currentIndex : null;
@@ -882,6 +926,7 @@ class AudioProvider extends ChangeNotifier {
     final startRadio = playlist == null;
     _streamDied = false;
     _restoredAt = null;
+    _slept = false;
     final local = DownloadManager.instance.localPathFor(track);
     if (local != null) track = track.copyWith(path: local);
     _audioHandler?.setTrackMediaItem(track);
@@ -1168,6 +1213,10 @@ class AudioProvider extends ChangeNotifier {
     _isLoadingTrack = false;
     _clearPendingSnapshot();
     if (!changed) return notifyListeners();
+    if (_sleepAfterTrack) {
+      cancelSleep();
+      audioPlayer.pause();
+    }
     _saveSession();
     _audioHandler?.setTrackMediaItem(_queue[qi]);
     _hydrateArt(_queue[qi]);
@@ -1234,6 +1283,7 @@ class AudioProvider extends ChangeNotifier {
 
   void _applyLoopMode() {
     final mode = switch (_repeatMode) {
+      _ when _sleepAfterTrack => LoopMode.off,
       RepeatMode.one => LoopMode.one,
       RepeatMode.all when _playlistSources != null => LoopMode.all,
       _ => LoopMode.off,
@@ -1372,6 +1422,7 @@ class AudioProvider extends ChangeNotifier {
       if (!audioPlayer.playing) _restoredAt = at;
       return;
     }
+    _slept = false;
     if (audioPlayer.playing) {
       await audioPlayer.pause();
     } else if (_streamDied || _isStaleStreamUrl(_currentTrack?.path ?? '')) {
@@ -1409,6 +1460,7 @@ class AudioProvider extends ChangeNotifier {
     _currentIndex = 0;
     _unshuffled = null;
     _restoredAt = null;
+    cancelSleep();
     _saveSession();
     _prefetchTimer?.cancel();
     _playlistSources = null;
@@ -1552,7 +1604,13 @@ class AudioProvider extends ChangeNotifier {
   }
 
   void _handleTrackComplete() {
-    if (_isAutoAdvancing) return;
+    if (_isAutoAdvancing || _slept) return;
+    if (_sleepAfterTrack) {
+      _slept = true;
+      cancelSleep();
+      audioPlayer.pause();
+      return;
+    }
     _isAutoAdvancing = true;
 
     if (_repeatMode == RepeatMode.one) {
@@ -1727,6 +1785,7 @@ class AudioProvider extends ChangeNotifier {
     _eqNotifyDebounce?.cancel();
     _eqSaveDebounce?.cancel();
     _sessionDebounce?.cancel();
+    _sleepTimer?.cancel();
     _prefetchTimer?.cancel();
     _gaplessIndexSub?.cancel();
     positionTick.dispose();
