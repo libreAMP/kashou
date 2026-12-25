@@ -1144,9 +1144,8 @@ class _LibraryScreenState extends State<LibraryScreen>
               child: ReorderableListView(
                 shrinkWrap: true,
                 buildDefaultDragHandles: false,
-                onReorder: (old, neu) {
+                onReorderItem: (old, neu) {
                   setState(() {
-                    if (neu > old) neu--;
                     final moved = _tabOrder.removeAt(old);
                     _tabOrder.insert(neu, moved);
                   });

@@ -2202,7 +2202,27 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                     IconButton(
                       icon: const AppIcon(Icons.clear_all_rounded),
                       tooltip: 'Clear queue',
-                      onPressed: () => audio.clearQueueAfterCurrent(),
+                      onPressed: () async {
+                        final ok = await showAppDialog<bool>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Text('Clear queue?'),
+                            content: const Text(
+                                'Everything except the current song goes.'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(c, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(c, true),
+                                child: const Text('Clear'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok == true) audio.clearQueueAfterCurrent();
+                      },
                     ),
                   if (isDesktop)
                     IconButton(
@@ -2233,116 +2253,124 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       padding:
                           EdgeInsets.symmetric(vertical: isDesktop ? 6 : 8),
                       itemCount: count,
-                      onReorder: audio.moveQueueItem,
+                      onReorderItem: audio.moveQueueItem,
                       itemBuilder: (context, index) {
                         final track = audio.queue[index];
                         final isCurrent = index == audio.currentIndex;
                         final radius = isDesktop ? rSm : rMd;
                         final artSize = isDesktop ? 44.0 : 48.0;
 
-                        return Padding(
-                          key: ValueKey('${track.id}_$index'),
-                          padding: EdgeInsets.symmetric(
-                              horizontal: isDesktop ? 12 : 16, vertical: 2),
-                          child: Material(
-                            color: isCurrent && !usesLiquidGlass(context)
-                                ? scheme.primaryContainer
-                                    .withValues(alpha: 0.35)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(radius),
-                            child: InkWell(
-                              onTap:
-                                  isCurrent ? null : () => audio.playAt(index),
+                        return Dismissible(
+                          key: ValueKey(track.id),
+                          direction: isCurrent
+                              ? DismissDirection.none
+                              : DismissDirection.endToStart,
+                          onDismissed: (_) => audio.removeQueueItem(index),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop ? 12 : 16, vertical: 2),
+                            child: Material(
+                              color: isCurrent && !usesLiquidGlass(context)
+                                  ? scheme.primaryContainer
+                                      .withValues(alpha: 0.35)
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(radius),
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                    horizontal: isDesktop ? 8 : 10,
-                                    vertical: isDesktop ? 6 : 8),
-                                child: Row(
-                                  children: [
-                                    Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        SquareArt(
-                                          bytes: track.albumArt,
-                                          url: _buildYoutubeThumbnailUrl(track),
-                                          size: artSize,
-                                          radius: isDesktop ? rSm : 14,
-                                        ),
-                                        if (isCurrent)
-                                          Container(
-                                            width: artSize,
-                                            height: artSize,
-                                            decoration: BoxDecoration(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.45),
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      isDesktop ? rSm : 14),
-                                            ),
-                                            child: AppIcon(
-                                              Icons.equalizer_rounded,
-                                              size: 20,
-                                              color: scheme.primary,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
+                              child: InkWell(
+                                onTap: isCurrent
+                                    ? null
+                                    : () => audio.playAt(index),
+                                borderRadius: BorderRadius.circular(radius),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: isDesktop ? 8 : 10,
+                                      vertical: isDesktop ? 6 : 8),
+                                  child: Row(
+                                    children: [
+                                      Stack(
+                                        alignment: Alignment.center,
                                         children: [
-                                          Text(
-                                            track.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.bodyMedium
-                                                ?.copyWith(
-                                              color: isCurrent
-                                                  ? scheme.primary
-                                                  : scheme.onSurface,
-                                              fontWeight: isCurrent
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                            ),
+                                          SquareArt(
+                                            bytes: track.albumArt,
+                                            url: _buildYoutubeThumbnailUrl(
+                                                track),
+                                            size: artSize,
+                                            radius: isDesktop ? rSm : 14,
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            track.views != null &&
-                                                    track.views!.isNotEmpty
-                                                ? '${track.artist} · ${track.views}'
-                                                : track.artist,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color: isCurrent
-                                                  ? scheme.primary
-                                                      .withValues(alpha: 0.8)
-                                                  : scheme.onSurfaceVariant,
+                                          if (isCurrent)
+                                            Container(
+                                              width: artSize,
+                                              height: artSize,
+                                              decoration: BoxDecoration(
+                                                color: Colors.black
+                                                    .withValues(alpha: 0.45),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                        isDesktop ? rSm : 14),
+                                              ),
+                                              child: AppIcon(
+                                                Icons.equalizer_rounded,
+                                                size: 20,
+                                                color: scheme.primary,
+                                              ),
                                             ),
-                                          ),
                                         ],
                                       ),
-                                    ),
-                                    ReorderableDragStartListener(
-                                      index: index,
-                                      child: Padding(
-                                        padding: EdgeInsets.symmetric(
-                                            horizontal: isDesktop ? 8 : 12,
-                                            vertical: isDesktop ? 8 : 12),
-                                        child: AppIcon(
-                                          Icons.reorder_rounded,
-                                          size: 20,
-                                          color: scheme.onSurfaceVariant
-                                              .withValues(alpha: 0.7),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              track.title,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodyMedium
+                                                  ?.copyWith(
+                                                color: isCurrent
+                                                    ? scheme.primary
+                                                    : scheme.onSurface,
+                                                fontWeight: isCurrent
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              track.views != null &&
+                                                      track.views!.isNotEmpty
+                                                  ? '${track.artist} · ${track.views}'
+                                                  : track.artist,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: isCurrent
+                                                    ? scheme.primary
+                                                        .withValues(alpha: 0.8)
+                                                    : scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                      ReorderableDragStartListener(
+                                        index: index,
+                                        child: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: isDesktop ? 8 : 12,
+                                              vertical: isDesktop ? 8 : 12),
+                                          child: AppIcon(
+                                            Icons.reorder_rounded,
+                                            size: 20,
+                                            color: scheme.onSurfaceVariant
+                                                .withValues(alpha: 0.7),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

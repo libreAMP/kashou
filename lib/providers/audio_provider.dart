@@ -171,6 +171,15 @@ class AudioProvider extends ChangeNotifier {
     _queueEdited();
   }
 
+  void removeQueueItem(int index) {
+    if (index < 0 || index >= _queue.length || index == _currentIndex) return;
+    final removed = _queue.removeAt(index);
+    _unshuffled?.removeWhere((t) => t.id == removed.id);
+    if (index < _currentIndex) _currentIndex--;
+    notifyListeners();
+    _queueEdited();
+  }
+
   double get bassBoost => _bassBoost;
   double get trebleBoost => _trebleBoost;
   double get tempoControl => _tempoControl;
