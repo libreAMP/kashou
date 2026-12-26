@@ -393,4 +393,44 @@ void main() {
     expect(provider.currentTrack?.id, 'a');
     expect(provider.sleepAfterTrack, isFalse);
   });
+
+  test('next stream waits in the player and takes over', () async {
+    final player = FakeAudioPlayer();
+    final settings = SettingsProvider();
+    await settle();
+    final provider = AudioProvider(
+        player: player, settingsProvider: settings, lineUpStreams: true);
+    final list = [
+      for (final id in ['a', 'b', 'c']) track(id, 'https://example.com/$id.m4a')
+    ];
+    await provider.playTrack(list[0], playlist: list);
+    await settle();
+    expect(player.list, ['/a.m4a', '/b.m4a']);
+
+    player.positionEvents.add(const Duration(seconds: 10));
+    await settle();
+    expect(player.loadCalls, 1);
+
+    player.moveToNext();
+    await settle();
+    await settle();
+    expect(provider.currentTrack?.id, 'b');
+    expect(player.loadCalls, 1);
+    expect(player.list, ['/b.m4a', '/c.m4a']);
+
+    provider.playTrackNext(track('d', 'https://example.com/d.m4a'));
+    await settle();
+    await settle();
+    expect(player.list, ['/b.m4a', '/d.m4a']);
+
+    provider.setRepeatMode(RepeatMode.one);
+    await settle();
+    expect(player.list, ['/b.m4a']);
+    provider.setRepeatMode(RepeatMode.off);
+    await settle();
+    expect(player.list, ['/b.m4a', '/d.m4a']);
+    provider.sleepWhenTrackEnds();
+    await settle();
+    expect(player.list, ['/b.m4a']);
+  });
 }

@@ -198,7 +198,11 @@ class AudioProvider extends ChangeNotifier {
           .where((entry) => entry.isYouTube)
           .toList(growable: false);
 
-  AudioProvider({SettingsProvider? settingsProvider, AudioPlayer? player}) {
+  AudioProvider(
+      {SettingsProvider? settingsProvider,
+      AudioPlayer? player,
+      bool? lineUpStreams})
+      : _lineUpStreams = lineUpStreams ?? Platform.isAndroid {
     _settingsProvider = settingsProvider;
     if (player != null) {
       _audioPlayer = player;
@@ -275,6 +279,7 @@ class AudioProvider extends ChangeNotifier {
   void updateSettings(SettingsProvider settings) {
     _settingsProvider = settings;
     _applySkipSilence();
+    if (_currentTrack != null) _lineUpNext();
   }
 
   void _applySkipSilence() {
@@ -291,7 +296,10 @@ class AudioProvider extends ChangeNotifier {
 
   void _queueEdited() {
     _saveSession();
-    _mirrorQueue().whenComplete(_prefetchNext);
+    _mirrorQueue().whenComplete(() {
+      _lineUpNext();
+      _prefetchNext();
+    });
   }
 
   void _saveSession() {
@@ -372,6 +380,7 @@ class AudioProvider extends ChangeNotifier {
     cancelSleep();
     _sleepAfterTrack = true;
     _applyLoopMode();
+    _lineUpNext();
     notifyListeners();
   }
 
@@ -381,6 +390,7 @@ class AudioProvider extends ChangeNotifier {
     if (_sleepAfterTrack) {
       _sleepAfterTrack = false;
       _applyLoopMode();
+      _lineUpNext();
     }
     notifyListeners();
   }
@@ -603,6 +613,7 @@ class AudioProvider extends ChangeNotifier {
       // some streams never send completed
       if (_duration > Duration.zero &&
           position >= _duration &&
+          _linedUp == null &&
           !_isLoadingTrack &&
           !_isAutoAdvancing) {
         _handleTrackComplete();
@@ -628,6 +639,8 @@ class AudioProvider extends ChangeNotifier {
         _streamDied = true;
       }
     }));
+
+    _playerSubs.add(audioPlayer.currentIndexStream.listen(_onLinedUpIndex));
 
     _playerSubs.add(audioPlayer.bufferedPositionStream.listen((buffered) {
       _bufferedPosition = buffered;
@@ -1197,6 +1210,7 @@ class AudioProvider extends ChangeNotifier {
     if (!_isRemotePath(track.path) ||
         watchUrl == null ||
         !_isWatchUrl(watchUrl)) {
+      _lineUpNext();
       return;
     }
     _prefetchTimer = Timer(const Duration(seconds: 2), () async {
@@ -1212,7 +1226,80 @@ class AudioProvider extends ChangeNotifier {
         title: current.title.isEmpty ? resolved.title : current.title,
       );
       notifyListeners();
+      _lineUpNext();
     });
+  }
+
+  final bool _lineUpStreams;
+  Track? _linedUp;
+  Future<void> _lineUpQueue = Future.value();
+
+  Future<void> _lineUpNext() => _lineUpQueue = _lineUpQueue.then((_) async {
+        if (!_lineUpStreams ||
+            _playlistSources != null ||
+            _isLoadingTrack ||
+            _pendingTrack != null ||
+            _restoredAt != null) {
+          return;
+        }
+        final wanted = _nextToLineUp();
+        if (wanted?.path == _linedUp?.path) return;
+        final seq = _playSeq;
+        bool replaced() => seq != _playSeq || _playlistSources != null;
+        _linedUp = null;
+        final at = audioPlayer.currentIndex ?? 0;
+        final end = audioPlayer.sequence.length;
+        if (end > at + 1) await audioPlayer.removeAudioSourceRange(at + 1, end);
+        if (at > 0 && !replaced()) {
+          await audioPlayer.removeAudioSourceRange(0, at);
+        }
+        if (wanted == null || replaced()) return;
+        _linedUp = wanted;
+        await audioPlayer.insertAudioSource(1, _createAudioSource(wanted));
+      }).catchError((Object e) {
+        _linedUp = null;
+        debugPrint('[Audio] lining up the next song failed: $e');
+      });
+
+  Track? _nextToLineUp() {
+    final next = _currentIndex + 1;
+    if (next >= _queue.length ||
+        _repeatMode == RepeatMode.one ||
+        _sleepAfterTrack ||
+        CastService.instance.isCasting ||
+        !(_settingsProvider?.enableGapless ?? false) ||
+        (_settingsProvider?.enableCrossfade ?? false)) {
+      return null;
+    }
+    final track = _queue[next];
+    return _isWatchUrl(track.path) || _isStaleStreamUrl(track.path)
+        ? null
+        : track;
+  }
+
+  void _onLinedUpIndex(int? index) {
+    final next = _linedUp;
+    if (next == null || index != 1) return;
+    _linedUp = null;
+    final qi = _queue.indexWhere((t) => t.id == next.id);
+    if (qi == -1) return;
+    final track = _queue[qi];
+    _currentIndex = qi;
+    _currentTrack = track;
+    _lastCommittedTrack = track;
+    _position = Duration.zero;
+    _duration = track.duration > Duration.zero
+        ? track.duration
+        : audioPlayer.duration ?? Duration.zero;
+    _applyLoudness(track, _settingsProvider?.enableReplayGain ?? false);
+    _audioHandler?.setTrackMediaItem(track);
+    _hydrateArt(track);
+    notifyListeners();
+    _saveSession();
+    _addToRecentTracks(track.id);
+    _addToStreamHistory(track);
+    _loadSkips(track);
+    _prefetchNext();
   }
 
   List<SkipSegment> _skips = [];
@@ -1241,6 +1328,7 @@ class AudioProvider extends ChangeNotifier {
   void _startPlayback() => audioPlayer.play().ignore();
 
   Future<void> _setupGaplessPlayback() async {
+    _linedUp = null;
     _playlistSources = _queue.map(_createAudioSource).toList();
     _gaplessIds = [for (final t in _queue) t.id];
 
@@ -1449,6 +1537,7 @@ class AudioProvider extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 100));
     }
     _isLoadingSource = true;
+    _linedUp = null;
     final source = _createAudioSource(track);
     // A rejected googlevideo url never surfaces as an error: the header proxy
     // just hands mpv the 403, mpv fails to open, and the load hangs until
@@ -1516,6 +1605,7 @@ class AudioProvider extends ChangeNotifier {
     _restoredAt = null;
     cancelSleep();
     _saveSession();
+    _linedUp = null;
     _skips = [];
     _prefetchTimer?.cancel();
     _playlistSources = null;
@@ -1629,6 +1719,7 @@ class AudioProvider extends ChangeNotifier {
   void setRepeatMode(RepeatMode mode) {
     _repeatMode = mode;
     _applyLoopMode();
+    _lineUpNext();
     notifyListeners();
   }
 
