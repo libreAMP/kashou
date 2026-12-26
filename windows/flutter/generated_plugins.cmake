@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   audiotags
+  connectivity_plus
   dynamic_color
   flutter_inappwebview_windows
   flutter_media_session

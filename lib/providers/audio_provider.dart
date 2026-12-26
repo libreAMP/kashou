@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_session/audio_session.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../models/track.dart';
@@ -848,7 +849,8 @@ class AudioProvider extends ChangeNotifier {
     final watchUrl = _isWatchUrl(track.path) ? track.path : track.sourceUrl;
     if (watchUrl == null || !_isWatchUrl(watchUrl)) return null;
     try {
-      final stream = await YtdlWrapperService.resolveAudioStream(watchUrl);
+      final stream = await YtdlWrapperService.resolveAudioStream(watchUrl,
+          lowData: await _wantsLowData());
       if (stream == null) {
         debugPrint('[Audio] resolve failed, no streams: ${track.title}');
         return null;
@@ -871,6 +873,13 @@ class AudioProvider extends ChangeNotifier {
       debugPrint('[Audio] watch url resolve failed: $e');
       return null;
     }
+  }
+
+  Future<bool> _wantsLowData() async {
+    final quality = _settingsProvider?.streamQuality ?? 'high';
+    if (quality != 'auto') return quality == 'low';
+    final links = await Connectivity().checkConnectivity();
+    return links.contains(ConnectivityResult.mobile);
   }
 
   Track _withLiveMeta(Track track) {

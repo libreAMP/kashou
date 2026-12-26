@@ -286,6 +286,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: settings.setEnableReplayGain,
             ),
             ListTile(
+              leading: const AppIcon(Icons.data_saver_on_rounded),
+              title: const Text('Streaming quality'),
+              subtitle: const Text('Auto goes low on mobile data'),
+              trailing: M3ESelect<String>(
+                value: settings.streamQuality,
+                labelOf: (value) => switch (value) {
+                  'auto' => 'Auto',
+                  'low' => 'Low',
+                  _ => 'High',
+                },
+                items: const ['auto', 'high', 'low'],
+                onChanged: settings.setStreamQuality,
+              ),
+            ),
+            ListTile(
               leading: const AppIcon(Icons.tune),
               title: const Text('Audio Buffer'),
               subtitle:
@@ -323,14 +338,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: settings.enableCasting,
                 onChanged: settings.setEnableCasting,
               ),
-              SettingsSwitchTile(
-                icon: Icons.directions_car,
-                title: 'Android Auto',
-                subtitle: 'Car dashboard integration',
-                value: settings.enableAndroidAuto,
-                onChanged: settings.setEnableAndroidAuto,
-              ),
             ],
+            SettingsSwitchTile(
+              icon: Icons.all_inclusive_rounded,
+              title: 'Autoplay',
+              subtitle: 'Keep going with similar songs when the queue ends',
+              value: settings.autoplay,
+              onChanged: settings.setAutoplay,
+            ),
             ListTile(
               leading: const AppIcon(Icons.history_rounded),
               title: const Text('Stream History'),

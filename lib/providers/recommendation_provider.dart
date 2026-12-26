@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import '../models/track.dart';
 import '../services/ytmusic_service.dart';
 import 'audio_provider.dart';
+import 'settings_provider.dart';
 
 class RecommendationProvider extends ChangeNotifier {
+  RecommendationProvider([this._settings]);
+
   final YtMusicService _ytm = const YtMusicService();
+  final SettingsProvider? _settings;
 
   // off by default, the fan-out (searches + 10 fetches per play) trips youtube's bot detection
-  bool _autoQueueRecommendations = true;
+  bool get _autoQueueRecommendations => _settings?.autoplay ?? true;
 
   List<Map<String, dynamic>> _recommendations = [];
   List<Map<String, dynamic>> _relatedVideos = [];
@@ -21,12 +25,6 @@ class RecommendationProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get tasteShelves => _tasteShelves;
   List<String> get topArtists => _topArtists;
   bool get isLoading => _isLoading;
-  bool get autoQueueRecommendations => _autoQueueRecommendations;
-
-  void setAutoQueueRecommendations(bool value) {
-    _autoQueueRecommendations = value;
-    notifyListeners();
-  }
 
   Future<void> loadInitialRecommendations({bool force = false}) async {
     if (!force && _recommendations.isNotEmpty) return; // Already loaded
@@ -67,10 +65,6 @@ class RecommendationProvider extends ChangeNotifier {
         }
       } else if (!_isYouTubeTrack(currentTrack)) {
         await _fetchLocalTrackRecommendations(currentTrack);
-
-        if (_autoQueueRecommendations && audioProvider != null) {
-          await _queueRecommendations(audioProvider);
-        }
       }
     } catch (e) {
       debugPrint('Error updating recommendations: $e');

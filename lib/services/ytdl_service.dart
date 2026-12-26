@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -48,13 +49,14 @@ class YtdlWrapperService {
   static Future<ResolvedAudioStream?> resolveAudioStream(
     String watchUrl, {
     bool forceRefresh = false,
+    bool lowData = false,
     int maxAttempts = 3,
   }) async {
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       // every retry has to bypass the cache: it holds the manifest that just
       // came back dead, and re-reading it would hand back the same 403 url
       final stream = await _resolveOnce(watchUrl,
-          forceRefresh: forceRefresh || attempt > 1);
+          forceRefresh: forceRefresh || attempt > 1, lowData: lowData);
       if (stream == null) return null;
       if (await isStreamUrlUsable(stream.url)) return stream;
       debugPrint('[Ytdl] dead stream url on attempt $attempt, re-resolving');
@@ -62,7 +64,8 @@ class YtdlWrapperService {
         await Future.delayed(Duration(milliseconds: 400 * attempt));
       }
     }
-    final last = await _resolveExplodeAudio(watchUrl, forceRefresh: true);
+    final last = await _resolveExplodeAudio(watchUrl,
+        forceRefresh: true, lowData: lowData);
     if (last != null && await isStreamUrlUsable(last.url)) return last;
     return null;
   }
@@ -70,11 +73,13 @@ class YtdlWrapperService {
   static Future<ResolvedAudioStream?> _resolveOnce(
     String watchUrl, {
     required bool forceRefresh,
+    required bool lowData,
   }) async {
-    final inner =
-        await _resolveInnerTubeAudio(watchUrl, forceRefresh: forceRefresh);
+    final inner = await _resolveInnerTubeAudio(watchUrl,
+        forceRefresh: forceRefresh, lowData: lowData);
     if (inner != null) return inner;
-    return _resolveExplodeAudio(watchUrl, forceRefresh: forceRefresh);
+    return _resolveExplodeAudio(watchUrl,
+        forceRefresh: forceRefresh, lowData: lowData);
   }
 
   /// Whether [url] will actually serve bytes right now.
@@ -114,12 +119,21 @@ class YtdlWrapperService {
     }
   }
 
+  static bool get _webmPlays => !Platform.isIOS && !Platform.isMacOS;
+
+  static T? lightest<T>(Iterable<T> streams, int Function(T) rate) {
+    final known = streams.where((s) => rate(s) > 0);
+    if (known.isEmpty) return null;
+    return known.reduce((a, b) => rate(b) < rate(a) ? b : a);
+  }
+
   static String _shorten(String url) =>
       url.length <= 96 ? url : '${url.substring(0, 96)}...';
 
   static Future<ResolvedAudioStream?> _resolveInnerTubeAudio(
     String watchUrl, {
     required bool forceRefresh,
+    required bool lowData,
   }) async {
     final videoId = VideoId.parseVideoId(watchUrl.trim());
     if (videoId == null) return null;
@@ -139,11 +153,16 @@ class YtdlWrapperService {
         .where((s) => s.mimeType.contains('mp4'))
         .toList()
       ..sort((a, b) => b.bitrate.compareTo(a.bitrate));
-    final stream = mp4.isNotEmpty
-        ? mp4.first
-        : (info.audioStreams.isNotEmpty
-            ? info.audioStreams.first
-            : (info.videoStreams.isNotEmpty ? info.videoStreams.first : null));
+    final muxed = info.videoStreams.where((s) => s.mimeType.contains('mp4a'));
+    final small = lowData
+        ? lightest(_webmPlays ? info.audioStreams : mp4, (s) => s.bitrate)
+        : null;
+    final stream = small ??
+        (mp4.isNotEmpty
+            ? mp4.first
+            : (info.audioStreams.isNotEmpty
+                ? info.audioStreams.first
+                : (muxed.isNotEmpty ? muxed.first : null)));
     if (stream == null) return null;
 
     return ResolvedAudioStream(
@@ -157,6 +176,7 @@ class YtdlWrapperService {
   static Future<ResolvedAudioStream?> _resolveExplodeAudio(
     String watchUrl, {
     required bool forceRefresh,
+    required bool lowData,
   }) async {
     try {
       final data = await const YtdlWrapperService().fetchStreamingData(
@@ -164,7 +184,13 @@ class YtdlWrapperService {
         useInnerTube: false,
         forceRefresh: forceRefresh,
       );
-      final stream = data?.bestStream ?? data?.fallbackStream;
+      final small = lowData
+          ? lightest(
+              (data?.primaryStreams ?? const [])
+                  .where((s) => _webmPlays || !s.mimeType.contains('webm')),
+              (s) => s.bitrate)
+          : null;
+      final stream = small ?? data?.bestStream ?? data?.fallbackStream;
       if (stream == null) return null;
       return ResolvedAudioStream(
         url: stream.url,
@@ -180,8 +206,8 @@ class YtdlWrapperService {
   /// stream URL or null.
   static Future<String?> fetchFallbackAudioUrl(String videoUrl,
       {bool forceRefresh = false}) async {
-    final resolved =
-        await _resolveExplodeAudio(videoUrl, forceRefresh: forceRefresh);
+    final resolved = await _resolveExplodeAudio(videoUrl,
+        forceRefresh: forceRefresh, lowData: false);
     return resolved?.url;
   }
 

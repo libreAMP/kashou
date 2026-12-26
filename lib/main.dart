@@ -215,7 +215,8 @@ class KashouApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LibraryProvider()),
         ChangeNotifierProvider(
           create: (context) {
-            final rec = RecommendationProvider();
+            final rec =
+                RecommendationProvider(context.read<SettingsProvider>());
             context.read<AudioProvider>().updateRecommendationProvider(rec);
             return rec;
           },

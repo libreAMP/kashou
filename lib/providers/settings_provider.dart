@@ -9,7 +9,8 @@ class SettingsProvider extends ChangeNotifier {
   double _crossfadeDuration = 3.0;
   bool _enableReplayGain = true;
   bool _enableCasting = true;
-  bool _enableAndroidAuto = true;
+  bool _autoplay = true;
+  String _streamQuality = 'high';
   int _bufferSize = 2048;
   String _ytdlBaseUrl = 'https://ytdl-wrapper.onrender.com';
   bool _minimalBottomBar = false;
@@ -25,7 +26,8 @@ class SettingsProvider extends ChangeNotifier {
   double get crossfadeDuration => _crossfadeDuration;
   bool get enableReplayGain => _enableReplayGain;
   bool get enableCasting => _enableCasting;
-  bool get enableAndroidAuto => _enableAndroidAuto;
+  bool get autoplay => _autoplay;
+  String get streamQuality => _streamQuality;
   int get bufferSize => _bufferSize;
   String get ytdlBaseUrl => _ytdlBaseUrl;
   bool get minimalBottomBar => _minimalBottomBar;
@@ -47,7 +49,8 @@ class SettingsProvider extends ChangeNotifier {
       _crossfadeDuration = prefs.getDouble('crossfade_duration') ?? 3.0;
       _enableReplayGain = prefs.getBool('enable_replay_gain') ?? true;
       _enableCasting = prefs.getBool('enable_casting') ?? true;
-      _enableAndroidAuto = prefs.getBool('enable_android_auto') ?? true;
+      _autoplay = prefs.getBool('autoplay') ?? true;
+      _streamQuality = prefs.getString('stream_quality') ?? 'high';
       _bufferSize = prefs.getInt('buffer_size') ?? 2048;
       _ytdlBaseUrl = prefs.getString('ytdl_base_url') ??
           'https://ytdl-wrapper.onrender.com';
@@ -112,10 +115,17 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setEnableAndroidAuto(bool value) async {
-    _enableAndroidAuto = value;
+  Future<void> setAutoplay(bool value) async {
+    _autoplay = value;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('enable_android_auto', value);
+    await prefs.setBool('autoplay', value);
+    notifyListeners();
+  }
+
+  Future<void> setStreamQuality(String value) async {
+    _streamQuality = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('stream_quality', value);
     notifyListeners();
   }
 
