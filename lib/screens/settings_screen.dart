@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../widgets/adaptive_controls.dart';
 import '../widgets/app_scaffold.dart';
@@ -284,6 +286,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: 'Normalize volume across tracks',
               value: settings.enableReplayGain,
               onChanged: settings.setEnableReplayGain,
+            ),
+            if (Platform.isAndroid)
+              SettingsSwitchTile(
+                icon: Icons.fast_forward_rounded,
+                title: 'Skip silence',
+                subtitle: 'Jump over quiet parts in songs',
+                value: settings.skipSilence,
+                onChanged: settings.setSkipSilence,
+              ),
+            SettingsSwitchTile(
+              icon: Icons.content_cut_rounded,
+              title: 'Skip non-music parts',
+              subtitle: 'Uses SponsorBlock on YouTube songs',
+              value: settings.skipNonMusic,
+              onChanged: settings.setSkipNonMusic,
             ),
             ListTile(
               leading: const AppIcon(Icons.data_saver_on_rounded),

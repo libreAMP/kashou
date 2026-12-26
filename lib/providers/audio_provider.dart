@@ -19,6 +19,7 @@ import '../providers/library_provider.dart';
 import '../services/cast_service.dart';
 import '../services/download_manager.dart';
 import '../services/custom_equalizer.dart';
+import '../services/skip_segments.dart';
 import '../models/stream_history_entry.dart';
 import '../utils/toast.dart';
 
@@ -273,6 +274,14 @@ class AudioProvider extends ChangeNotifier {
 
   void updateSettings(SettingsProvider settings) {
     _settingsProvider = settings;
+    _applySkipSilence();
+  }
+
+  void _applySkipSilence() {
+    if (!Platform.isAndroid) return;
+    _audioPlayer
+        ?.setSkipSilenceEnabled(_settingsProvider?.skipSilence ?? false)
+        .ignore();
   }
 
   static const _sessionKey = 'last_session';
@@ -573,6 +582,7 @@ class AudioProvider extends ChangeNotifier {
 
   void _initializePlayer() {
     _configureAudioSession();
+    _applySkipSilence();
 
     CastService.instance.removeListener(_onCastServiceUpdate);
     CastService.instance.addListener(_onCastServiceUpdate);
@@ -581,6 +591,7 @@ class AudioProvider extends ChangeNotifier {
     _playerSubs.add(audioPlayer.positionStream.listen((position) {
       if (_restoredAt != null) return;
       _position = position;
+      _skipNonMusic(position);
       if (_isLoadingTrack &&
           _pendingTrack != null &&
           position > Duration.zero) {
@@ -1074,6 +1085,7 @@ class AudioProvider extends ChangeNotifier {
       notifyListeners();
       _saveSession();
       _prefetchNext();
+      _loadSkips(track);
       // history writes cant be allowed to trip the rollback
       try {
         _addToRecentTracks(track.id);
@@ -1146,6 +1158,7 @@ class AudioProvider extends ChangeNotifier {
       notifyListeners();
       _saveSession();
       _prefetchNext();
+      _loadSkips(track);
       try {
         _addToRecentTracks(track.id);
         _addToStreamHistory(track);
@@ -1200,6 +1213,29 @@ class AudioProvider extends ChangeNotifier {
       );
       notifyListeners();
     });
+  }
+
+  List<SkipSegment> _skips = [];
+
+  Future<void> _loadSkips(Track track) async {
+    _skips = [];
+    final id = _extractVideoId(track.sourceUrl ?? track.path);
+    if (id == null || !(_settingsProvider?.skipNonMusic ?? false)) return;
+    try {
+      final found = await fetchSkipSegments(id);
+      if (_currentTrack?.id == track.id) _skips = List.of(found);
+    } catch (e) {
+      debugPrint('[Audio] skip segments failed: $e');
+    }
+  }
+
+  void _skipNonMusic(Duration position) {
+    final hit =
+        _skips.where((s) => position >= s.from && position < s.to).firstOrNull;
+    if (hit == null || CastService.instance.isCasting) return;
+    _skips.remove(hit);
+    final past = _duration > Duration.zero && hit.to > _duration;
+    audioPlayer.seek(past ? _duration : hit.to);
   }
 
   void _startPlayback() => audioPlayer.play().ignore();
@@ -1480,6 +1516,7 @@ class AudioProvider extends ChangeNotifier {
     _restoredAt = null;
     cancelSleep();
     _saveSession();
+    _skips = [];
     _prefetchTimer?.cancel();
     _playlistSources = null;
     _gaplessIds = [];

@@ -64,6 +64,7 @@ dependencies:
   flutter_media_session: ^3.0.9
   liquid_glass_widgets: ^1.16.1
   connectivity_plus: ^7.3.1
+  crypto: ^3.0.8
 
 dependency_overrides:
   # pub release is broken on ios and macos

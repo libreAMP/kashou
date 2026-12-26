@@ -11,6 +11,8 @@ class SettingsProvider extends ChangeNotifier {
   bool _enableCasting = true;
   bool _autoplay = true;
   String _streamQuality = 'high';
+  bool _skipNonMusic = false;
+  bool _skipSilence = false;
   int _bufferSize = 2048;
   String _ytdlBaseUrl = 'https://ytdl-wrapper.onrender.com';
   bool _minimalBottomBar = false;
@@ -28,6 +30,8 @@ class SettingsProvider extends ChangeNotifier {
   bool get enableCasting => _enableCasting;
   bool get autoplay => _autoplay;
   String get streamQuality => _streamQuality;
+  bool get skipNonMusic => _skipNonMusic;
+  bool get skipSilence => _skipSilence;
   int get bufferSize => _bufferSize;
   String get ytdlBaseUrl => _ytdlBaseUrl;
   bool get minimalBottomBar => _minimalBottomBar;
@@ -51,6 +55,8 @@ class SettingsProvider extends ChangeNotifier {
       _enableCasting = prefs.getBool('enable_casting') ?? true;
       _autoplay = prefs.getBool('autoplay') ?? true;
       _streamQuality = prefs.getString('stream_quality') ?? 'high';
+      _skipNonMusic = prefs.getBool('skip_non_music') ?? false;
+      _skipSilence = prefs.getBool('skip_silence') ?? false;
       _bufferSize = prefs.getInt('buffer_size') ?? 2048;
       _ytdlBaseUrl = prefs.getString('ytdl_base_url') ??
           'https://ytdl-wrapper.onrender.com';
@@ -126,6 +132,20 @@ class SettingsProvider extends ChangeNotifier {
     _streamQuality = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('stream_quality', value);
+    notifyListeners();
+  }
+
+  Future<void> setSkipNonMusic(bool value) async {
+    _skipNonMusic = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('skip_non_music', value);
+    notifyListeners();
+  }
+
+  Future<void> setSkipSilence(bool value) async {
+    _skipSilence = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('skip_silence', value);
     notifyListeners();
   }
 
