@@ -251,7 +251,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
             overlayBar,
             [
               Padding(
-                padding: EdgeInsets.fromLTRB(10, 10, 10, overlayBar ? 10 : 8),
+                padding: usesLiquidGlass(context) && !isDesktop
+                    ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+                    : EdgeInsets.fromLTRB(10, 10, 10, overlayBar ? 10 : 8),
                 child: Row(
                   children: [
                     Hero(
@@ -507,7 +509,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                 padding: widget.embedded
                     ? EdgeInsets.zero
                     : (usesLiquidGlass(context) && !isDesktop)
-                        ? const EdgeInsets.symmetric(horizontal: 20)
+                        ? const EdgeInsets.symmetric(horizontal: 16)
                         : const EdgeInsets.fromLTRB(10, 0, 10, 8),
                 child: barCard,
               ),

@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassSpring, SpringBuilder, VelocitySpringBuilder;
 
 import '../screens/downloads_screen.dart';
 import '../theme/app_theme.dart';
@@ -14,7 +18,7 @@ import 'app_icon.dart';
 double contentBottomInset(BuildContext context, {required bool playing}) {
   final safe = MediaQuery.of(context).padding.bottom;
   if (usesLiquidGlass(context) && !isDesktop) {
-    return safe + 80 + (playing ? 64 : 0) + 8;
+    return safe + 80 + (playing ? 74 : 0) + 8;
   }
   return safe + (playing ? 96 : 24);
 }
@@ -178,56 +182,275 @@ class _PlayerNavBarState extends State<PlayerNavBar>
   }
 
   Widget _buildLiquidGlassBar(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            scheme.surface.withValues(alpha: 0),
-            scheme.surface.withValues(alpha: 0.75),
-          ],
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final tabs = SizedBox(
+      height: 64,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: GlassSurface(
+              borderRadius: BorderRadius.circular(32),
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(4),
+            child: _AppleTabs(
+              items: widget.items,
+              selectedIndex: widget.selectedIndex,
+              onSelected: widget.onDestinationSelected,
+            ),
+          ),
+        ],
+      ),
+    );
+    return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottom + 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedSize(
+                duration: EMotion.fast,
+                curve: EMotion.standard,
+                child: widget.hasPlayer
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: SizedBox(
+                          height: 64,
+                          child: MiniPlayer(
+                            onTap: widget.onPlayerTap,
+                            onDismiss: widget.onPlayerDismiss,
+                            onExpandDragUpdate: widget.onPlayerExpandDragUpdate,
+                            onExpandDragEnd: widget.onPlayerExpandDragEnd,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: tabs,
+              ),
+            ],
+          ),
+        ));
+  }
+}
+
+class _AppleTabs extends StatefulWidget {
+  const _AppleTabs({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<NavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_AppleTabs> createState() => _AppleTabsState();
+}
+
+class _AppleTabsState extends State<_AppleTabs> {
+  bool _held = false;
+  Timer? _settle;
+  double? _drag;
+
+  double get _at => _drag ?? widget.selectedIndex.toDouble();
+
+  void _press() {
+    _settle?.cancel();
+    setState(() => _held = true);
+  }
+
+  void _lift() {
+    _settle = Timer(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _held = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _settle?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.items.length;
+    final active = _at.round();
+    final calm = MediaQuery.disableAnimationsOf(context);
+    return LayoutBuilder(builder: (context, box) {
+      final tab = box.maxWidth / n;
+
+      void follow(Offset finger) {
+        final next = (finger.dx / tab - 0.5).clamp(0.0, n - 1.0);
+        if (next.round() != _at.round()) HapticFeedback.selectionClick();
+        setState(() => _drag = next);
+      }
+
+      Widget row(Widget Function(int i) child) => Row(
+          children: [for (var i = 0; i < n; i++) Expanded(child: child(i))]);
+      final outlined = row((i) => _TabFace(widget.items[i], filled: false));
+      final taps = row(
+        (i) => Semantics(
+          button: true,
+          selected: i == active,
+          label: widget.items[i].label,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onSelected(i),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+
+      return Listener(
+        onPointerDown: (_) => _press(),
+        onPointerUp: (_) => _lift(),
+        onPointerCancel: (_) => _lift(),
+        child: GestureDetector(
+          onHorizontalDragStart: (d) => follow(d.localPosition),
+          onHorizontalDragUpdate: (d) => follow(d.localPosition),
+          onHorizontalDragCancel: () => setState(() => _drag = null),
+          onHorizontalDragEnd: (_) {
+            final target = _at.round();
+            setState(() => _drag = null);
+            if (target != widget.selectedIndex) widget.onSelected(target);
+          },
+          child: VelocitySpringBuilder(
+            value: _at,
+            active: _drag != null,
+            springWhenActive: GlassSpring.interactive(),
+            springWhenReleased:
+                GlassSpring.snappy(duration: const Duration(milliseconds: 350)),
+            builder: (context, at, velocity, _) => SpringBuilder(
+              value: !calm && (_held || (at - _at).abs() > 0.05) ? 1.0 : 0.0,
+              spring: GlassSpring.snappy(
+                  duration: const Duration(milliseconds: 300)),
+              builder: (context, swell, _) {
+                final grow = 8 * swell.clamp(0.0, 1.2);
+                final wobble = calm ? 0.0 : (velocity.abs() / 10).clamp(0, 1);
+                final bubble = RRect.fromRectAndRadius(
+                  Rect.fromCenter(
+                    center: Offset((at + 0.5) * tab, box.maxHeight / 2),
+                    width: (tab + grow * 2) * (1 - wobble * 0.4),
+                    height: (box.maxHeight + grow * 2) * (1 + wobble * 0.24),
+                  ),
+                  Radius.circular(28 + grow),
+                );
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Bubble(shape: bubble, clear: swell.clamp(0.0, 1.0)),
+                    ClipPath(
+                      clipper: _BubbleClip(bubble, inside: false),
+                      child: outlined,
+                    ),
+                    ClipPath(
+                      clipper: _BubbleClip(bubble, inside: true),
+                      child: row((i) => Transform.scale(
+                            scale: 1 + 0.15 * swell.clamp(0.0, 1.0),
+                            child: _TabFace(widget.items[i], filled: true),
+                          )),
+                    ),
+                    taps,
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _BubbleClip extends CustomClipper<Path> {
+  const _BubbleClip(this.bubble, {required this.inside});
+
+  final RRect bubble;
+  final bool inside;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()..addRRect(bubble);
+    if (inside) return path;
+    return path
+      ..fillType = PathFillType.evenOdd
+      ..addRect((Offset.zero & size).expandToInclude(bubble.outerRect));
+  }
+
+  @override
+  bool shouldReclip(_BubbleClip old) => old.bubble != bubble;
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.shape, required this.clear});
+
+  final RRect shape;
+  final double clear;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.all(shape.tlRadius);
+    return Positioned.fromRect(
+      rect: shape.outerRect,
+      child: DecoratedBox(
+        key: const ValueKey('bubble'),
+        decoration: BoxDecoration(
+          color: Color.lerp(Colors.black.withValues(alpha: dark ? 0.55 : 0.06),
+              Colors.white.withValues(alpha: dark ? 0.12 : 0.55), clear),
+          borderRadius: radius,
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Opacity(
+            opacity: clear,
+            child: CustomPaint(
+              painter: GlassRimPainter(radius, dark),
+              child: const SizedBox.expand(),
+            ),
+          ),
         ),
       ),
-      child: GlassTabBar.bottom(
-        tabs: [
-          for (final item in widget.items)
-            GlassTab(
-              label: item.label,
-              icon: AppIcon(switch (item.label) {
-                'Stream' => CupertinoIcons.compass,
-                'Local' => CupertinoIcons.folder,
-                _ => CupertinoIcons.music_albums,
-              }),
-              activeIcon: AppIcon(switch (item.label) {
-                'Stream' => CupertinoIcons.compass_fill,
-                'Local' => CupertinoIcons.folder_fill,
-                _ => CupertinoIcons.music_albums_fill,
-              }),
-            ),
+    );
+  }
+}
+
+class _TabFace extends StatelessWidget {
+  const _TabFace(this.item, {required this.filled});
+
+  final NavItem item;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = filled ? scheme.primary : scheme.onSurface;
+    final icon = switch (item.label) {
+      'Stream' => filled ? CupertinoIcons.compass_fill : CupertinoIcons.compass,
+      'Local' => filled ? CupertinoIcons.folder_fill : CupertinoIcons.folder,
+      _ =>
+        filled ? CupertinoIcons.music_albums_fill : CupertinoIcons.music_albums,
+    };
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          AppIcon(icon, size: 25, color: color),
+          const SizedBox(height: 2),
+          Text(
+            item.label,
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w600, color: color),
+          ),
         ],
-        selectedIndex: widget.selectedIndex,
-        onTabSelected: widget.onDestinationSelected,
-        bottomAccessory: widget.hasPlayer
-            ? MiniPlayer(
-                onTap: widget.onPlayerTap,
-                onDismiss: widget.onPlayerDismiss,
-                onExpandDragUpdate: widget.onPlayerExpandDragUpdate,
-                onExpandDragEnd: widget.onPlayerExpandDragEnd,
-              )
-            : null,
-        bottomAccessoryEnabled: widget.hasPlayer,
-        bottomAccessoryHeight: widget.hasPlayer ? 64 : null,
-        bottomAccessorySpacing: 0,
-        verticalPadding: 8,
-        indicatorColor: Colors.black.withValues(
-            alpha:
-                Theme.of(context).brightness == Brightness.dark ? 0.6 : 0.06),
-        selectedIconColor: scheme.primary,
-        unselectedIconColor: scheme.onSurface,
-        iconSize: 25,
-        labelFontSize: 11,
       ),
     );
   }
