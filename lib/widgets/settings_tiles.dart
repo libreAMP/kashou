@@ -46,7 +46,7 @@ class SettingsSection extends StatelessWidget {
                     ?.copyWith(
                         fontSize: glassSubtitleSize,
                         color: scheme.onSurfaceVariant),
-                child: child,
+                child: Material(type: MaterialType.transparency, child: child),
               ),
           ],
         ),

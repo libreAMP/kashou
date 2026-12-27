@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import 'app_icon.dart';
+import 'round_glass_button.dart';
 
 class BackChip extends StatelessWidget {
   const BackChip({super.key});
@@ -20,7 +20,7 @@ class BackChip extends StatelessWidget {
           heightFactor: 1,
           child: SizedBox.square(
             dimension: 44,
-            child: GlassIconButton(
+            child: RoundGlassButton(
               icon: const AppIcon(CupertinoIcons.chevron_left),
               semanticLabel: 'Back',
               size: 44,

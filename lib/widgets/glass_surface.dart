@@ -1,10 +1,16 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+
+const _vivid = ColorFilter.matrix([
+  0.81, -0.28, -0.03, 0, 128, //
+  -0.08, 0.61, -0.03, 0, 128, //
+  -0.08, -0.28, 0.86, 0, 128, //
+  0, 0, 0, 1, 0, //
+]);
 
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
@@ -39,19 +45,42 @@ class GlassSurface extends StatelessWidget {
     ).withValues(alpha: tintOpacity);
     late Widget glass;
     if (usesLiquidGlass(context)) {
-      glass = GlassContainer(
-        useOwnLayer: true,
-        padding: padding,
-        shape: LiquidRoundedSuperellipse(
-          borderRadius: borderRadius.topLeft.x,
+      final fill = ColoredBox(
+        color: dark
+            ? const Color(0xD12C2C2E)
+            : Color(blur == 0 ? 0xEBFFFFFF : 0xB3FFFFFF),
+        child: CustomPaint(
+          painter: GlassRimPainter(borderRadius, dark),
+          child: Padding(padding: padding, child: child),
         ),
-        settings: GlassThemeData.of(context)
-            .settingsFor(context)
-            ?.copyWith(rimLight: 0, rimShade: 0, edgeAbsorption: 0)
-            .applyTo(const LiquidGlassSettings()),
-        clipBehavior: Clip.antiAlias,
-        child: child,
       );
+      final blurred = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur);
+      glass = ClipRRect(
+        borderRadius: borderRadius,
+        child: blur == 0
+            ? fill
+            : BackdropFilter(
+                filter: dark
+                    ? blurred
+                    : ui.ImageFilter.compose(outer: _vivid, inner: blurred),
+                child: fill,
+              ),
+      );
+      if (!dark) {
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F000000),
+                blurRadius: 16,
+                blurStyle: BlurStyle.outer,
+              ),
+            ],
+          ),
+          child: glass,
+        );
+      }
     } else {
       final sheen = LinearGradient(
         begin: Alignment.topLeft,
@@ -105,4 +134,48 @@ class GlassSurface extends StatelessWidget {
 
     return glass;
   }
+}
+
+class GlassRimPainter extends CustomPainter {
+  const GlassRimPainter(this.radius, this.dark);
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = radius.toRRect(rect);
+    Paint edge(double alpha, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: alpha),
+          Colors.white.withValues(alpha: 0),
+          Colors.white.withValues(alpha: alpha),
+        ],
+      ).createShader(rect);
+
+    canvas.drawRRect(
+        shape,
+        edge(dark ? 0.09 : 0.7, 6)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    if (dark) {
+      canvas.drawRRect(shape.deflate(0.5), edge(0.18, 1));
+      return;
+    }
+    canvas.drawRRect(
+        shape.deflate(0.25),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.5
+          ..color = Colors.black.withValues(alpha: 0.1));
+  }
+
+  @override
+  bool shouldRepaint(GlassRimPainter old) =>
+      old.dark != dark || old.radius != radius;
 }

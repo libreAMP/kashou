@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'app_search_field.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'app_icon.dart';
+import 'round_glass_button.dart';
 
 class M3ESearchBar extends StatelessWidget {
   const M3ESearchBar({
@@ -44,7 +44,8 @@ class M3ESearchBar extends StatelessWidget {
           height: searchFieldHeight,
           child: Row(
             children: [
-              GlassIconButton(
+              RoundGlassButton(
+                size: searchFieldHeight,
                 icon: const AppIcon(Icons.arrow_back_rounded),
                 semanticLabel: 'Back',
                 onPressed: onBack,

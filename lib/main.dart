@@ -140,10 +140,13 @@ void main() async {
 
   // no status/nav bars to tint on desktop
   if (!isDesktop) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: false,
       ),
     );
   }
@@ -160,7 +163,7 @@ void main() async {
           settings: GlassThemeSettings.ios27Light.copyWith(
               rimLight: 0,
               rimShade: 0,
-              glassColor: const Color(0xEBF0F0F3),
+              glassColor: const Color(0xEBFDFDFE),
               thickness: 12,
               refractiveIndex: 1.1,
               lightAngle: 1.5708,
@@ -261,6 +264,20 @@ class KashouApp extends StatelessWidget {
                   darkColorScheme = ColorScheme.fromSeed(
                     seedColor: seed,
                     brightness: Brightness.dark,
+                  );
+                }
+
+                if (themeProvider.appearance == AppAppearance.liquidGlass) {
+                  lightColorScheme = lightColorScheme.copyWith(
+                    surface: const Color(0xFFF2F2F7),
+                    surfaceContainerLowest: Colors.white,
+                    surfaceContainerLow: Colors.white,
+                    surfaceContainer: Colors.white,
+                    surfaceContainerHigh: const Color(0xFFE9E9EE),
+                    surfaceContainerHighest: const Color(0xFFE3E3E8),
+                    onSurface: const Color(0xFF1C1C1E),
+                    onSurfaceVariant: const Color(0xFF636368),
+                    outlineVariant: const Color(0xFFD1D1D6),
                   );
                 }
 

@@ -4,7 +4,6 @@ import '../widgets/app_search_field.dart';
 import '../widgets/player_nav_bar.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -41,6 +40,7 @@ import '../widgets/empty_shape.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
 import '../utils/toast.dart';
+import '../widgets/round_glass_button.dart';
 
 // the skeleton shares these
 const int _quickPicksRows = 4;
@@ -480,7 +480,7 @@ class _StreamScreenState extends State<StreamScreen>
   }
 
   Widget _buildSearchActions(BuildContext context) {
-    if (isDesktop) {
+    if (isWideLayout) {
       return IconButton(
         icon: const AppIcon(Icons.refresh_rounded),
         tooltip: 'Refresh',
@@ -517,7 +517,7 @@ class _StreamScreenState extends State<StreamScreen>
   Widget _buildGlassSearchBar(BuildContext context, bool searching) {
     return _centeredContent(
       Padding(
-        padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+        padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
         child: Row(
           children: [
             Expanded(
@@ -541,14 +541,14 @@ class _StreamScreenState extends State<StreamScreen>
             ),
             if (!searching) ...[
               const SizedBox(width: 8),
-              if (isDesktop)
-                GlassIconButton(
+              if (isWideLayout)
+                RoundGlassButton(
                   size: searchFieldHeight,
                   icon: const AppIcon(CupertinoIcons.refresh),
                   semanticLabel: 'Refresh',
                   onPressed: () => _loadDiscover(refresh: true),
                 ),
-              if (!isDesktop)
+              if (!isWideLayout)
                 ListenableBuilder(
                   listenable: DownloadManager.instance,
                   builder: (context, _) {
@@ -560,7 +560,7 @@ class _StreamScreenState extends State<StreamScreen>
                         .length;
                     return M3EBadge(
                       count: active,
-                      child: GlassIconButton(
+                      child: RoundGlassButton(
                         size: searchFieldHeight,
                         icon: const AppIcon(CupertinoIcons.arrow_down_to_line),
                         semanticLabel: 'Downloads',
@@ -574,9 +574,9 @@ class _StreamScreenState extends State<StreamScreen>
                     );
                   },
                 ),
-              if (!isDesktop) ...[
+              if (!isWideLayout) ...[
                 const SizedBox(width: 8),
-                GlassIconButton(
+                RoundGlassButton(
                   size: searchFieldHeight,
                   icon: const AppIcon(CupertinoIcons.settings),
                   semanticLabel: 'Settings',

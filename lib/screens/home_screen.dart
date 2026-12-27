@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../widgets/app_search_field.dart';
 import '../widgets/player_nav_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
@@ -20,6 +19,7 @@ import '../utils/platform.dart';
 import 'search_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/round_glass_button.dart';
 
 final _query = ValueNotifier<String?>(null);
 final _searchText = TextEditingController();
@@ -81,9 +81,9 @@ class HomeScreen extends StatelessWidget {
                       final results = library.searchTracks(q);
                       return ListView.builder(
                         padding: EdgeInsets.fromLTRB(
-                            8,
+                            16,
                             4,
-                            8,
+                            16,
                             contentBottomInset(context,
                                 playing: showMiniPlayer)),
                         keyboardDismissBehavior:
@@ -155,7 +155,7 @@ class HomeScreen extends StatelessWidget {
         ValueListenableBuilder(
           valueListenable: _query,
           builder: (context, query, _) => Padding(
-            padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+            padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
             child: Row(
               children: [
                 Expanded(
@@ -169,8 +169,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 if (query == null) const SizedBox(width: 8),
-                if (isDesktop && query == null)
-                  GlassIconButton(
+                if (isWideLayout && query == null)
+                  RoundGlassButton(
                     size: searchFieldHeight,
                     icon: const AppIcon(CupertinoIcons.refresh),
                     semanticLabel: 'Refresh library',
@@ -179,8 +179,8 @@ class HomeScreen extends StatelessWidget {
                       listen: false,
                     ).scanLibrary(force: true),
                   ),
-                if (!isDesktop && query == null)
-                  GlassIconButton(
+                if (!isWideLayout && query == null)
+                  RoundGlassButton(
                     size: searchFieldHeight,
                     icon: const AppIcon(CupertinoIcons.settings),
                     semanticLabel: 'Settings',

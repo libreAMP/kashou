@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
 import '../theme/app_theme.dart';
@@ -9,6 +8,7 @@ import '../utils/platform.dart';
 import 'morph_shape.dart';
 import 'now_playing_bars.dart';
 import 'app_icon.dart';
+import 'round_glass_button.dart';
 
 class M3ECoverCard extends StatefulWidget {
   const M3ECoverCard({
@@ -204,13 +204,14 @@ class _PlayAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (usesLiquidGlass(context)) {
-      return GlassIconButton(
+      return RoundGlassButton(
         icon: AppIcon(
           playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
         ),
         semanticLabel: playing ? 'Pause' : 'Play',
         size: size + 6,
         iconSize: size * 0.55,
+        blur: 0,
         onPressed: onTap,
       );
     }

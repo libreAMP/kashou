@@ -20,8 +20,8 @@ class M3EBadge extends StatelessWidget {
       children: [
         child,
         Positioned(
-          top: 6,
-          right: 6,
+          top: 13,
+          right: 13,
           child: Container(
             width: 7,
             height: 7,

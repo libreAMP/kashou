@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
-import 'glass_surface.dart';
 
-double get searchFieldHeight => isDesktop ? 34 : 40;
+double get searchFieldHeight => isDesktop ? 34 : 44;
 
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
@@ -46,12 +45,16 @@ class AppSearchField extends StatelessWidget {
         enabled: enabled,
         borderRadius: BorderRadius.circular(searchFieldHeight / 2),
         backgroundColor: Colors.transparent,
-        style: TextStyle(fontSize: glassTitleSize, color: scheme.onSurface),
+        style: TextStyle(
+            fontSize: glassTitleSize,
+            letterSpacing: 0,
+            color: scheme.onSurface),
         placeholderStyle: TextStyle(
           fontSize: glassTitleSize,
+          letterSpacing: 0,
           color: scheme.onSurface.withValues(alpha: 0.45),
         ),
-        itemColor: scheme.onSurface.withValues(alpha: 0.45),
+        itemColor: scheme.onSurface,
         itemSize: isDesktop ? 16 : 19,
         prefixInsets: const EdgeInsetsDirectional.fromSTEB(14, 0, 4, 1),
         suffixInsets: const EdgeInsetsDirectional.fromSTEB(0, 0, 14, 1),
@@ -62,8 +65,13 @@ class AppSearchField extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: GlassSurface(
-            borderRadius: BorderRadius.circular(searchFieldHeight / 2),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF242426)
+                  : const Color(0x1F767680),
+              borderRadius: BorderRadius.circular(searchFieldHeight / 2),
+            ),
             child: field,
           ),
         ),

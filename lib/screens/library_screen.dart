@@ -6,7 +6,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -38,6 +37,7 @@ import '../widgets/section_header.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/round_glass_button.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -241,7 +241,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (usesLiquidGlass(context)) {
       return _centeredContent(
         Padding(
-          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 12, 8),
+          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
           child: Row(
             children: [
               Expanded(
@@ -256,7 +256,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               ),
               const SizedBox(width: 8),
               if (isDesktop)
-                GlassIconButton(
+                RoundGlassButton(
                   size: searchFieldHeight,
                   icon: const AppIcon(CupertinoIcons.refresh),
                   semanticLabel: 'Rescan library',
@@ -267,7 +267,7 @@ class _LibraryScreenState extends State<LibraryScreen>
                 ),
               if (isDesktop) const SizedBox(width: 8),
               Builder(
-                builder: (buttonContext) => GlassIconButton(
+                builder: (buttonContext) => RoundGlassButton(
                   size: searchFieldHeight,
                   icon: const AppIcon(CupertinoIcons.ellipsis),
                   semanticLabel: 'Library options',
@@ -282,9 +282,9 @@ class _LibraryScreenState extends State<LibraryScreen>
                   },
                 ),
               ),
-              if (!isDesktop) ...[
+              if (!isWideLayout) ...[
                 const SizedBox(width: 8),
-                GlassIconButton(
+                RoundGlassButton(
                   size: searchFieldHeight,
                   icon: const AppIcon(CupertinoIcons.settings),
                   semanticLabel: 'Settings',
