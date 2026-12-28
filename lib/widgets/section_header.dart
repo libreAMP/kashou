@@ -70,14 +70,19 @@ InputDecoration searchDecoration(BuildContext context, String hint,
   );
 }
 
-Widget searchSettingsButton(BuildContext context) {
-  return Padding(
-    padding: const EdgeInsets.only(right: 4),
-    child: IconButton(
-      icon: const AppIcon(Icons.settings_outlined),
-      tooltip: 'Settings',
-      onPressed: () => Navigator.pushNamed(context, '/settings'),
-    ),
+Widget searchRow(BuildContext context, Widget field, {bool settings = true}) {
+  return Row(
+    children: [
+      Expanded(child: field),
+      if (settings && !isWideLayout) ...[
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const AppIcon(Icons.settings_outlined),
+          tooltip: 'Settings',
+          onPressed: () => Navigator.pushNamed(context, '/settings'),
+        ),
+      ],
+    ],
   );
 }
 

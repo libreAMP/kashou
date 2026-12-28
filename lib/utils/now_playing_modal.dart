@@ -7,14 +7,14 @@ import 'platform.dart';
 
 // full-height sheet on mobile, centered dialog on desktop
 Future<void> openNowPlaying(BuildContext context) {
-  if (isWideLayout) {
+  if (isDesktop || isTv) {
     return showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.65),
       builder: (dialogContext) {
         final size = MediaQuery.of(dialogContext).size;
-        final w = math.min(1080.0, math.max(860.0, size.width - 64));
-        final h = math.min(760.0, math.max(600.0, size.height - 64));
+        final w = math.min(1080.0, size.width - 48);
+        final h = math.min(760.0, size.height - 48);
         return Dialog(
           backgroundColor: Colors.transparent,
           insetPadding:

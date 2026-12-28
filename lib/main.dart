@@ -362,18 +362,23 @@ class KashouApp extends StatelessWidget {
                   scaffoldMessengerKey: appMessenger,
                   debugShowCheckedModeBanner: false,
                   themeMode: themeProvider.themeMode,
-                  builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context).copyWith(
-                      navigationMode: isTv
-                          ? NavigationMode.directional
-                          : NavigationMode.traditional,
-                      textScaler: isDesktop && usesLiquidGlass(context)
-                          ? MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 0.92)
-                          : MediaQuery.textScalerOf(context),
-                    ),
-                    child: child!,
-                  ),
+                  builder: (context, child) {
+                    isTablet = isMobile &&
+                        MediaQuery.sizeOf(context).shortestSide >= 600;
+                    return MediaQuery(
+                      data: MediaQuery.of(context).copyWith(
+                        navigationMode: isTv
+                            ? NavigationMode.directional
+                            : NavigationMode.traditional,
+                        textScaler: isDesktop && usesLiquidGlass(context)
+                            ? TextScaler.linear(
+                                MediaQuery.textScalerOf(context).scale(1) *
+                                    0.92)
+                            : MediaQuery.textScalerOf(context),
+                      ),
+                      child: child!,
+                    );
+                  },
                   themeAnimationDuration: const Duration(milliseconds: 900),
                   themeAnimationCurve: Curves.easeInOutCubic,
                   theme: buildKashouTheme(

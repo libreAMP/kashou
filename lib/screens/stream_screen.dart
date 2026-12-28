@@ -445,36 +445,39 @@ class _StreamScreenState extends State<StreamScreen>
     return _centeredContent(
       Padding(
         padding: EdgeInsets.fromLTRB(16, isWideLayout ? 16 : 8, 16, 8),
-        child: DpadFocus(
-          child: SizedBox(
-            height: 56,
-            child: TextField(
-              controller: _searchController,
-              focusNode: _searchFocus,
-              onChanged: _onSearchChanged,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (q) {
-                context.read<SettingsProvider>().addSearchTerm(q);
-                _search(q);
-              },
-              style: Theme.of(context).textTheme.bodyLarge,
-              decoration: searchDecoration(
-                context,
-                'Search songs, artists',
-                suffix: AnimatedSwitcher(
-                  duration: EMotion.fast,
-                  child: searching
-                      ? IconButton(
-                          icon: const AppIcon(Icons.close_rounded),
-                          tooltip: 'Close search',
-                          onPressed: _closeSearch,
-                        )
-                      : _buildSearchActions(context),
+        child: searchRow(
+            context,
+            DpadFocus(
+              child: SizedBox(
+                height: 48,
+                child: TextField(
+                  controller: _searchController,
+                  focusNode: _searchFocus,
+                  onChanged: _onSearchChanged,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (q) {
+                    context.read<SettingsProvider>().addSearchTerm(q);
+                    _search(q);
+                  },
+                  style: Theme.of(context).textTheme.bodyLarge,
+                  decoration: searchDecoration(
+                    context,
+                    'Search songs, artists',
+                    suffix: AnimatedSwitcher(
+                      duration: EMotion.fast,
+                      child: searching
+                          ? IconButton(
+                              icon: const AppIcon(Icons.close_rounded),
+                              tooltip: 'Close search',
+                              onPressed: _closeSearch,
+                            )
+                          : _buildSearchActions(context),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+            settings: !searching),
       ),
     );
   }
@@ -509,7 +512,6 @@ class _StreamScreenState extends State<StreamScreen>
             );
           },
         ),
-        searchSettingsButton(context),
       ],
     );
   }

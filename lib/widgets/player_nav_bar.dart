@@ -824,7 +824,7 @@ class _RailTileState extends State<_RailTile> {
     final content = AnimatedContainer(
       duration: EMotion.fast,
       curve: EMotion.standard,
-      height: glass ? 34 : 42,
+      height: isDesktop ? (glass ? 34 : 42) : 48,
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(glass ? 8 : 21),
@@ -942,7 +942,8 @@ class PlayerDockBar extends StatelessWidget {
         curve: EMotion.standard,
         child: usesLiquidGlass(context)
             ? Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                padding: EdgeInsets.fromLTRB(
+                    16, 4, 16, 14 + MediaQuery.viewPaddingOf(context).bottom),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
@@ -970,10 +971,13 @@ class PlayerDockBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: MiniPlayer(
-                  embedded: true,
-                  onTap: onPlayerTap,
-                  onDismiss: onPlayerDismiss,
+                child: SafeArea(
+                  top: false,
+                  child: MiniPlayer(
+                    embedded: true,
+                    onTap: onPlayerTap,
+                    onDismiss: onPlayerDismiss,
+                  ),
                 ),
               ),
       ),

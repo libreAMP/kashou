@@ -10,7 +10,9 @@ final bool isDesktop =
 
 final bool isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-bool get isWideLayout => isDesktop || isTv;
+bool isTablet = false;
+
+bool get isWideLayout => isDesktop || isTv || isTablet;
 
 bool tvDetected = false;
 

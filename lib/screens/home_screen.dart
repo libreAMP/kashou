@@ -194,28 +194,30 @@ class HomeScreen extends StatelessWidget {
     }
     return _centeredContent(Padding(
       padding: EdgeInsets.fromLTRB(16, isWideLayout ? 16 : 8, 16, 8),
-      child: SizedBox(
-        height: 56,
-        child: TextField(
-          readOnly: true,
-          onTap: openSearch,
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: searchDecoration(
-            context,
-            'Search your music',
-            suffix: isDesktop
-                ? IconButton(
-                    icon: const AppIcon(Icons.refresh_rounded),
-                    tooltip: 'Refresh library',
-                    onPressed: () => Provider.of<LibraryProvider>(
-                      context,
-                      listen: false,
-                    ).scanLibrary(force: true),
-                  )
-                : searchSettingsButton(context),
-          ),
-        ),
-      ),
+      child: searchRow(
+          context,
+          SizedBox(
+            height: 48,
+            child: TextField(
+              readOnly: true,
+              onTap: openSearch,
+              style: Theme.of(context).textTheme.bodyLarge,
+              decoration: searchDecoration(
+                context,
+                'Search your music',
+                suffix: isWideLayout
+                    ? IconButton(
+                        icon: const AppIcon(Icons.refresh_rounded),
+                        tooltip: 'Refresh library',
+                        onPressed: () => Provider.of<LibraryProvider>(
+                          context,
+                          listen: false,
+                        ).scanLibrary(force: true),
+                      )
+                    : null,
+              ),
+            ),
+          )),
     ));
   }
 

@@ -299,31 +299,34 @@ class _LibraryScreenState extends State<LibraryScreen>
     return _centeredContent(
       Padding(
         padding: EdgeInsets.fromLTRB(16, isDesktop ? 16 : 8, 16, 8),
-        child: SizedBox(
-          height: 56,
-          child: TextField(
-            controller: _searchController,
-            style: Theme.of(context).textTheme.bodyLarge,
-            decoration: searchDecoration(
-              context,
-              'Search library',
-              suffix: AnimatedSwitcher(
-                duration: EMotion.fast,
-                child: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const AppIcon(Icons.close_rounded),
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      )
-                    : _buildSearchActions(context),
+        child: searchRow(
+            context,
+            SizedBox(
+              height: 48,
+              child: TextField(
+                controller: _searchController,
+                style: Theme.of(context).textTheme.bodyLarge,
+                decoration: searchDecoration(
+                  context,
+                  'Search library',
+                  suffix: AnimatedSwitcher(
+                    duration: EMotion.fast,
+                    child: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const AppIcon(Icons.close_rounded),
+                            tooltip: 'Clear search',
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : _buildSearchActions(context),
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
               ),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ),
+            settings: _searchController.text.isEmpty),
       ),
     );
   }
@@ -356,7 +359,6 @@ class _LibraryScreenState extends State<LibraryScreen>
             },
           ),
         ),
-        if (!isDesktop) searchSettingsButton(context),
       ],
     );
   }
