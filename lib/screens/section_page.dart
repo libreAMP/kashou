@@ -8,9 +8,9 @@ import 'package:shimmer/shimmer.dart';
 import '../providers/audio_provider.dart';
 import '../models/track.dart';
 import '../theme/radii.dart';
-import '../theme/shapes.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
+import '../widgets/collection_header.dart';
 import '../widgets/m3e_cover_card.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/now_playing_bars.dart';
@@ -345,60 +345,12 @@ class _SectionPageState extends State<SectionPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              usesLiquidGlass(context)
-                  ? SquareArt(url: cover, size: 132, radius: 12)
-                  : ClipPath(
-                      clipper: ShapeBorderClipper(
-                          shape: PolygonBorder(MaterialShapes.cookie12Sided)),
-                      child: SquareArt(url: cover, size: 132, radius: 0),
-                    ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.title,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.6,
-                        height: 1.08,
-                      ),
-                    ),
-                    if (!_loadingItems) ...[
-                      const SizedBox(height: 10),
-                      if (usesLiquidGlass(context))
-                        Text(
-                          '${_items.length} ${_items.isNotEmpty && _items.any((it) => it['playlistId'] != null) ? "items" : "songs"}',
-                          style: TextStyle(
-                              fontSize: glassSubtitleSize,
-                              color: colorScheme.onSurfaceVariant),
-                        )
-                      else
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: colorScheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(rFull),
-                          ),
-                          child: Text(
-                            '${_items.length} ${_items.isNotEmpty && _items.any((it) => it['playlistId'] != null) ? "items" : "songs"}',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+          CollectionHeader(
+            art: SquareArt(url: cover, size: 132, radius: 0),
+            title: widget.title,
+            subtitle: _loadingItems
+                ? null
+                : '${_items.length} ${_items.any((it) => it['playlistId'] != null) ? 'items' : 'songs'}',
           ),
           if (_items.isEmpty ||
               _items.every((it) => it['playlistId'] == null)) ...[

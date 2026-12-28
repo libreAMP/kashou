@@ -13,6 +13,7 @@ import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
+import '../widgets/collection_header.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_list_item.dart';
 import '../widgets/track_options_sheet.dart';
@@ -73,10 +74,7 @@ class _TrackListPageState extends State<TrackListPage> {
         errorBuilder: (_, __, ___) => fallback,
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(rXl),
-      child: SizedBox(width: 180, height: 180, child: img),
-    );
+    return img;
   }
 
   String? _totalMinutes() {
@@ -169,7 +167,12 @@ class _TrackListPageState extends State<TrackListPage> {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
-              leading: const BackChip(),
+              leadingWidth: usesLiquidGlass(context) ? 64 : null,
+              leading: Padding(
+                padding:
+                    EdgeInsets.only(left: usesLiquidGlass(context) ? 8 : 0),
+                child: const BackChip(),
+              ),
               actions: [
                 IconButton(
                   tooltip: isDesktop
@@ -186,11 +189,12 @@ class _TrackListPageState extends State<TrackListPage> {
                     icon: const AppIcon(Icons.more_vert_rounded),
                     onPressed: widget.onOptions,
                   ),
+                const SizedBox(width: 8),
               ],
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(24 + hPad, 0, 24 + hPad, 8),
+                padding: EdgeInsets.fromLTRB(20 + hPad, 4, 20 + hPad, 0),
                 child: isDesktop
                     ? _desktopHeader(context)
                     : _mobileHeader(context),
@@ -198,7 +202,7 @@ class _TrackListPageState extends State<TrackListPage> {
             ),
             if (_grid)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(16 + hPad, 8, 16 + hPad, 32),
+                padding: EdgeInsets.fromLTRB(20 + hPad, 8, 20 + hPad, 32),
                 sliver: SliverGrid(
                   gridDelegate: isDesktop
                       ? const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -224,7 +228,7 @@ class _TrackListPageState extends State<TrackListPage> {
               SliverPadding(
                 // aligns the list content with the header on desktop
                 padding: EdgeInsets.symmetric(
-                    horizontal: hPad + (isDesktop ? 12 : 0)),
+                    horizontal: hPad + (usesLiquidGlass(context) ? 16 : 12)),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) => TrackListItem(
@@ -244,14 +248,18 @@ class _TrackListPageState extends State<TrackListPage> {
     );
   }
 
-  // vertical phone header: centered cover, full-width buttons
   Widget _mobileHeader(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(child: _coverArt(context)),
-        const SizedBox(height: 24),
-        _titleBlock(context),
+        CollectionHeader(
+          art: _coverArt(context),
+          title: widget.title,
+          subtitle: [
+            if (widget.subtitle != null) widget.subtitle!,
+            '${widget.tracks.length} songs',
+            if (_totalMinutes() case final length?) length,
+          ].join(' • '),
+        ),
         const SizedBox(height: 20),
         Row(
           children: [
@@ -271,7 +279,10 @@ class _TrackListPageState extends State<TrackListPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _coverArt(context),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(rXl),
+          child: SizedBox.square(dimension: 180, child: _coverArt(context)),
+        ),
         const SizedBox(width: 32),
         Expanded(
           child: Column(

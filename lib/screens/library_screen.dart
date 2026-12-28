@@ -38,6 +38,7 @@ import '../widgets/empty_shape.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/round_glass_button.dart';
+import '../widgets/stream_song_row.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -65,6 +66,8 @@ class _LibraryScreenState extends State<LibraryScreen>
   ScrollController? _scrollControllerFor(String label) => isDesktop
       ? _tabScrollControllers.putIfAbsent(label, ScrollController.new)
       : null;
+
+  double get _rowInset => usesLiquidGlass(context) ? 16 : 20;
 
   Widget _wrapTabScrollable(ScrollController? controller, Widget child) {
     if (!isDesktop || controller == null) return child;
@@ -581,7 +584,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       controller,
       ListView(
         controller: controller,
-        padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPadding),
+        padding: EdgeInsets.fromLTRB(_rowInset, 16, _rowInset, bottomPadding),
         children: [
           if (onlineTracks.isNotEmpty) ...[
             _buildSectionHeader(
@@ -653,7 +656,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       controller,
       ListView.builder(
         controller: controller,
-        padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPadding),
+        padding: EdgeInsets.fromLTRB(_rowInset, 0, _rowInset, bottomPadding),
         itemCount: tracks.length,
         itemBuilder: (context, index) => TrackListItem(
           track: tracks[index],
@@ -768,7 +771,8 @@ class _LibraryScreenState extends State<LibraryScreen>
           controller,
           ListView.builder(
             controller: controller,
-            padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPadding),
+            padding:
+                EdgeInsets.fromLTRB(_rowInset, 8, _rowInset, bottomPadding),
             itemCount: tracks.length,
             itemBuilder: (context, index) => TrackListItem(
               track: tracks[index],
@@ -804,29 +808,42 @@ class _LibraryScreenState extends State<LibraryScreen>
     final rows = <Widget>[];
     for (var i = 0; i < playlists.length; i++) {
       final playlist = playlists[i];
+      final art = _playlistArt(playlist, Theme.of(context).colorScheme);
+      final count = '${playlist.tracks.length} songs';
+      void options() => _showPlaylistOptions(context, playlist.id);
+      void open() => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => TrackListPage(
+              title: playlist.name,
+              tracks: playlist.tracks,
+              cover: playlist.coverImage,
+              playlistId: playlist.id,
+              onOptions: options,
+            ),
+          ));
+
+      if (usesLiquidGlass(context)) {
+        rows.add(GlassSongRow(
+          leading: art,
+          title: playlist.name,
+          subtitle: count,
+          onTap: open,
+          onMore: options,
+        ));
+        continue;
+      }
       if (i > 0) rows.add(const SizedBox(height: 2));
       rows.add(
         GestureDetector(
-          onSecondaryTapUp: isDesktop
-              ? (_) => _showPlaylistOptions(context, playlist.id)
-              : null,
-          onLongPress: () => _showPlaylistOptions(context, playlist.id),
+          onSecondaryTapUp: isDesktop ? (_) => options() : null,
+          onLongPress: options,
           child: M3EListRow(
             label: playlist.name,
             supportingText: 'Playlist',
-            leading: _playlistArt(playlist, Theme.of(context).colorScheme),
-            trailingText: '${playlist.tracks.length} songs',
+            leading: art,
+            trailingText: count,
             slot: i,
             count: playlists.length,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => TrackListPage(
-                title: playlist.name,
-                tracks: playlist.tracks,
-                cover: playlist.coverImage,
-                playlistId: playlist.id,
-                onOptions: () => _showPlaylistOptions(context, playlist.id),
-              ),
-            )),
+            onTap: open,
           ),
         ),
       );
@@ -836,7 +853,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       controller,
       ListView(
         controller: controller,
-        padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPadding),
+        padding: EdgeInsets.fromLTRB(_rowInset, 16, _rowInset, bottomPadding),
         children: [
           Column(children: rows),
           const SizedBox(height: 24),
