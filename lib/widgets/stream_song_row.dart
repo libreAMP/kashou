@@ -77,7 +77,8 @@ class StreamSongRow extends StatelessWidget {
         onLongPress: onLongPress,
         onSecondaryTap: onSecondaryTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+          padding:
+              EdgeInsets.symmetric(horizontal: 8, vertical: isDesktop ? 4 : 6),
           child: Row(
             children: [
               MorphArt(art: artwork, current: isCurrent, playing: playing),
@@ -117,7 +118,7 @@ class StreamSongRow extends StatelessWidget {
                   to: MaterialShapes.cookie9Sided,
                   morphed: playing,
                   spin: playing,
-                  size: 40,
+                  size: isDesktop ? 34 : 40,
                   color: isCurrent ? scheme.primary : scheme.secondaryContainer,
                   onTap: onTap,
                   child: AnimatedSwitcher(
@@ -132,7 +133,7 @@ class StreamSongRow extends StatelessWidget {
                       color: isCurrent
                           ? scheme.onPrimary
                           : scheme.onSecondaryContainer,
-                      size: 21,
+                      size: isDesktop ? 18 : 21,
                     ),
                   ),
                 ),

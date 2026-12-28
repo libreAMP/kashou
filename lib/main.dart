@@ -43,6 +43,7 @@ import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_scaffold.dart';
 import 'widgets/player_nav_bar.dart';
+import 'widgets/transport_shortcuts.dart';
 
 // nudge the wallpaper seed a bit each launch so it doesnt sit on one shade
 final double _launchHue = Random().nextDouble() * 40 - 20;
@@ -745,7 +746,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           );
         },
       );
-      return AppScaffold(
+      final scaffold = AppScaffold(
         resizeToAvoidBottomInset: false,
         body: usesLiquidGlass(context)
             ? Stack(
@@ -755,6 +756,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 ],
               )
             : Column(children: [Expanded(child: content), dock]),
+      );
+      if (!isDesktop) return scaffold;
+      final audio = context.read<AudioProvider>();
+      return TransportShortcuts(
+        onToggle: () {
+          if (audio.currentTrack != null) audio.togglePlayPause();
+        },
+        onNext: audio.skipNext,
+        onPrevious: audio.skipPrevious,
+        child: scaffold,
       );
     }
 

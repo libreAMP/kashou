@@ -112,7 +112,8 @@ class _TrackListItemState extends State<TrackListItem> {
               child: AnimatedContainer(
                 duration: EMotion.fast,
                 curve: EMotion.standard,
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 8, vertical: isDesktop ? 4 : 6),
                 decoration: BoxDecoration(
                   color: isCurrent
                       ? colorScheme.secondaryContainer
@@ -217,7 +218,13 @@ class _TrackListItemState extends State<TrackListItem> {
       ),
       current: isCurrent,
       playing: isPlaying,
-      size: isTv ? 60 : 52,
+      size: isTv
+          ? 60
+          : isDesktop
+              ? 44
+              : usesLiquidGlass(context)
+                  ? 48
+                  : 52,
     );
   }
 

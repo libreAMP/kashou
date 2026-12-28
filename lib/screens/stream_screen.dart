@@ -1382,7 +1382,7 @@ class _StreamScreenState extends State<StreamScreen>
         return StreamSongRow(
           artwork: SquareArt(
             url: _videoThumb(video),
-            size: 52,
+            size: isDesktop ? 44 : 52,
             radius: 16,
           ),
           title: video['title'] as String? ?? 'Unknown',

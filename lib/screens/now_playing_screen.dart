@@ -1566,11 +1566,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(
-              width: 46,
-              height: 46,
+              width: isDesktop ? 38 : 46,
+              height: isDesktop ? 38 : 46,
               child: AppIcon(
                 icon,
-                size: 24,
+                size: isDesktop ? 20 : 24,
                 color: Colors.white.withValues(alpha: active ? 1 : 0.85),
               ),
             ),
@@ -1793,10 +1793,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               setState(() => _seekDown = v ? (prev ? -1 : 1) : 0),
           onTap: onTap,
           child: SizedBox(
-            width: 72,
-            height: 64,
+            width: isDesktop ? 56 : 72,
+            height: isDesktop ? 48 : 64,
             child: AppIcon(icon,
-                size: 30, color: colorScheme.onSecondaryContainer),
+                size: isDesktop ? 24 : 30,
+                color: colorScheme.onSecondaryContainer),
           ),
         ),
       ),
@@ -1848,7 +1849,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           to: MaterialShapes.cookie9Sided,
           morphed: isPlaying,
           spin: isPlaying,
-          size: 96,
+          size: isDesktop ? 72 : 96,
           color: colorScheme.primary,
           onTap: isLoading ? null : audio.togglePlayPause,
           child: AnimatedSwitcher(
@@ -1869,7 +1870,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 : AppIcon(
                     isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     key: ValueKey(isPlaying),
-                    size: 44,
+                    size: isDesktop ? 34 : 44,
                     color: colorScheme.onPrimary,
                   ),
           ),
@@ -2005,8 +2006,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               duration: EMotion.medium,
               curve: EMotion.emphasized,
               margin: const EdgeInsets.symmetric(horizontal: 2.5),
-              padding: EdgeInsets.symmetric(
-                  horizontal: active ? 17 : 11, vertical: 11),
+              padding: isDesktop
+                  ? EdgeInsets.symmetric(
+                      horizontal: active ? 13 : 8, vertical: 8)
+                  : EdgeInsets.symmetric(
+                      horizontal: active ? 17 : 11, vertical: 11),
               decoration: BoxDecoration(
                 color: active
                     ? colorScheme.primaryContainer
