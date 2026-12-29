@@ -1,12 +1,29 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:xml/xml.dart';
+
+class LyricWord {
+  const LyricWord(this.start, this.end, this.from, this.to);
+
+  final Duration start;
+  final Duration end;
+  final int from;
+  final int to;
+
+  double progress(Duration now) {
+    if (now <= start) return 0;
+    if (now >= end) return 1;
+    return (now - start).inMicroseconds / (end - start).inMicroseconds;
+  }
+}
 
 class LyricLine {
-  LyricLine(this.time, this.text);
+  LyricLine(this.time, this.text, [this.words = const []]);
 
   final Duration time;
   final String text;
+  final List<LyricWord> words;
 }
 
 class LyricsResult {
@@ -54,6 +71,10 @@ class LyricsService {
     final hit = _cache[key];
     if (hit != null) return hit;
 
+    final timed = await _wordTimed(t, a, secs);
+    final retry = timed?.failed ?? false;
+    if (timed != null && !retry) return _cache[key] = timed;
+
     Map<String, dynamic>? json;
     try {
       var resp = await http
@@ -85,13 +106,88 @@ class LyricsService {
     } catch (_) {
       return LyricsResult(failed: true);
     }
-    if (json == null) return _cache[key] = LyricsResult();
+    if (json == null) {
+      return retry ? LyricsResult(failed: true) : _cache[key] = LyricsResult();
+    }
     final synced = json['syncedLyrics'] as String?;
     final plain = json['plainLyrics'] as String? ?? '';
-    return _cache[key] = LyricsResult(
+    final res = LyricsResult(
       lines: synced != null ? _parseLrc(synced) : const [],
       plain: plain,
     );
+    return retry ? res : _cache[key] = res;
+  }
+
+  static Future<LyricsResult?> _wordTimed(
+      String title, String artist, int secs) async {
+    try {
+      final resp = await http
+          .get(
+            Uri.https('lyrics-api.boidu.dev', '/getLyrics', {
+              's': title,
+              'a': artist,
+              if (secs > 0) 'd': '$secs',
+            }),
+            headers: _ua,
+          )
+          .timeout(const Duration(seconds: 8));
+      if (resp.statusCode == 429 || resp.statusCode >= 500) {
+        return LyricsResult(failed: true);
+      }
+      if (resp.statusCode != 200) return null;
+      final json = jsonDecode(utf8.decode(resp.bodyBytes)) as Map;
+      final lines = parseTtml(json['ttml'] as String, secs: secs);
+      return lines.isEmpty ? null : LyricsResult(lines: lines);
+    } catch (_) {
+      return LyricsResult(failed: true);
+    }
+  }
+
+  static Duration _clock(String? stamp) {
+    final secs = stamp!
+        .split(':')
+        .fold<double>(0, (sum, part) => sum * 60 + double.parse(part));
+    return Duration(microseconds: (secs * 1e6).round());
+  }
+
+  static List<LyricLine> parseTtml(String ttml, {int secs = 0}) {
+    final body = XmlDocument.parse(ttml).findAllElements('body').first;
+    final length = body.getAttribute('dur');
+    if (secs > 0 &&
+        length != null &&
+        (_clock(length).inSeconds - secs).abs() > 2) {
+      return const [];
+    }
+
+    final out = <LyricLine>[];
+    for (final p in body.findAllElements('p')) {
+      final text = StringBuffer();
+      final words = <LyricWord>[];
+      void walk(XmlNode node) {
+        for (final child in node.children) {
+          if (child is XmlText) {
+            if (child.value.trim().isEmpty && text.isNotEmpty) text.write(' ');
+          } else if (child is XmlElement) {
+            if (child.getAttribute('begin') == null) {
+              if (text.isNotEmpty) text.write(' ');
+              walk(child);
+              continue;
+            }
+            final start = _clock(child.getAttribute('begin'));
+            if (words.isNotEmpty && start < words.last.start) continue;
+            final from = text.length;
+            text.write(child.innerText);
+            words.add(LyricWord(
+                start, _clock(child.getAttribute('end')), from, text.length));
+          }
+        }
+      }
+
+      walk(p);
+      if (words.isEmpty) continue;
+      out.add(LyricLine(words.first.start, text.toString().trimRight(), words));
+    }
+    return out..sort((a, b) => a.time.compareTo(b.time));
   }
 
   static List<LyricLine> _parseLrc(String lrc) {

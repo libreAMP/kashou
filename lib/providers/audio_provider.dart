@@ -114,6 +114,8 @@ class AudioProvider extends ChangeNotifier {
   Duration get position => CastService.instance.isCasting
       ? CastService.instance.castPosition
       : _position;
+  Duration get smoothPosition =>
+      CastService.instance.isCasting ? position : audioPlayer.position;
   Duration get bufferedPosition => _bufferedPosition;
   Duration get duration => _duration;
   bool get isLoadingTrack => _isLoadingTrack;

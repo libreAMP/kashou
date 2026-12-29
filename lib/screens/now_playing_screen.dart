@@ -27,6 +27,7 @@ import '../theme/app_theme.dart';
 import '../widgets/adaptive_controls.dart';
 import '../widgets/glass_surface.dart';
 import '../widgets/loading_indicator.dart';
+import '../widgets/lyrics_view.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/pressable.dart';
 import '../widgets/scrolling_text.dart';
@@ -139,10 +140,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   Widget _buildLyricsView(
       BuildContext context, AudioProvider audio, Track track) {
-    return _LyricsView(
-      audio: audio,
-      track: track,
+    return LyricsView(
       lyrics: _lyrics,
+      position: () => audio.smoothPosition,
+      playing: audio.isPlaying,
+      onSeek: audio.seek,
     );
   }
 
@@ -2814,175 +2816,5 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     }
 
     return null;
-  }
-}
-
-class _LyricsView extends StatefulWidget {
-  final AudioProvider audio;
-  final Track track;
-  final LyricsResult? lyrics;
-
-  const _LyricsView({
-    required this.audio,
-    required this.track,
-    required this.lyrics,
-  });
-
-  @override
-  State<_LyricsView> createState() => _LyricsViewState();
-}
-
-class _LyricsViewState extends State<_LyricsView> {
-  final _scroll = ScrollController();
-  final Map<int, GlobalKey> _keys = {};
-  StreamSubscription<Duration>? _sub;
-  Timer? _timer;
-  int _active = -1;
-
-  @override
-  void initState() {
-    super.initState();
-    _bind();
-    _sync(widget.audio.position);
-  }
-
-  void _bind() {
-    _sub?.cancel();
-    _timer?.cancel();
-    _sub = widget.audio.audioPlayer.positionStream.listen((pos) {
-      if (mounted) _sync(pos);
-    });
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!mounted) return;
-      if (widget.audio.isPlaying) {
-        _sync(widget.audio.position);
-      }
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _LyricsView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.track.id != widget.track.id) {
-      _active = -1;
-      _keys.clear();
-      _bind();
-    }
-    _sync(widget.audio.position);
-  }
-
-  @override
-  void dispose() {
-    _sub?.cancel();
-    _timer?.cancel();
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _sync(Duration pos) {
-    final lines = widget.lyrics?.lines;
-    if (lines == null || lines.isEmpty) return;
-
-    final adjusted = pos + const Duration(milliseconds: 120);
-    var active = -1;
-    for (var i = 0; i < lines.length; i++) {
-      if (lines[i].time <= adjusted) {
-        active = i;
-      } else {
-        break;
-      }
-    }
-
-    if (active != _active) {
-      setState(() => _active = active);
-      if (active >= 0) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          final ctx = _keys[active]?.currentContext;
-          if (ctx != null) {
-            Scrollable.ensureVisible(
-              ctx,
-              alignment: 0.45,
-              duration: const Duration(milliseconds: 320),
-              curve: Curves.easeOutCubic,
-            );
-          }
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final res = widget.lyrics;
-    if (res == null) {
-      return const Center(child: KashouLoader());
-    }
-    if (res.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'No lyrics found',
-            style: Theme.of(context)
-                .textTheme
-                .titleMedium
-                ?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-        ),
-      );
-    }
-    if (res.lines.isEmpty) {
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          res.plain,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.6),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(24, 40, 24, 60),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < res.lines.length; i++)
-            _line(context, res.lines[i], i, i == _active, scheme),
-        ],
-      ),
-    );
-  }
-
-  Widget _line(
-    BuildContext context,
-    LyricLine line,
-    int index,
-    bool isActive,
-    ColorScheme scheme,
-  ) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => widget.audio.seek(line.time),
-        child: Container(
-          key: _keys.putIfAbsent(index, () => GlobalKey()),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                  fontSize: isActive ? 22 : 17,
-                  color: isActive ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-            child: Text(line.text),
-          ),
-        ),
-      ),
-    );
   }
 }

@@ -65,6 +65,7 @@ dependencies:
   liquid_glass_widgets: ^1.16.1
   connectivity_plus: ^7.3.1
   crypto: ^3.0.8
+  xml: ^6.6.1
 
 dependency_overrides:
   # pub release is broken on ios and macos
