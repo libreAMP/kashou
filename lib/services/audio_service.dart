@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/track.dart';
 import 'cast_service.dart';
+import 'media_library.dart';
 
 // the buffer size setting maps to player buffer durations, set at construction
 AudioLoadConfiguration _loadConfigFor(int bufferSize) {
@@ -120,6 +121,9 @@ class AudioPlayerService {
           androidStopForegroundOnPause: true,
           androidShowNotificationBadge: true,
           androidNotificationIcon: 'drawable/ic_stat_kashou',
+          androidBrowsableRootExtras: {
+            'android.media.browse.SEARCH_SUPPORTED': true,
+          },
         ),
       );
     } catch (e) {
@@ -211,12 +215,17 @@ class AudioPlayerHandler extends BaseAudioHandler
 
   void refresh() => playbackState.add(_transformEvent(_player.playbackEvent));
 
+  static const _voiceActions = {
+    MediaAction.playFromMediaId,
+    MediaAction.playFromSearch,
+  };
+
   PlaybackState _transformEvent(PlaybackEvent event) {
     // os keeps the session alive on stale controls
     if (mediaItem.value == null) {
       return PlaybackState(
         controls: const [],
-        systemActions: const {},
+        systemActions: _voiceActions,
         processingState: AudioProcessingState.idle,
         playing: false,
       );
@@ -230,6 +239,8 @@ class AudioPlayerHandler extends BaseAudioHandler
         MediaControl.skipToNext,
       ],
       systemActions: const {
+        ..._voiceActions,
+        MediaAction.skipToQueueItem,
         MediaAction.seek,
         MediaAction.seekForward,
         MediaAction.seekBackward,
@@ -298,7 +309,7 @@ class AudioPlayerHandler extends BaseAudioHandler
     playbackState.add(
       PlaybackState(
         controls: const [],
-        systemActions: const {},
+        systemActions: _voiceActions,
         processingState: AudioProcessingState.idle,
         playing: false,
       ),
@@ -310,6 +321,41 @@ class AudioPlayerHandler extends BaseAudioHandler
   Future<void> seek(Duration position) => CastService.instance.isCasting
       ? CastService.instance.seek(position)
       : _player.seek(position);
+
+  @override
+  Future<List<MediaItem>> getChildren(String parentMediaId,
+          [Map<String, dynamic>? options]) =>
+      MediaLibrary.instance.children(parentMediaId);
+
+  @override
+  Future<List<MediaItem>> search(String query,
+          [Map<String, dynamic>? extras]) =>
+      MediaLibrary.instance.search(query);
+
+  @override
+  Future<void> playFromMediaId(String mediaId,
+      [Map<String, dynamic>? extras]) async {
+    if (!await MediaLibrary.instance.playId(mediaId)) {
+      _fail('Couldnt play that');
+    }
+  }
+
+  @override
+  Future<void> playFromSearch(String query,
+      [Map<String, dynamic>? extras]) async {
+    if (!await MediaLibrary.instance.playSearch(query)) {
+      _fail('Couldnt find $query');
+    }
+  }
+
+  @override
+  Future<void> skipToQueueItem(int index) =>
+      MediaLibrary.instance.skipTo(index);
+
+  void _fail(String message) => playbackState.add(playbackState.value.copyWith(
+        processingState: AudioProcessingState.error,
+        errorMessage: message,
+      ));
 
   @override
   Future<void> skipToNext() async {

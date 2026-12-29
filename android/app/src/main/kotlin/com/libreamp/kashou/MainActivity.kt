@@ -1,9 +1,13 @@
 package com.libreamp.kashou
 
+import android.app.SearchManager
+import android.content.Intent
 import android.media.audiofx.Equalizer
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Virtualizer
+import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -22,12 +26,17 @@ class MainActivity : AudioServiceActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingLink = intent?.data?.toString()
+        pendingLink = linkOf(intent)
+    }
+
+    private fun linkOf(intent: Intent?): String? {
+        if (intent?.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return intent?.data?.toString()
+        return "kashou://play?q=" + Uri.encode(intent.getStringExtra(SearchManager.QUERY) ?: "")
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        intent.data?.toString()?.let {
+        linkOf(intent)?.let {
             pendingLink = it
             intentChannel?.invokeMethod("link", it)
         }

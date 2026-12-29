@@ -54,6 +54,24 @@ class Track {
     this.views,
   });
 
+  factory Track.fromVideo(Map<String, dynamic> video) {
+    final id = video['id']?.toString() ?? '';
+    final url =
+        video['url'] as String? ?? 'https://www.youtube.com/watch?v=$id';
+    return Track(
+      id: id,
+      title: video['title'] as String? ?? 'Unknown',
+      artist: video['channel'] as String? ?? 'Unknown',
+      album: '',
+      path: url,
+      sourceUrl: url,
+      duration: Duration(seconds: video['duration'] as int? ?? 0),
+      artistId: video['artistId'] as String?,
+      views: video['views'] as String?,
+      thumbnailUrl: video['thumbnail'] as String?,
+    );
+  }
+
   Track copyWith({
     String? id,
     String? title,

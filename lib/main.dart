@@ -18,6 +18,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
+import 'services/media_library.dart';
 import 'services/tray_service.dart';
 import 'dart:io';
 import 'dart:math';
@@ -217,7 +218,15 @@ class KashouApp extends StatelessWidget {
             return audio ?? AudioProvider(settingsProvider: settings);
           },
         ),
-        ChangeNotifierProvider(create: (_) => LibraryProvider()),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (context) {
+            final library = LibraryProvider();
+            MediaLibrary.instance
+                .attach(context.read<AudioProvider>(), library);
+            return library;
+          },
+        ),
         ChangeNotifierProvider(
           create: (context) {
             final rec =
@@ -482,8 +491,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       final audioProvider = Provider.of<AudioProvider>(context, listen: false);
       audioProvider.addListener(_onAudioProviderChange);
     });
-    // deep-link intent channel only exists on the android host
-    if (Platform.isAndroid) {
+    if (isMobile) {
       const channel = MethodChannel('com.libreamp.kashou/intent');
       channel.setMethodCallHandler((call) async {
         if (call.method == 'link' && call.arguments is String) {
@@ -503,6 +511,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _handleLink(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
+    if (uri.scheme == 'kashou') {
+      final query = uri.queryParameters['q'] ?? '';
+      MediaLibrary.instance.playSearch(query).then((ok) {
+        if (!ok) showToast('Couldnt find $query');
+      });
+      return;
+    }
     final id = VideoId.parseVideoId(url);
     final list = uri.queryParameters['list'];
     if (id != null && id.isNotEmpty) {
@@ -558,19 +573,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     await library.importPlaylist(
       name,
       [
-        for (final s in songs)
-          Track(
-            id: s['id'] as String? ?? '',
-            title: s['title'] as String? ?? 'Unknown',
-            artist: s['channel'] as String? ?? 'Unknown',
-            album: '',
-            path: s['url'] as String? ??
-                'https://www.youtube.com/watch?v=${s['id']}',
-            sourceUrl: s['url'] as String? ??
-                'https://www.youtube.com/watch?v=${s['id']}',
-            duration: Duration(seconds: s['duration'] as int? ?? 0),
-            thumbnailUrl: s['thumbnail'] as String?,
-          ),
+        for (final s in songs) Track.fromVideo(s),
       ],
       coverImage: cover,
     );

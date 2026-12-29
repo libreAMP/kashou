@@ -72,6 +72,11 @@
                 <data android:mimeType="audio/*"/>
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -94,6 +99,11 @@
             </intent-filter>
         </service>
         
+        <provider
+            android:name=".ArtProvider"
+            android:authorities="com.libreamp.kashou.art"
+            android:exported="true"/>
+
         <receiver 
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">

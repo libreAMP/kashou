@@ -48,10 +48,10 @@ class LibraryProvider extends ChangeNotifier {
   Set<String> get favoriteTrackIds => _favoriteIds;
   List<Track> get favoriteTracks => _favoriteTracks;
 
+  late final Future<void> loaded;
+
   LibraryProvider() {
-    _loadLibrary();
-    _loadFavorites();
-    _loadPlaylists();
+    loaded = Future.wait([_loadLibrary(), _loadFavorites(), _loadPlaylists()]);
   }
 
   Future<void> _loadPlaylists() async {
