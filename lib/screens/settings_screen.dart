@@ -65,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SliverList(
             delegate: SliverChildListDelegate([
               ...sections,
-              const SizedBox(height: 32),
+              SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
             ]),
           ),
       ],

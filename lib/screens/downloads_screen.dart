@@ -99,7 +99,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 ),
               ),
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverToBoxAdapter(
+                child: SizedBox(
+                    height: 24 + MediaQuery.paddingOf(context).bottom)),
           ],
         );
       },

@@ -368,6 +368,8 @@ class KashouApp extends StatelessWidget {
                         MediaQuery.sizeOf(context).shortestSide >= 600;
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
+                        disableAnimations: themeProvider.reduceAnimations ||
+                            MediaQuery.disableAnimationsOf(context),
                         navigationMode: isTv
                             ? NavigationMode.directional
                             : NavigationMode.traditional,

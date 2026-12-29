@@ -298,7 +298,21 @@ class PersonalizationScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 32),
+        Consumer<ThemeProvider>(
+          builder: (context, theme, child) => SettingsSection(
+            title: 'Motion',
+            children: [
+              SettingsSwitchTile(
+                icon: Icons.motion_photos_off_rounded,
+                title: 'Reduce animations',
+                subtitle: 'Turns off bouncy, spinning and wavy effects',
+                value: theme.reduceAnimations,
+                onChanged: theme.setReduceAnimations,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
       ]),
     );
   }

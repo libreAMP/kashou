@@ -144,6 +144,7 @@ final Map<IconData, IconData> _sf = {
   Icons.lyrics_outlined: CupertinoIcons.quote_bubble,
   Icons.delete_outline: CupertinoIcons.delete,
   Icons.delete: CupertinoIcons.delete,
+  Icons.motion_photos_off_rounded: CupertinoIcons.slowmo,
   Icons.contrast_rounded: CupertinoIcons.circle_lefthalf_fill,
   Icons.cloud_outlined: CupertinoIcons.cloud,
   Icons.calendar_today: CupertinoIcons.calendar,

@@ -28,7 +28,9 @@ class _SquigglySliderState extends State<SquigglySlider>
   late final AnimationController _squeeze;
   double? _dragValue;
 
-  bool get _wavy => widget.animate && _dragValue == null;
+  bool _calm = false;
+
+  bool get _wavy => widget.animate && !_calm && _dragValue == null;
 
   @override
   void initState() {
@@ -46,7 +48,6 @@ class _SquigglySliderState extends State<SquigglySlider>
       vsync: this,
       duration: const Duration(milliseconds: 160),
     );
-    _sync();
   }
 
   void _sync() {
@@ -60,6 +61,13 @@ class _SquigglySliderState extends State<SquigglySlider>
       });
       if (_dragValue != null) _squeeze.forward();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _calm = MediaQuery.disableAnimationsOf(context);
+    _sync();
   }
 
   @override
