@@ -71,8 +71,21 @@ class _MoodCategoryScreenState extends State<MoodCategoryScreen> {
           ? const Center(child: KashouLoader())
           : _shelves.isEmpty
               ? Center(
-                  child: Text('Nothing here right now',
-                      style: Theme.of(context).textTheme.bodyMedium))
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Nothing here right now',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _loading = true);
+                          _load();
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
               : isDesktop
                   ? _buildDesktopBody()
                   : ListView.builder(

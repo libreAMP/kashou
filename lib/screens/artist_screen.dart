@@ -97,20 +97,27 @@ class _ArtistScreenState extends State<ArtistScreen> {
                 AppIcon(Icons.person_off_rounded,
                     size: 56, color: scheme.onSurfaceVariant),
                 const SizedBox(height: 16),
-                Text('No artist page',
+                Text(
+                    _artist == null
+                        ? 'Couldnt load this artist'
+                        : 'No artist page',
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text(
-                  '$name doesn\'t have an artist page on YouTube Music.',
+                  _artist == null
+                      ? 'Check your connection and try again.'
+                      : '$name doesn\'t have an artist page on YouTube Music.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
                       .bodyMedium
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
+                if (_artist == null)
+                  TextButton(onPressed: _refresh, child: const Text('Retry')),
               ],
             ),
           ),

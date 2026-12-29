@@ -1419,7 +1419,7 @@ class _StreamScreenState extends State<StreamScreen>
                   subtitle: Text(channel,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                const Divider(height: 1),
+                const SizedBox(height: 4),
                 SheetTile(
                   leading: const AppIcon(Icons.play_arrow_rounded),
                   title: const Text('Play'),

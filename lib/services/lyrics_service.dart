@@ -10,10 +10,11 @@ class LyricLine {
 }
 
 class LyricsResult {
-  LyricsResult({this.lines = const [], this.plain = ''});
+  LyricsResult({this.lines = const [], this.plain = '', this.failed = false});
 
   final List<LyricLine> lines;
   final String plain;
+  final bool failed;
 
   bool get isEmpty => lines.isEmpty && plain.trim().isEmpty;
 }
@@ -22,37 +23,72 @@ class LyricsService {
   static const _ua = {'User-Agent': 'kashou/1.0'};
   static final RegExp _lrcTime = RegExp(r'\[(\d+):(\d+)(?:[.:](\d+))?\]');
 
-  static Future<LyricsResult> fetch(String title, String artist) async {
+  static final _cache = <String, LyricsResult>{};
+  static final _junk = RegExp(
+      r'\s*[(\[][^)\]]*(official|video|audio|lyric|visualizer|\bmv\b|\bhd\b|\b4k\b|remaster)[^)\]]*[)\]]',
+      caseSensitive: false);
+
+  static final _edition = RegExp(
+      r'^(\d{4} )?(live|remaster(ed)?|acoustic|radio edit|single|album|demo|mono|stereo|bonus|extended|original)\b',
+      caseSensitive: false);
+
+  static Future<LyricsResult> fetch(String title, String artist,
+      {Duration? duration}) async {
+    var t = title.replaceAll(_junk, '').trim();
+    var a = artist
+        .replaceAll(RegExp(r'\s*-\s*Topic$|VEVO$', caseSensitive: false), '')
+        .trim();
+    final dash = t.indexOf(' - ');
+    if (dash > 0) {
+      final left = t.substring(0, dash).trim();
+      final right = t.substring(dash + 3).trim();
+      if (_edition.hasMatch(right) && left.toLowerCase() != a.toLowerCase()) {
+        t = left;
+      } else {
+        a = left;
+        t = right;
+      }
+    }
+    final secs = duration?.inSeconds ?? 0;
+    final key = '$a|$t|$secs';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+
     Map<String, dynamic>? json;
     try {
-      var resp = await http.get(
-        Uri.https('lrclib.net', '/api/get', {
-          'artist_name': artist,
-          'track_name': title,
-        }),
-        headers: _ua,
-      );
+      var resp = await http
+          .get(
+            Uri.https('lrclib.net', '/api/get', {
+              'artist_name': a,
+              'track_name': t,
+              if (secs > 0) 'duration': '$secs',
+            }),
+            headers: _ua,
+          )
+          .timeout(const Duration(seconds: 10));
       if (resp.statusCode == 200) {
         json = jsonDecode(resp.body) as Map<String, dynamic>;
       } else {
-        final search = await http.get(
-          Uri.https('lrclib.net', '/api/search', {'q': '$title $artist'}),
-          headers: _ua,
-        );
-        if (search.statusCode == 200) {
-          final list = jsonDecode(search.body) as List;
-          if (list.isNotEmpty) {
-            json = list.first as Map<String, dynamic>;
-          }
-        }
+        final search = await http
+            .get(
+              Uri.https('lrclib.net', '/api/search', {'q': '$t $a'}),
+              headers: _ua,
+            )
+            .timeout(const Duration(seconds: 10));
+        if (search.statusCode != 200) return LyricsResult(failed: true);
+        final list = (jsonDecode(search.body) as List)
+            .cast<Map<String, dynamic>>()
+            .where((m) =>
+                secs == 0 || ((m['duration'] as num? ?? 0) - secs).abs() <= 5);
+        json = list.firstOrNull;
       }
     } catch (_) {
-      return LyricsResult();
+      return LyricsResult(failed: true);
     }
-    if (json == null) return LyricsResult();
+    if (json == null) return _cache[key] = LyricsResult();
     final synced = json['syncedLyrics'] as String?;
     final plain = json['plainLyrics'] as String? ?? '';
-    return LyricsResult(
+    return _cache[key] = LyricsResult(
       lines: synced != null ? _parseLrc(synced) : const [],
       plain: plain,
     );

@@ -81,7 +81,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Timer? _seekFlashTimer;
   bool _lyricsOpen = false;
   LyricsResult? _lyrics;
-  String? _lyricsForId;
+  (String, int)? _lyricsFor;
+
+  (String, int) _lyricsKey(Track t) => (t.id, t.duration.inSeconds);
 
   @override
   void dispose() {
@@ -95,11 +97,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return;
     }
     setState(() => _lyricsOpen = true);
-    if (_lyrics == null) {
-      final res = await LyricsService.fetch(track.title, track.artist);
-      if (!mounted) return;
-      setState(() => _lyrics = res);
-    }
+    _loadLyrics(track);
+  }
+
+  Future<void> _loadLyrics(Track track) async {
+    final res = await LyricsService.fetch(track.title, track.artist,
+        duration: track.duration);
+    if (!mounted || _lyricsFor != _lyricsKey(track)) return;
+    setState(() => _lyrics = res);
   }
 
   Widget _miniArt(Track track) {
@@ -191,11 +196,11 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             return const Center(child: Text('No track playing'));
           }
 
-          if (_lyricsForId != track.id) {
-            _lyricsForId = track.id;
+          if (_lyricsFor != _lyricsKey(track)) {
+            _lyricsFor = _lyricsKey(track);
             _scrub = null;
             _lyrics = null;
-            _lyricsOpen = false;
+            if (_lyricsOpen) _loadLyrics(track);
           }
 
           final mediaQuery = MediaQuery.of(context);
@@ -2035,8 +2040,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   String _trackSourceLabel(Track? track) {
     if (track == null) return '';
     if (track.isOnline) return 'YouTube';
-    final codec = track.codec?.trim().toUpperCase() ?? '';
-    return codec;
+    final saved =
+        DownloadManager.instance.jobs.any((j) => j.track.path == track.path);
+    return saved ? 'Downloaded' : 'Local';
   }
 
   String _formatDuration(Duration duration) {
