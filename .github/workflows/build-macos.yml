@@ -6,16 +6,25 @@ on:
       - feature-equalizer
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-macos:
     runs-on: macos-26
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           flutter-version: 3.47.9
@@ -27,7 +36,7 @@ jobs:
           flutter config --no-enable-swift-package-manager
 
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Build macOS app
         run: flutter build macos --release
@@ -40,7 +49,8 @@ jobs:
           hdiutil create -volname Kashou -srcfolder dmg -ov -format UDZO Kashou-macOS.dmg
 
       - name: Upload DMG artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
+          if-no-files-found: error
           name: Kashou-macOS
           path: Kashou-macOS.dmg
