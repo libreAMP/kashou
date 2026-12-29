@@ -40,7 +40,7 @@ class ThemeProvider extends ChangeNotifier {
   AppAppearance _appearance = AppAppearance.material;
   ThemeMode _themeMode = ThemeMode.system;
   bool _useMaterialYou = true;
-  bool _pureBlack = false;
+  bool? _pureBlack;
   bool _reduceAnimations = false;
   String _themeSource = 'system';
   Color _accentColor = Colors.deepPurple;
@@ -49,7 +49,7 @@ class ThemeProvider extends ChangeNotifier {
 
   AppAppearance get appearance => _appearance;
   ThemeMode get themeMode => _themeMode;
-  bool get pureBlack => _pureBlack;
+  bool get pureBlack => _pureBlack ?? _appearance == AppAppearance.liquidGlass;
   bool get reduceAnimations => _reduceAnimations;
   bool get useMaterialYou => _themeSource == 'system';
   String get themeSource => _themeSource;
@@ -72,7 +72,7 @@ class ThemeProvider extends ChangeNotifier {
           ? ThemeMode.values[themeModeIndex]
           : ThemeMode.system;
       _useMaterialYou = prefs.getBool('use_material_you') ?? true;
-      _pureBlack = prefs.getBool('pure_black') ?? false;
+      _pureBlack = prefs.getBool('pure_black');
       _reduceAnimations = prefs.getBool('reduce_animations') ?? false;
       _themeSource = prefs.getString('theme_source') ??
           (_useMaterialYou ? 'system' : 'accent');

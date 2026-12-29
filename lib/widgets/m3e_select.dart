@@ -126,8 +126,9 @@ class _M3ESelectState<T> extends State<M3ESelect<T>> {
         targetRect: box.localToGlobal(Offset.zero) & box.size,
         alignEnd: true,
         dense: true,
-        minWidth: math.max(160, box.size.width),
-        maxWidth: 260,
+        minWidth:
+            math.max(usesLiquidGlass(context) ? 220 : 160, box.size.width),
+        maxWidth: 280,
         children: [
           for (final item in widget.items)
             M3EMenuRow(

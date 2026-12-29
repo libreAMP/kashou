@@ -232,7 +232,16 @@ ThemeData buildKashouTheme(
         : null,
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd)),
+      shape: glass
+          ? GlassDialogShape(BorderRadius.circular(22), dark)
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(rMd)),
+      backgroundColor: glass ? Color(dark ? 0xFF2C2C2E : 0xFFF2F2F7) : null,
+      contentTextStyle:
+          glass ? text.bodyLarge?.copyWith(color: scheme.onSurface) : null,
+      actionTextColor: glass ? scheme.primary : null,
+      insetPadding: glass
+          ? EdgeInsets.fromLTRB(16, 5, 16, isWideLayout ? 92 : 156)
+          : null,
     ),
     switchTheme: SwitchThemeData(
       thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {

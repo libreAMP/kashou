@@ -1,10 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
 import 'app_icon.dart';
+import 'glass_surface.dart';
 
 class M3EMenuItem {
   const M3EMenuItem({
@@ -51,6 +52,15 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
   bool _hovered = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (!widget.item.selected) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
@@ -73,26 +83,29 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
                 : scheme.surfaceContainerHighest)
             : Colors.transparent;
 
-    final rowRadius = BorderRadius.circular(glass ? 8 : 12);
+    final rowRadius = BorderRadius.circular(glass ? 24 : 12);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: glass ? 0 : 2),
         child: Material(
           color: bg,
           borderRadius: rowRadius,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             borderRadius: rowRadius,
+            autofocus: isTv && item.selected,
             onTap: item.onTap,
             splashColor: scheme.primary.withValues(alpha: 0.12),
-            highlightColor: scheme.primary.withValues(alpha: 0.06),
+            highlightColor: glass
+                ? scheme.onSurface.withValues(alpha: 0.12)
+                : scheme.primary.withValues(alpha: 0.06),
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 14,
-                vertical: dense ? 9 : 12,
+                vertical: dense && !glass ? 9 : 12,
               ),
               child: Row(
                 children: [
@@ -103,7 +116,10 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
                       color: item.destructive ? scheme.onErrorContainer : fg,
                     ),
                     const SizedBox(width: 10),
-                  ] else if (item.icon != null) ...[
+                  ] else if (glass && item.hasLeading) ...[
+                    SizedBox(width: (dense ? 18 : 20) + 10),
+                  ],
+                  if (item.icon != null && (glass || !item.selected)) ...[
                     AppIcon(
                       item.icon,
                       size: dense ? 18 : 20,
@@ -112,7 +128,7 @@ class _M3EMenuRowState extends State<M3EMenuRow> {
                           : scheme.onSurfaceVariant,
                     ),
                     const SizedBox(width: 10),
-                  ] else if (item.hasLeading) ...[
+                  ] else if (!glass && item.hasLeading && !item.selected) ...[
                     SizedBox(width: (dense ? 18 : 20) + 10),
                   ],
                   Expanded(
@@ -154,7 +170,8 @@ class M3EMenuSeparator extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: EdgeInsets.symmetric(
+          horizontal: usesLiquidGlass(context) ? 22 : 16, vertical: 4),
       child: Divider(
         height: 1,
         color: scheme.outlineVariant.withValues(alpha: 0.2),
@@ -200,7 +217,11 @@ Future<void> showM3EMenu(
 
   // flip above the trigger when there is more room up there
   var estimated = 16.0;
-  final itemH = dense ? 40.0 : 48.0;
+  final itemH = usesLiquidGlass(context)
+      ? 48.0
+      : dense
+          ? 40.0
+          : 48.0;
   for (final child in children) {
     estimated += child is M3EMenuSeparator ? 9 : itemH;
   }
@@ -244,11 +265,9 @@ Future<void> showM3EMenu(
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (context, animation, secondaryAnimation) {
-        final menu = GlassContainer(
-          useOwnLayer: true,
+        final menu = GlassSurface(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          shape: const LiquidRoundedSuperellipse(borderRadius: 22),
-          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(32),
           child: Material(
             type: MaterialType.transparency,
             child: ConstrainedBox(
@@ -286,7 +305,7 @@ Future<void> showM3EMenu(
                     : (isEnd ? Alignment.topRight : Alignment.topLeft),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(32),
                     boxShadow: const [
                       BoxShadow(color: Color(0x33000000), blurRadius: 30),
                     ],
