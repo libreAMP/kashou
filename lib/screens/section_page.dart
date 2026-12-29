@@ -705,7 +705,8 @@ class _SectionPageState extends State<SectionPage> {
       );
     }
 
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(rMd),
       onTap: () => _handleItemTap(item),
       child: content,
     );

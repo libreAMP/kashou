@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/radii.dart';
 import 'm3e_menu.dart';
 import 'app_icon.dart';
 
@@ -34,8 +35,8 @@ class _M3ESelectState<T> extends State<M3ESelect<T>> {
       final scheme = Theme.of(context).colorScheme;
       return ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 150),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(rSm),
           onTap: () => _open(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),

@@ -909,7 +909,7 @@ class _RailTileState extends State<_RailTile> {
     }
 
     final clickable = FocusableActionDetector(
-      onShowFocusHighlight: (f) => setState(() => _focused = f),
+      onShowFocusHighlight: (f) => setState(() => _focused = f && !isTv),
       mouseCursor: SystemMouseCursors.click,
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(

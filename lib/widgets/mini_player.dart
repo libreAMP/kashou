@@ -487,7 +487,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
         final gestureArea = FocusableActionDetector(
           mouseCursor: SystemMouseCursors.click,
-          onShowFocusHighlight: (focused) => setState(() => _focused = focused),
+          onShowFocusHighlight: (focused) =>
+              setState(() => _focused = focused && !isTv),
           actions: {
             ActivateIntent: CallbackAction<ActivateIntent>(
               onInvoke: (_) {

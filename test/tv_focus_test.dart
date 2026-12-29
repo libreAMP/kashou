@@ -8,10 +8,12 @@ import 'package:kashou/providers/settings_provider.dart';
 import 'package:kashou/providers/theme_provider.dart';
 import 'package:kashou/screens/personalization_screen.dart';
 import 'package:kashou/screens/settings_screen.dart';
+import 'package:kashou/theme/app_theme.dart';
 import 'package:kashou/utils/platform.dart';
 import 'package:kashou/widgets/dpad_focus.dart';
 import 'package:kashou/widgets/m3e_list.dart';
 import 'package:kashou/widgets/player_nav_bar.dart';
+import 'package:kashou/widgets/tv_focus_ring.dart';
 
 List<FocusNode> focusables() {
   final nodes = <FocusNode>[];
@@ -29,7 +31,8 @@ FocusNode? firstFocusable() {
   return nodes.isEmpty ? null : nodes.first;
 }
 
-Future<void> pumpApp(WidgetTester tester, Widget screen) async {
+Future<void> pumpApp(WidgetTester tester, Widget screen,
+    {AppAppearance look = AppAppearance.material}) async {
   SharedPreferences.setMockInitialValues({});
   await tester.pumpWidget(
     MultiProvider(
@@ -38,12 +41,14 @@ Future<void> pumpApp(WidgetTester tester, Widget screen) async {
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: MaterialApp(
+        theme: buildKashouTheme(const ColorScheme.dark(), const TextTheme(),
+            appearance: look),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             navigationMode:
                 isTv ? NavigationMode.directional : NavigationMode.traditional,
           ),
-          child: child!,
+          child: TvFocusRing(child: child!),
         ),
         home: screen,
       ),
@@ -87,6 +92,38 @@ void main() {
     expect(Navigator.of(tester.element(find.byType(SettingsScreen))).canPop(),
         isFalse);
   });
+
+  for (final look in AppAppearance.values) {
+    testWidgets('remote alone can flip a setting in ${look.name}',
+        (tester) async {
+      isTv = true;
+      await pumpApp(tester, const SettingsScreen(), look: look);
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      for (var i = 0; i < 3; i++) {
+        await press(LogicalKeyboardKey.arrowDown);
+      }
+      await press(LogicalKeyboardKey.enter);
+      expect(find.text('Crossfade'), findsOneWidget);
+
+      final settings =
+          tester.element(find.byType(SettingsScreen)).read<SettingsProvider>();
+      (bool, bool) state() =>
+          (settings.enableGapless, settings.enableCrossfade);
+      final before = state();
+      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.enter);
+      expect(state(), isNot(before));
+      expect(
+          find.descendant(
+              of: find.byType(TvFocusRing),
+              matching: find.byType(AnimatedPositioned)),
+          findsOneWidget);
+    });
+  }
 
   testWidgets('tv settings can show personalization in the right pane',
       (tester) async {

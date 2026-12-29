@@ -377,7 +377,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     final scheme = theme.colorScheme;
 
     if (usesLiquidGlass(context)) {
-      return GestureDetector(
+      return InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.only(right: 6),

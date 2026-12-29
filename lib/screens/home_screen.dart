@@ -712,7 +712,7 @@ class HomeScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     if (usesLiquidGlass(context)) {
-      return GestureDetector(
+      return InkWell(
         onTap: onTap,
         child: Text('$count $label',
             style: TextStyle(

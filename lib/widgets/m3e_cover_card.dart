@@ -60,7 +60,7 @@ class _M3ECoverCardState extends State<M3ECoverCard> {
           );
 
     return FocusableActionDetector(
-      onShowFocusHighlight: (f) => setState(() => _focused = f),
+      onShowFocusHighlight: (f) => setState(() => _focused = f && !isTv),
       mouseCursor: SystemMouseCursors.click,
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(

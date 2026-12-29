@@ -474,8 +474,8 @@ class EqualizerWidget extends StatelessWidget {
                           : on
                               ? scheme.onSurface
                               : scheme.onSurfaceVariant;
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(rMd),
                         onTap: on
                             ? () => audio.applyEqualizerPreset(presets[i])
                             : null,

@@ -1334,7 +1334,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                       ),
                 ),
                 const SizedBox(height: 2),
-                GestureDetector(
+                InkWell(
                   onTap: () => _openArtist(track),
                   child: Text(
                     track.artist,

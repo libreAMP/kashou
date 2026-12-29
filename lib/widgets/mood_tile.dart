@@ -58,7 +58,8 @@ class _MoodTileState extends State<MoodTile> {
           .withSaturation(0.7)
           .withLightness(0.34)
           .toColor();
-      return GestureDetector(
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTapDown: (_) => setState(() => _pressed = true),
         onTapCancel: () => setState(() => _pressed = false),
         onTapUp: (_) => setState(() => _pressed = false),

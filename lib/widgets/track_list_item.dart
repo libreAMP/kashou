@@ -89,7 +89,7 @@ class _TrackListItemState extends State<TrackListItem> {
             borderRadius: radius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onFocusChange: (f) => setState(() => _focused = f),
+              onFocusChange: (f) => setState(() => _focused = f && !isTv),
               onTap: () {
                 final library = Provider.of<LibraryProvider>(
                   context,

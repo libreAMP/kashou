@@ -44,6 +44,7 @@ import 'theme/app_theme.dart';
 import 'widgets/app_scaffold.dart';
 import 'widgets/player_nav_bar.dart';
 import 'widgets/transport_shortcuts.dart';
+import 'widgets/tv_focus_ring.dart';
 
 // nudge the wallpaper seed a bit each launch so it doesnt sit on one shade
 final double _launchHue = Random().nextDouble() * 40 - 20;
@@ -379,7 +380,7 @@ class KashouApp extends StatelessWidget {
                                     0.92)
                             : MediaQuery.textScalerOf(context),
                       ),
-                      child: child!,
+                      child: TvFocusRing(child: child!),
                     );
                   },
                   themeAnimationDuration: const Duration(milliseconds: 900),

@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import '../utils/platform.dart';
 import 'adaptive_controls.dart';
 import 'app_icon.dart';
 
@@ -37,7 +38,7 @@ class SettingsSection extends StatelessWidget {
               ListTileTheme.merge(
                 iconColor: scheme.primary,
                 horizontalTitleGap: 14,
-                minVerticalPadding: 10,
+                minVerticalPadding: isDesktop ? 6 : 10,
                 titleTextStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     fontSize: glassTitleSize, color: scheme.onSurface),
                 subtitleTextStyle: Theme.of(context)
@@ -129,10 +130,13 @@ class SettingsSwitchTile extends StatelessWidget {
       leading: AppIcon(icon),
       title: Text(title),
       subtitle: sub != null ? Text(sub) : null,
-      trailing: AppSwitch(
-        value: value,
-        onChanged: onChanged,
-        semanticLabel: title,
+      onTap: () => onChanged(!value),
+      trailing: ExcludeFocus(
+        child: AppSwitch(
+          value: value,
+          onChanged: onChanged,
+          semanticLabel: title,
+        ),
       ),
     );
   }

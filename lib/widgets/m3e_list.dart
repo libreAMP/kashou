@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import '../utils/platform.dart';
 
 class M3EListRow extends StatefulWidget {
   const M3EListRow({
@@ -34,37 +35,44 @@ class _M3EListRowState extends State<M3EListRow> {
   bool _hovered = false;
   bool _focused = false;
 
+  void _onFocus(bool focused) => setState(() => _focused = focused && !isTv);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     if (usesLiquidGlass(context)) {
-      return ColoredBox(
+      return Material(
         color: widget.selected
             ? scheme.primary.withValues(alpha: 0.14)
             : Colors.transparent,
-        child: GlassListTile(
-          leading: widget.leading,
-          title: Text(widget.label),
-          subtitle: widget.supportingText == null
-              ? null
-              : Text(widget.supportingText!),
-          titleStyle: theme.textTheme.bodyLarge?.copyWith(
-            color: widget.selected ? scheme.primary : scheme.onSurface,
-            fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w400,
-          ),
-          subtitleStyle: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-          trailing: widget.trailingText == null
-              ? null
-              : Text(
-                  widget.trailingText!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
+        borderRadius: BorderRadius.circular(rMd),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
           onTap: widget.onTap,
+          onFocusChange: _onFocus,
+          child: GlassListTile(
+            leading: widget.leading,
+            title: Text(widget.label),
+            subtitle: widget.supportingText == null
+                ? null
+                : Text(widget.supportingText!),
+            titleStyle: theme.textTheme.bodyLarge?.copyWith(
+              color: widget.selected ? scheme.primary : scheme.onSurface,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+            subtitleStyle: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+            trailing: widget.trailingText == null
+                ? null
+                : Text(
+                    widget.trailingText!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+          ),
         ),
       );
     }
@@ -99,7 +107,7 @@ class _M3EListRowState extends State<M3EListRow> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onTap,
-          onFocusChange: (focused) => setState(() => _focused = focused),
+          onFocusChange: _onFocus,
           borderRadius: radius,
           child: AnimatedContainer(
             duration: EMotion.fast,
