@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../utils/platform.dart';
+import '../widgets/glass_surface.dart';
 import 'radii.dart';
 
 enum AppAppearance { material, liquidGlass }
@@ -107,6 +108,8 @@ ThemeData buildKashouTheme(
   TextTheme text, {
   AppAppearance appearance = AppAppearance.material,
 }) {
+  final glass = appearance == AppAppearance.liquidGlass;
+  final dark = scheme.brightness == Brightness.dark;
   var boldText = text.copyWith(
     headlineMedium: text.headlineMedium?.copyWith(
       fontWeight: FontWeight.w800,
@@ -143,20 +146,13 @@ ThemeData buildKashouTheme(
     colorScheme: scheme,
     textTheme: boldText,
     extensions: [KashouAppearance(appearance)],
-    splashFactory: InkSparkle.splashFactory,
+    splashFactory: glass ? NoSplash.splashFactory : InkSparkle.splashFactory,
     dialogTheme: DialogThemeData(
-      backgroundColor: appearance == AppAppearance.liquidGlass
-          ? scheme.surfaceContainer.withValues(alpha: 0.6)
-          : null,
-      elevation: appearance == AppAppearance.liquidGlass ? 0 : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(
-            appearance == AppAppearance.liquidGlass ? 30 : rXl),
-        side: appearance == AppAppearance.liquidGlass
-            ? BorderSide(
-                color: Colors.white.withValues(alpha: 0.14), width: 0.7)
-            : BorderSide.none,
-      ),
+      backgroundColor: glass ? glassFill(dark) : null,
+      elevation: glass ? 0 : null,
+      shape: glass
+          ? GlassDialogShape(BorderRadius.circular(30), dark)
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(rXl)),
       titleTextStyle: boldText.headlineMedium?.copyWith(
         color: scheme.onSurface,
         fontWeight: FontWeight.w800,

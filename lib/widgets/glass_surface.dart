@@ -12,6 +12,8 @@ const _vivid = ColorFilter.matrix([
   0, 0, 0, 1, 0, //
 ]);
 
+Color glassFill(bool dark) => Color(dark ? 0xD12C2C2E : 0xB3FFFFFF);
+
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -46,9 +48,7 @@ class GlassSurface extends StatelessWidget {
     late Widget glass;
     if (usesLiquidGlass(context)) {
       final fill = ColoredBox(
-        color: dark
-            ? const Color(0xD12C2C2E)
-            : Color(blur == 0 ? 0xEBFFFFFF : 0xB3FFFFFF),
+        color: blur == 0 && !dark ? const Color(0xEBFFFFFF) : glassFill(dark),
         child: CustomPaint(
           painter: GlassRimPainter(borderRadius, dark),
           child: Padding(padding: padding, child: child),
@@ -178,4 +178,21 @@ class GlassRimPainter extends CustomPainter {
   @override
   bool shouldRepaint(GlassRimPainter old) =>
       old.dark != dark || old.radius != radius;
+}
+
+class GlassDialogShape extends RoundedRectangleBorder {
+  const GlassDialogShape(this.radius, this.dark) : super(borderRadius: radius);
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    canvas
+      ..save()
+      ..clipRRect(radius.toRRect(rect))
+      ..translate(rect.left, rect.top);
+    GlassRimPainter(radius, dark).paint(canvas, rect.size);
+    canvas.restore();
+  }
 }

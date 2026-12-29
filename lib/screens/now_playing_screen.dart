@@ -1117,7 +1117,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         math.min(constraints.maxWidth - 48, constraints.maxHeight - 24);
     return Center(
       child: AnimatedScale(
-        scale: audio.isPlaying || audio.isLoadingTrack ? 1 : 0.78,
+        scale: audio.isPlaying || audio.isLoadingTrack ? 1 : 0.9,
         duration: const Duration(milliseconds: 520),
         curve: Curves.easeOutBack,
         child: Transform.translate(
@@ -2320,7 +2320,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                                         isDesktop ? rSm : 14),
                                               ),
                                               child: AppIcon(
-                                                Icons.equalizer_rounded,
+                                                Icons.graphic_eq_rounded,
                                                 size: 20,
                                                 color: scheme.primary,
                                               ),

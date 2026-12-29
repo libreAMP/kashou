@@ -725,13 +725,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
     if (isWideLayout) {
       final content = Row(
+        textDirection: TextDirection.rtl,
         children: [
+          Expanded(child: body),
           PlayerNavRail(
             items: _navItems,
             selectedIndex: _selectedIndex,
             onDestinationSelected: _onItemTapped,
           ),
-          Expanded(child: body),
         ],
       );
       final dock = Consumer<AudioProvider>(

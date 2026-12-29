@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoIcons;
 import 'package:flutter/material.dart';
@@ -389,6 +390,9 @@ class _BubbleClip extends CustomClipper<Path> {
   bool shouldReclip(_BubbleClip old) => old.bubble != bubble;
 }
 
+Color _bubbleFill(bool dark) =>
+    Colors.black.withValues(alpha: dark ? 0.55 : 0.06);
+
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.shape, required this.clear});
 
@@ -404,7 +408,7 @@ class _Bubble extends StatelessWidget {
       child: DecoratedBox(
         key: const ValueKey('bubble'),
         decoration: BoxDecoration(
-          color: Color.lerp(Colors.black.withValues(alpha: dark ? 0.55 : 0.06),
+          color: Color.lerp(_bubbleFill(dark),
               Colors.white.withValues(alpha: dark ? 0.12 : 0.55), clear),
           borderRadius: radius,
         ),
@@ -433,12 +437,7 @@ class _TabFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = filled ? scheme.primary : scheme.onSurface;
-    final icon = switch (item.label) {
-      'Stream' => filled ? CupertinoIcons.compass_fill : CupertinoIcons.compass,
-      'Local' => filled ? CupertinoIcons.folder_fill : CupertinoIcons.folder,
-      _ =>
-        filled ? CupertinoIcons.music_albums_fill : CupertinoIcons.music_albums,
-    };
+    final icon = _cupertinoFor(item.label, filled: filled);
     return ExcludeSemantics(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -588,7 +587,9 @@ class PlayerNavRail extends StatefulWidget {
 }
 
 class _PlayerNavRailState extends State<PlayerNavRail> {
-  bool _extended = false;
+  late bool _extended = isDesktop &&
+      usesLiquidGlass(context) &&
+      MediaQuery.sizeOf(context).width >= 1000;
   bool _focusInside = false;
 
   bool get _showExtended => _extended || _focusInside;
@@ -732,17 +733,27 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
       ),
     );
     if (!usesLiquidGlass(context)) return rail;
+    final dark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(28);
     return Padding(
       padding: const EdgeInsets.all(12),
-      // backdrop blur halos the edge
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF161618)
-              : const Color(0xFFF2F2F7),
-          borderRadius: BorderRadius.circular(18),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.compose(
+            outer: ui.ImageFilter.blur(sigmaX: 56, sigmaY: 56),
+            inner: ui.ImageFilter.matrix((Matrix4.diagonal3Values(-1, 1, 1)
+                  ..setTranslationRaw(_showExtended ? 468 : 176, 0, 0))
+                .storage),
+          ),
+          child: ColoredBox(
+            color: dark ? const Color(0xB81C1C1E) : const Color(0xC7F2F2F7),
+            child: CustomPaint(
+              painter: GlassRimPainter(radius, dark),
+              child: SizedBox(height: double.infinity, child: rail),
+            ),
+          ),
         ),
-        child: SizedBox(height: double.infinity, child: rail),
       ),
     );
   }
@@ -813,7 +824,7 @@ class _RailTileState extends State<_RailTile> {
             : scheme.onSurfaceVariant;
     final bg = widget.selected
         ? (glass
-            ? scheme.onSurface.withValues(alpha: 0.08)
+            ? _bubbleFill(theme.brightness == Brightness.dark)
             : scheme.primaryContainer)
         : (_focused
             ? scheme.primary.withValues(alpha: 0.16)
@@ -824,10 +835,10 @@ class _RailTileState extends State<_RailTile> {
     final content = AnimatedContainer(
       duration: EMotion.fast,
       curve: EMotion.standard,
-      height: isDesktop ? (glass ? 34 : 42) : 48,
+      height: isDesktop ? (glass ? 36 : 42) : 48,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(glass ? 8 : 21),
+        borderRadius: BorderRadius.circular(glass ? 18 : 21),
         border: Border.all(
           color: _focused ? scheme.primary : Colors.transparent,
           width: 2,
@@ -841,7 +852,7 @@ class _RailTileState extends State<_RailTile> {
             child: Center(
               child: AppIcon(
                 glass
-                    ? _cupertinoFor(widget.label)
+                    ? _cupertinoFor(widget.label, filled: widget.selected)
                     : widget.selected
                         ? widget.selectedIcon
                         : widget.icon,
@@ -865,9 +876,7 @@ class _RailTileState extends State<_RailTile> {
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontSize: glass ? 13.5 : 14,
                       color: glass
-                          ? (widget.selected
-                              ? scheme.primary
-                              : scheme.onSurface)
+                          ? fg
                           : widget.selected
                               ? scheme.onSurface
                               : scheme.onSurfaceVariant,
@@ -985,10 +994,11 @@ class PlayerDockBar extends StatelessWidget {
   }
 }
 
-IconData _cupertinoFor(String label) => switch (label) {
-      'Stream' => CupertinoIcons.compass,
-      'Local' => CupertinoIcons.folder,
-      'Library' => CupertinoIcons.music_albums,
+IconData _cupertinoFor(String label, {bool filled = false}) => switch (label) {
+      'Stream' => filled ? CupertinoIcons.compass_fill : CupertinoIcons.compass,
+      'Local' => filled ? CupertinoIcons.folder_fill : CupertinoIcons.folder,
+      'Library' =>
+        filled ? CupertinoIcons.music_albums_fill : CupertinoIcons.music_albums,
       'Downloads' => CupertinoIcons.arrow_down_circle,
       'Settings' => CupertinoIcons.gear,
       _ => CupertinoIcons.circle,
