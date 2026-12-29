@@ -29,6 +29,7 @@ import '../widgets/glass_surface.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/lyrics_view.dart';
 import '../widgets/morph_shape.dart';
+import '../widgets/now_playing_bars.dart';
 import '../widgets/pressable.dart';
 import '../widgets/scrolling_text.dart';
 import '../widgets/sheet_handle.dart';
@@ -2312,18 +2313,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                             Container(
                                               width: artSize,
                                               height: artSize,
+                                              alignment: Alignment.center,
                                               decoration: BoxDecoration(
-                                                color: Colors.black
-                                                    .withValues(alpha: 0.45),
+                                                color: scheme.primary
+                                                    .withValues(alpha: 0.55),
                                                 borderRadius:
                                                     BorderRadius.circular(
                                                         isDesktop ? rSm : 14),
                                               ),
-                                              child: AppIcon(
-                                                Icons.graphic_eq_rounded,
-                                                size: 20,
-                                                color: scheme.primary,
-                                              ),
+                                              child: NowPlayingBars(
+                                                  color: Colors.white,
+                                                  playing: audio.isPlaying),
                                             ),
                                         ],
                                       ),

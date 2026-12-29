@@ -789,6 +789,7 @@ class _StreamScreenState extends State<StreamScreen>
         },
       );
     }
+    final even = usesLiquidGlass(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -800,11 +801,11 @@ class _StreamScreenState extends State<StreamScreen>
                 : Row(
                     children: [
                       Expanded(
-                          flex: i % 4 == 0 ? 4 : 3,
+                          flex: even || i % 4 == 0 ? 4 : 3,
                           child: _moodTile(moods[i], i)),
                       const SizedBox(width: 12),
                       Expanded(
-                          flex: i % 4 == 0 ? 3 : 4,
+                          flex: !even && i % 4 == 0 ? 3 : 4,
                           child: _moodTile(moods[i + 1], i + 1)),
                     ],
                   ),

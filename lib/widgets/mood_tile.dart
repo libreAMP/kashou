@@ -72,7 +72,7 @@ class _MoodTileState extends State<MoodTile> {
           .withLightness(0.34)
           .toColor();
       return InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTapDown: (_) => setState(() => _pressed = true),
         onTapCancel: () => setState(() => _pressed = false),
         onTapUp: (_) => setState(() => _pressed = false),
@@ -81,10 +81,10 @@ class _MoodTileState extends State<MoodTile> {
           scale: _pressed ? 0.96 : 1,
           duration: const Duration(milliseconds: 160),
           child: Container(
-            height: 110,
+            height: 124,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -92,36 +92,45 @@ class _MoodTileState extends State<MoodTile> {
               ),
             ),
             child: Stack(
+              fit: StackFit.expand,
               children: [
+                if (_cover case final cover?)
+                  Transform.scale(
+                    scale: 1.2,
+                    alignment: const Alignment(0, 0.5),
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      child: SquareArt(
+                        url: cover.replaceFirst('=w240-h240', '=w544-h544'),
+                        size: 200,
+                        radius: 0,
+                      ),
+                    ),
+                  ),
                 if (_cover != null)
-                  Positioned(
-                    right: -10,
-                    bottom: -12,
-                    child: Transform.rotate(
-                      angle: 0.3,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          boxShadow: [
-                            BoxShadow(color: Colors.black38, blurRadius: 12),
-                          ],
-                        ),
-                        child: SquareArt(url: _cover, size: 84, radius: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.2, 0.72],
+                        colors: [bottom.withValues(alpha: 0), bottom],
                       ),
                     ),
                   ),
                 Positioned(
                   left: 14,
-                  right: _cover == null ? 14 : 88,
-                  bottom: 14,
+                  right: 14,
+                  bottom: 11,
                   child: Text(
                     widget.title,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 17,
-                      height: 1.15,
                     ),
                   ),
                 ),
