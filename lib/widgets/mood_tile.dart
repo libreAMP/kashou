@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 
+import '../services/ytmusic_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../theme/shapes.dart';
+import 'square_art.dart';
 
 class MoodTile extends StatefulWidget {
   const MoodTile({
@@ -11,12 +13,14 @@ class MoodTile extends StatefulWidget {
     required this.title,
     required this.seed,
     required this.index,
+    required this.params,
     required this.onTap,
   });
 
   final String title;
   final Color seed;
   final int index;
+  final String params;
   final VoidCallback onTap;
 
   @override
@@ -37,6 +41,15 @@ class _MoodTileState extends State<MoodTile> {
   ];
 
   bool _pressed = false;
+  String? _cover;
+
+  @override
+  void initState() {
+    super.initState();
+    const YtMusicService().moodCover(widget.params).then((url) {
+      if (mounted && url != null) setState(() => _cover = url);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +82,7 @@ class _MoodTileState extends State<MoodTile> {
           duration: const Duration(milliseconds: 160),
           child: Container(
             height: 110,
-            padding: const EdgeInsets.all(14),
-            alignment: Alignment.bottomLeft,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               gradient: LinearGradient(
@@ -79,16 +91,41 @@ class _MoodTileState extends State<MoodTile> {
                 colors: [top, bottom],
               ),
             ),
-            child: Text(
-              widget.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 17,
-                height: 1.15,
-              ),
+            child: Stack(
+              children: [
+                if (_cover != null)
+                  Positioned(
+                    right: -10,
+                    bottom: -12,
+                    child: Transform.rotate(
+                      angle: 0.3,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(color: Colors.black38, blurRadius: 12),
+                          ],
+                        ),
+                        child: SquareArt(url: _cover, size: 84, radius: 8),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: 14,
+                  right: _cover == null ? 14 : 88,
+                  bottom: 14,
+                  child: Text(
+                    widget.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -114,12 +151,16 @@ class _MoodTileState extends State<MoodTile> {
                   duration: duration,
                   curve: EMotion.emphasized,
                   child: Container(
-                    width: 76,
-                    height: 76,
+                    width: 88,
+                    height: 88,
+                    clipBehavior: Clip.antiAlias,
                     decoration: ShapeDecoration(
                       shape: PolygonBorder(_shapes[i % _shapes.length]),
                       color: colors.primaryContainer,
                     ),
+                    child: _cover == null
+                        ? null
+                        : SquareArt(url: _cover, radius: 0),
                   ),
                 ),
               ),

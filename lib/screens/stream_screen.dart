@@ -766,6 +766,7 @@ class _StreamScreenState extends State<StreamScreen>
           ? color
           : [scheme.primary, scheme.tertiary, scheme.secondary][index % 3],
       index: index,
+      params: mood['params'] as String,
       onTap: () => _openMood(mood),
     );
   }

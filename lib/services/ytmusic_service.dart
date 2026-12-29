@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 // youtube music browse endpoints
 class YtMusicService {
@@ -176,6 +177,42 @@ class YtMusicService {
     }
     _put(key, shelves);
     return shelves;
+  }
+
+  static Map<String, dynamic>? _covers;
+  static final _lanes = List.filled(4, Future<String?>.value());
+  static int _lane = 0;
+
+  Future<String?> moodCover(String params) {
+    final i = _lane++ % _lanes.length;
+    return _lanes[i] = _lanes[i].then((_) => _moodCover(params));
+  }
+
+  Future<String?> _moodCover(String params) async {
+    final prefs = await SharedPreferences.getInstance();
+    final week = DateTime.now().millisecondsSinceEpoch ~/
+        const Duration(days: 7).inMilliseconds;
+    if (_covers?['week'] != week) {
+      final saved = prefs.getString('mood_covers');
+      final old = saved == null ? null : jsonDecode(saved) as Map;
+      _covers = old?['week'] == week ? {...?old} : {'week': week};
+    }
+    final covers = _covers!;
+    final hit = covers[params] as String?;
+    if (hit != null) return hit;
+
+    final urls = [
+      for (final shelf in await getMoodCategory(params))
+        for (final item in shelf['items'] as List)
+          if (item['thumbnail'] case final String url)
+            url.replaceFirst(RegExp(r'=w\d+-h\d+'), '=w240-h240'),
+    ];
+    if (urls.isEmpty) return null;
+    final url = urls.firstWhere((u) => !covers.containsValue(u),
+        orElse: () => urls.first);
+    covers[params] = url;
+    await prefs.setString('mood_covers', jsonEncode(covers));
+    return url;
   }
 
   // music search, songs filter
