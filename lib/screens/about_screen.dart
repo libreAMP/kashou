@@ -13,11 +13,11 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
 import '../widgets/morph_shape.dart';
+import '../widgets/page_frame.dart';
 import '../widgets/app_icon.dart';
 
 const _repoUrl = 'https://github.com/libreAMP/kashou';
 const _issuesUrl = 'https://github.com/libreAMP/kashou/issues';
-const double _desktopMaxContentWidth = kPageMaxWidth;
 
 class _Contributor {
   final String login;
@@ -49,10 +49,14 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final content = const SingleChildScrollView(
+    const content = SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, 36),
       child: AboutContent(),
     );
+
+    if (isDesktop || isTv) {
+      return const BarPage(title: 'About', maxWidth: 720, child: content);
+    }
 
     return AppScaffold(
       backgroundColor: scheme.surface,
@@ -65,15 +69,7 @@ class AboutScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         title: usesLiquidGlass(context) ? null : const Text('About'),
       ),
-      body: isDesktop
-          ? Center(
-              child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: _desktopMaxContentWidth),
-                child: content,
-              ),
-            )
-          : content,
+      body: content,
     );
   }
 }

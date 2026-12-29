@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../widgets/app_scaffold.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
 
@@ -8,16 +7,13 @@ import '../services/download_manager.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
-import '../widgets/back_chip.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/m3e_progress.dart';
 import '../widgets/morph_shape.dart';
+import '../widgets/page_frame.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_options_sheet.dart';
 import '../widgets/app_icon.dart';
-
-// downloads list stays a single column on desktop, just centered
-const double _maxContentWidth = kPageMaxWidth;
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -38,7 +34,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final manager = DownloadManager.instance;
     final scheme = Theme.of(context).colorScheme;
 
-    final scrollView = ListenableBuilder(
+    return ListenableBuilder(
       listenable: manager,
       builder: (context, _) {
         final jobs = manager.jobs;
@@ -47,17 +43,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         final saved = count((j) => j.status == 'done');
         final failed = count((j) => j.status == 'failed');
 
-        return CustomScrollView(
+        return PageFrame(
+          title: 'Downloads',
           slivers: [
-            SliverAppBar.large(
-              title: const Text('Downloads'),
-              backgroundColor: usesLiquidGlass(context)
-                  ? Colors.transparent
-                  : scheme.surface,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              leading: const BackChip(),
-            ),
             if (jobs.isEmpty)
               const SliverFillRemaining(
                 hasScrollBody: false,
@@ -105,16 +93,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ],
         );
       },
-    );
-
-    if (!isDesktop) return AppScaffold(body: scrollView);
-    return AppScaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-          child: scrollView,
-        ),
-      ),
     );
   }
 

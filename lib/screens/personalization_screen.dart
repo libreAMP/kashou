@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -8,9 +7,9 @@ import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
-import '../widgets/back_chip.dart';
 import '../widgets/dpad_focus.dart';
 import '../widgets/m3e_select.dart';
+import '../widgets/page_frame.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
@@ -30,8 +29,6 @@ class PersonalizationContent extends StatelessWidget {
 class PersonalizationScreen extends StatelessWidget {
   const PersonalizationScreen({super.key});
 
-  // desktop windows get a centered column instead of the phone-width list
-  static const double _desktopMaxContentWidth = kPageMaxWidth;
   static const _themeModes = [
     ThemeMode.light,
     ThemeMode.dark,
@@ -40,31 +37,10 @@ class PersonalizationScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scrollView = CustomScrollView(
-      slivers: [
-        SliverAppBar.large(
-          title: const Text('Personalization'),
-          backgroundColor: usesLiquidGlass(context)
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: const BackChip(),
-        ),
-        _contentSliver(context),
-      ],
-    );
-
-    if (!isDesktop) return AppScaffold(body: scrollView);
-
-    return AppScaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _desktopMaxContentWidth),
-          child: scrollView,
-        ),
-      ),
+    return PageFrame(
+      title: 'Personalization',
+      maxWidth: 720,
+      slivers: [_contentSliver(context)],
     );
   }
 

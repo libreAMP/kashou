@@ -103,7 +103,7 @@ void main() {
 
     expect(find.byType(PersonalizationContent), findsOneWidget);
     expect(find.byType(PersonalizationScreen), findsNothing);
-    expect(find.text('Colors'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
     expect(
       Navigator.of(tester.element(find.byType(SettingsScreen))).canPop(),
       isFalse,

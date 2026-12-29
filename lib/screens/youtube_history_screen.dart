@@ -1,24 +1,19 @@
 import 'package:flutter/material.dart';
-import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 
 import '../models/stream_history_entry.dart';
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../services/download_manager.dart';
-import '../theme/app_theme.dart';
 import '../utils/platform.dart';
-import '../widgets/back_chip.dart';
 import '../widgets/m3e_menu.dart';
 import '../widgets/m3e_swipe_actions.dart';
+import '../widgets/page_frame.dart';
 import '../widgets/square_art.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/stream_song_row.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
-
-// max width of the history list on wide desktop windows
-const double _desktopMaxContentWidth = kPageMaxWidth;
 
 class YoutubeHistoryScreen extends StatefulWidget {
   const YoutubeHistoryScreen({super.key});
@@ -100,31 +95,22 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final scrollView = CustomScrollView(
-      slivers: [
-        SliverAppBar.large(
-          title: const Text('History'),
-          backgroundColor: usesLiquidGlass(context)
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: const BackChip(),
-          actions: [
-            Consumer<AudioProvider>(
-              builder: (context, audioProvider, _) {
-                final hasHistory =
-                    audioProvider.youtubeStreamHistoryEntries.isNotEmpty;
-                return IconButton(
-                  tooltip: 'Clear history',
-                  icon: const AppIcon(Icons.delete_outline),
-                  onPressed: hasHistory ? _confirmClearHistory : null,
-                );
-              },
-            ),
-          ],
+    return PageFrame(
+      title: 'History',
+      actions: [
+        Consumer<AudioProvider>(
+          builder: (context, audioProvider, _) {
+            final hasHistory =
+                audioProvider.youtubeStreamHistoryEntries.isNotEmpty;
+            return IconButton(
+              tooltip: 'Clear history',
+              icon: const AppIcon(Icons.delete_outline),
+              onPressed: hasHistory ? _confirmClearHistory : null,
+            );
+          },
         ),
+      ],
+      slivers: [
         Consumer<AudioProvider>(
           builder: (context, audioProvider, _) {
             final entries = audioProvider.youtubeStreamHistoryEntries;
@@ -180,17 +166,6 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
         SliverToBoxAdapter(
             child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
       ],
-    );
-
-    if (!isDesktop) return AppScaffold(body: scrollView);
-
-    return AppScaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _desktopMaxContentWidth),
-          child: scrollView,
-        ),
-      ),
     );
   }
 

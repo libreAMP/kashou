@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import '../widgets/adaptive_controls.dart';
-import '../widgets/app_scaffold.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,9 +12,9 @@ import '../screens/personalization_screen.dart';
 import '../screens/youtube_history_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
-import '../widgets/back_chip.dart';
 import '../widgets/m3e_list.dart';
 import '../widgets/m3e_select.dart';
+import '../widgets/page_frame.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
@@ -28,8 +27,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const double _maxContentWidth = kPageMaxWidth;
-  static const EdgeInsets _tvPanePadding = EdgeInsets.fromLTRB(20, 12, 20, 32);
+  static const EdgeInsets _panePadding = EdgeInsets.fromLTRB(4, 0, 4, 32);
 
   int _category = 0;
 
@@ -45,91 +43,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final sections = _buildSections(context);
 
-    if (isTv) return _buildTvBody(context, sections);
-
-    final scrollView = CustomScrollView(
-      slivers: [
-        SliverAppBar.large(
-          title: const Text('Settings'),
-          backgroundColor: usesLiquidGlass(context)
-              ? Colors.transparent
-              : Theme.of(context).colorScheme.surface,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: const BackChip(),
-        ),
-        if (isDesktop)
-          SliverToBoxAdapter(child: _buildDesktopBody(sections))
-        else
-          SliverList(
-            delegate: SliverChildListDelegate([
-              ...sections,
-              SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
-            ]),
-          ),
-      ],
-    );
-
-    if (!isDesktop) return AppScaffold(body: scrollView);
-
-    return AppScaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-          child: scrollView,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTvBody(BuildContext context, List<Widget> sections) {
-    final theme = Theme.of(context);
-    return AppScaffold(
-      body: SafeArea(
-        child: Column(
+    if (isTv || isDesktop && MediaQuery.sizeOf(context).width >= 720) {
+      return BarPage(
+        title: 'Settings',
+        maxWidth: 960,
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 20, 4),
-              child: Row(
+            SizedBox(
+              width: isTv ? 300 : 230,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
                 children: [
-                  const BackChip(),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Settings',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+                  for (var i = 0; i < _categories.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 2),
+                    _buildCategoryTile(i),
+                  ],
                 ],
               ),
             ),
             Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 300,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      children: [
-                        for (var i = 0; i < _categories.length; i++) ...[
-                          if (i > 0) const SizedBox(height: 2),
-                          _buildCategoryTile(i),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const VerticalDivider(width: 1, thickness: 1),
-                  Expanded(child: _buildTvPane(sections)),
-                ],
-              ),
+              key: ValueKey(_category),
+              child: _buildPane(sections),
             ),
           ],
         ),
-      ),
+      );
+    }
+
+    return PageFrame(
+      title: 'Settings',
+      slivers: [
+        SliverList(
+          delegate: SliverChildListDelegate([
+            ...sections,
+            SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
+          ]),
+        ),
+      ],
     );
   }
 
@@ -150,17 +101,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildTvPane(List<Widget> sections) {
+  Widget _buildPane(List<Widget> sections) {
     // personalization gets its own pane while the rest map to a section
     if (_category == 0) {
       return const Padding(
-        padding: _tvPanePadding,
+        padding: _panePadding,
         child: PersonalizationContent(),
       );
     }
     if (_category == 4) {
       return const Padding(
-        padding: _tvPanePadding,
+        padding: _panePadding,
         child: SingleChildScrollView(child: AboutContent()),
       );
     }
@@ -173,32 +124,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     };
 
     return SingleChildScrollView(
-      padding: _tvPanePadding,
+      padding: _panePadding,
       child: section,
-    );
-  }
-
-  Widget _buildDesktopBody(List<Widget> sections) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 840;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 32),
-          child: wide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(children: sections.sublist(0, 3)),
-                    ),
-                    Expanded(
-                      child: Column(children: sections.sublist(3)),
-                    ),
-                  ],
-                )
-              : Column(children: sections),
-        );
-      },
     );
   }
 
