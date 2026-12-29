@@ -9,13 +9,16 @@ void main() {
 
   test('a locked downloads folder falls back to the private one', () async {
     final root = await Directory.systemTemp.createTemp('kashou');
-    final shared = await Directory('${root.path}/shared').create();
+    final shared = await Directory('${root.path}/Downloads').create();
     final docs = await Directory('${root.path}/docs').create();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async =>
-          call.method == 'getDownloadsDirectory' ? shared.path : docs.path,
+      (call) async => switch (call.method) {
+        'getDownloadsDirectory' => shared.path,
+        'getTemporaryDirectory' => root.path,
+        _ => docs.path,
+      },
     );
 
     expect((await DownloadStore.writableDir()).path, shared.path);

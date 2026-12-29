@@ -16,6 +16,7 @@ import '../theme/radii.dart';
 import '../services/cast_service.dart';
 import '../utils/hero_transitions.dart';
 import '../utils/platform.dart';
+import '../utils/toast.dart';
 import '../models/track.dart';
 import 'app_sheet.dart';
 import 'app_icon.dart';
@@ -539,7 +540,11 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
         return StreamBuilder<GoogleCastSession?>(
           stream: GoogleCastSessionManager.instance.currentSessionStream,
           builder: (context, sessionSnapshot) {
-            final session = sessionSnapshot.data;
+            final state = sessionSnapshot.data?.connectionState;
+            final session = CastService.instance.isCasting ||
+                    state == GoogleCastConnectState.connecting
+                ? sessionSnapshot.data
+                : null;
             final connectedDeviceId = session?.device?.deviceID;
             final connectedDeviceName =
                 session?.device?.friendlyName ?? 'Cast device';
@@ -610,7 +615,9 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
-                                    'Connected',
+                                    state == GoogleCastConnectState.connected
+                                        ? 'Connected'
+                                        : 'Connecting',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: colorScheme.primary,
                                       fontWeight: FontWeight.w500,
@@ -724,6 +731,8 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                                       } catch (e) {
                                         debugPrint(
                                             '[Cast] Connection error: $e');
+                                        showToast(
+                                            'Couldnt connect to ${device.friendlyName}');
                                       }
                                     },
                                   );

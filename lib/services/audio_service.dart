@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/track.dart';
+import 'cast_service.dart';
 
 // the buffer size setting maps to player buffer durations, set at construction
 AudioLoadConfiguration _loadConfigFor(int bufferSize) {
@@ -204,11 +205,11 @@ class AudioPlayerHandler extends BaseAudioHandler
       ),
     );
     // some system ui caches the notification until the state changes
-    playbackState.add(_transformEvent(_player.playbackEvent));
-    Future.delayed(const Duration(milliseconds: 500), () {
-      playbackState.add(_transformEvent(_player.playbackEvent));
-    });
+    refresh();
+    Future.delayed(const Duration(milliseconds: 500), refresh);
   }
+
+  void refresh() => playbackState.add(_transformEvent(_player.playbackEvent));
 
   PlaybackState _transformEvent(PlaybackEvent event) {
     // os keeps the session alive on stale controls
@@ -220,10 +221,12 @@ class AudioPlayerHandler extends BaseAudioHandler
         playing: false,
       );
     }
+    final cast = CastService.instance;
+    final playing = cast.isCasting ? cast.isCastPlaying : _player.playing;
     return PlaybackState(
       controls: [
         MediaControl.skipToPrevious,
-        if (_player.playing) MediaControl.pause else MediaControl.play,
+        if (playing) MediaControl.pause else MediaControl.play,
         MediaControl.skipToNext,
       ],
       systemActions: const {
@@ -238,15 +241,17 @@ class AudioPlayerHandler extends BaseAudioHandler
         MediaAction.skipToPrevious,
       },
       androidCompactActionIndices: const [0, 1, 2],
-      processingState: const {
-        ProcessingState.idle: AudioProcessingState.idle,
-        ProcessingState.loading: AudioProcessingState.loading,
-        ProcessingState.buffering: AudioProcessingState.buffering,
-        ProcessingState.ready: AudioProcessingState.ready,
-        ProcessingState.completed: AudioProcessingState.completed,
-      }[_player.processingState]!,
-      playing: _player.playing,
-      updatePosition: _player.position,
+      processingState: cast.isCasting
+          ? AudioProcessingState.ready
+          : const {
+              ProcessingState.idle: AudioProcessingState.idle,
+              ProcessingState.loading: AudioProcessingState.loading,
+              ProcessingState.buffering: AudioProcessingState.buffering,
+              ProcessingState.ready: AudioProcessingState.ready,
+              ProcessingState.completed: AudioProcessingState.completed,
+            }[_player.processingState]!,
+      playing: playing,
+      updatePosition: cast.isCasting ? cast.castPosition : _player.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
       queueIndex: queue.value.isNotEmpty ? 0 : null,
@@ -256,18 +261,21 @@ class AudioPlayerHandler extends BaseAudioHandler
   @override
   Future<void> play() {
     if (mediaItem.value == null) return Future.value();
+    if (CastService.instance.isCasting) return CastService.instance.play();
     if (_player.audioSource == null && onResume != null) return onResume!();
     return _player.play();
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() => CastService.instance.isCasting
+      ? CastService.instance.pause()
+      : _player.pause();
 
   @override
   Future<void> click([MediaButton button = MediaButton.media]) async {
     switch (button) {
       case MediaButton.media:
-        if (_player.playing) {
+        if (playbackState.value.playing) {
           await pause();
         } else {
           await play();
@@ -284,6 +292,7 @@ class AudioPlayerHandler extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
+    await CastService.instance.stop();
     await _player.stop();
     mediaItem.add(null);
     playbackState.add(
@@ -298,7 +307,9 @@ class AudioPlayerHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position) => CastService.instance.isCasting
+      ? CastService.instance.seek(position)
+      : _player.seek(position);
 
   @override
   Future<void> skipToNext() async {

@@ -18,7 +18,7 @@ class LocalMediaServer {
       _server!.listen(_handleRequest);
     }
 
-    _hostAddress ??= await _resolveHostAddress();
+    _hostAddress = await _resolveHostAddress();
 
     if (_hostAddress == null) {
       await stop();
@@ -98,7 +98,7 @@ class LocalMediaServer {
 
   Future<void> _handleRequest(HttpRequest request) async {
     try {
-      if (request.method != 'GET') {
+      if (request.method != 'GET' && request.method != 'HEAD') {
         request.response.statusCode = HttpStatus.methodNotAllowed;
         await request.response.close();
         return;

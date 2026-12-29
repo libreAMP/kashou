@@ -724,7 +724,7 @@ class AudioProvider extends ChangeNotifier {
         final at = _position;
         audioPlayer.pause();
         audioPlayer.setVolume(0.0);
-        if (track != null) cast.loadTrack(track, startPosition: at);
+        if (track != null) _castCurrent(track, at);
       } else {
         final at = cast.castPosition;
         final resume = _castPlaying;
@@ -732,7 +732,10 @@ class AudioProvider extends ChangeNotifier {
           audioPlayer.setVolume(_masterVolume);
         } else {
           _applyLoudness(track, _settingsProvider?.enableReplayGain ?? false);
-          if (at > Duration.zero) {
+          if (at > Duration.zero && _restoredAt != null) {
+            _restoredAt = _position = at;
+            if (resume) togglePlayPause();
+          } else if (at > Duration.zero) {
             audioPlayer.seek(at).then((_) {
               if (resume) audioPlayer.play();
             });
@@ -743,7 +746,18 @@ class AudioProvider extends ChangeNotifier {
       return;
     }
     _castPlaying = cast.isCastPlaying;
+    _audioHandler?.refresh();
     notifyListeners();
+  }
+
+  Future<void> _castCurrent(Track track, Duration at) async {
+    if (_isWatchUrl(track.path) || _isStaleStreamUrl(track.path)) {
+      final resolved = await _resolveWatchTrack(track);
+      if (resolved == null) return showToast('Couldnt cast ${track.title}');
+      if (_currentTrack?.id != track.id) return;
+      track = resolved;
+    }
+    await CastService.instance.loadTrack(track, startPosition: at);
   }
 
   Future<void> _configureAudioSession() async {
@@ -1669,6 +1683,7 @@ class AudioProvider extends ChangeNotifier {
         if (_currentIndex + 1 < _queue.length) {
           nextIndex = _currentIndex + 1;
         } else {
+          await CastService.instance.stop();
           await audioPlayer.stop();
           _isPlaying = false;
           notifyListeners();
@@ -1707,6 +1722,7 @@ class AudioProvider extends ChangeNotifier {
   Future<void> seek(Duration position) async {
     if (CastService.instance.isCasting) {
       await CastService.instance.seek(position);
+      _audioHandler?.refresh();
       notifyListeners();
       return;
     }
