@@ -47,11 +47,15 @@ class LibraryProvider extends ChangeNotifier {
   Set<String> _favoriteIds = {};
   Set<String> get favoriteTrackIds => _favoriteIds;
   List<Track> get favoriteTracks => _favoriteTracks;
+  static const _dislikesKey = 'disliked_songs';
+  Map<String, String> _dislikes = {};
+  Map<String, String> get dislikes => _dislikes;
 
   late final Future<void> loaded;
 
   LibraryProvider() {
-    loaded = Future.wait([_loadLibrary(), _loadFavorites(), _loadPlaylists()]);
+    loaded = Future.wait(
+        [_loadLibrary(), _loadFavorites(), _loadDislikes(), _loadPlaylists()]);
   }
 
   Future<void> _loadPlaylists() async {
@@ -175,6 +179,36 @@ class LibraryProvider extends ChangeNotifier {
 
   bool isTrackFavorite(String trackId) => _favoriteIds.contains(trackId);
 
+  static String _songKey(Track track) => track.videoId ?? track.id;
+
+  bool isDisliked(Track track) => _dislikes.containsKey(_songKey(track));
+
+  Future<void> toggleDislike(Track track) async {
+    if (_dislikes.remove(_songKey(track)) == null) {
+      _dislikes[_songKey(track)] = track.artist;
+      if (isTrackFavorite(track.id)) await toggleFavorite(track);
+    }
+    notifyListeners();
+    await _saveDislikes();
+  }
+
+  Future<void> _saveDislikes() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_dislikesKey, jsonEncode(_dislikes));
+  }
+
+  Future<void> _loadDislikes() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_dislikesKey);
+      if (saved == null) return;
+      _dislikes = Map<String, String>.from(jsonDecode(saved) as Map);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading dislikes: $e');
+    }
+  }
+
   Future<void> toggleFavorite(Track track) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -187,6 +221,7 @@ class LibraryProvider extends ChangeNotifier {
       } else {
         _favoriteTracks.add(track);
         _favoriteIds.add(track.id);
+        if (_dislikes.remove(_songKey(track)) != null) await _saveDislikes();
         debugPrint('Added to favorites: ${track.title}');
       }
 
