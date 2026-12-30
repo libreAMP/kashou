@@ -218,7 +218,8 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 const SizedBox(height: 12),
                 _buildMetadataRow(context),
                 const SizedBox(height: 24),
-                _buildActionButtons(context),
+                playShuffleRow(context, () => _playAll(context),
+                    () => _shufflePlay(context)),
               ],
             ),
           ),
@@ -432,47 +433,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context) {
-    if (usesLiquidGlass(context)) {
-      return glassPlayShuffle(
-          context, () => _playAll(context), () => _shufflePlay(context));
-    }
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 56,
-            child: FilledButton.icon(
-              onPressed: () => _playAll(context),
-              icon: const AppIcon(Icons.play_arrow_rounded, size: 28),
-              label: const Text('Play'),
-              style: FilledButton.styleFrom(
-                textStyle: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
-                shape: const StadiumBorder(),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Tooltip(
-          message: 'Shuffle',
-          child: MorphShape(
-            from: MaterialShapes.cookie4Sided,
-            size: 56,
-            color: scheme.tertiaryContainer,
-            onTap: () => _shufflePlay(context),
-            child: AppIcon(Icons.shuffle_rounded,
-                size: 24, color: scheme.onTertiaryContainer),
-          ),
-        ),
-      ],
     );
   }
 

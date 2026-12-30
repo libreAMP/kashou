@@ -5,13 +5,13 @@ import 'package:provider/provider.dart';
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../services/ytmusic_service.dart';
-import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/art_card.dart';
 import '../widgets/back_chip.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/square_art.dart';
-import '../widgets/track_options_sheet.dart';
+import '../widgets/section_header.dart';
+import '../widgets/track_list_item.dart';
 import 'section_page.dart';
 import '../widgets/app_icon.dart';
 
@@ -193,12 +193,15 @@ class _ArtistScreenState extends State<ArtistScreen> {
                     if (songs.isNotEmpty) ...[
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                          child: Text('Songs',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                          child: Column(
+                            children: [
+                              playShuffleRow(context, () => _playAll(songs),
+                                  () => _playAll(List.of(songs)..shuffle())),
+                              const SizedBox(height: 24),
+                              const SectionHeader('Songs'),
+                            ],
+                          ),
                         ),
                       ),
                       if (songColumns > 1)
@@ -209,12 +212,12 @@ class _ArtistScreenState extends State<ArtistScreen> {
                             mainAxisExtent: 72,
                           ),
                           itemCount: songs.length,
-                          itemBuilder: (_, i) => _songRow(songs[i], songs),
+                          itemBuilder: (_, i) => _songRow(songs, i),
                         )
                       else
                         SliverList.builder(
                           itemCount: songs.length,
-                          itemBuilder: (_, i) => _songRow(songs[i], songs),
+                          itemBuilder: (_, i) => _songRow(songs, i),
                         ),
                     ],
                     for (final shelf in shelves)
@@ -254,35 +257,20 @@ class _ArtistScreenState extends State<ArtistScreen> {
     );
   }
 
-  void _play(Map<String, dynamic> song, List<Map<String, dynamic>> all) {
-    final audio = Provider.of<AudioProvider>(context, listen: false);
-    audio.playTrack(_toTrack(song), playlist: all.map(_toTrack).toList());
+  void _playAll(List<Map<String, dynamic>> songs) {
+    final tracks = songs.map(_toTrack).toList();
+    context.read<AudioProvider>().playTrack(tracks.first, playlist: tracks);
   }
 
-  Widget _songRow(Map<String, dynamic> song, List<Map<String, dynamic>> all) {
-    final scheme = Theme.of(context).colorScheme;
-    final track = _toTrack(song);
-    final tile = ListTile(
-      onTap: () => _play(song, all),
-      onLongPress: () => showTrackOptionsSheet(context, track),
-      leading:
-          SquareArt(url: song['thumbnail'] as String?, size: 48, radius: rSm),
-      title: Text(song['title'] as String? ?? '',
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(song['channel'] as String? ?? '',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: scheme.onSurfaceVariant)),
-      trailing:
-          AppIcon(Icons.play_arrow_rounded, color: scheme.onSurfaceVariant),
-    );
-    if (!isDesktop) return tile;
-    return GestureDetector(
-      onSecondaryTapDown: (d) =>
-          showTrackOptionsSheet(context, track, anchor: d.globalPosition),
-      child: tile,
-    );
-  }
+  Widget _songRow(List<Map<String, dynamic>> songs, int i) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: TrackListItem(
+          track: _toTrack(songs[i]),
+          playlist: songs.map(_toTrack).toList(),
+          slot: isDesktop ? -1 : i,
+          count: songs.length,
+        ),
+      );
 
   Widget _buildShelf(Map<String, dynamic> shelf) {
     final items = (shelf['items'] as List).cast<Map<String, dynamic>>();
@@ -294,11 +282,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            child: Text(title,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            child: SectionHeader(title),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -316,11 +300,7 @@ class _ArtistScreenState extends State<ArtistScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-          child: Text(title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+          child: SectionHeader(title),
         ),
         SizedBox(
           height: ArtCard.heightFor(),

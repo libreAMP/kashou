@@ -1,11 +1,14 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'package:material_new_shapes/material_new_shapes.dart';
+
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
 
 import '../theme/radii.dart';
 import 'app_icon.dart';
+import 'morph_shape.dart';
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.subtitle, this.trailing});
@@ -165,3 +168,44 @@ Widget glassPlayShuffle(
                 context, CupertinoIcons.shuffle, 'Shuffle', onShuffle)),
       ],
     );
+
+Widget playShuffleRow(
+    BuildContext context, VoidCallback onPlay, VoidCallback onShuffle) {
+  if (usesLiquidGlass(context)) {
+    return glassPlayShuffle(context, onPlay, onShuffle);
+  }
+  final scheme = Theme.of(context).colorScheme;
+  return Row(
+    children: [
+      Expanded(
+        child: SizedBox(
+          height: 56,
+          child: FilledButton.icon(
+            onPressed: onPlay,
+            icon: const AppIcon(Icons.play_arrow_rounded, size: 28),
+            label: const Text('Play'),
+            style: FilledButton.styleFrom(
+              textStyle: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Tooltip(
+        message: 'Shuffle',
+        child: MorphShape(
+          from: MaterialShapes.cookie4Sided,
+          size: 56,
+          color: scheme.tertiaryContainer,
+          onTap: onShuffle,
+          child: AppIcon(Icons.shuffle_rounded,
+              size: 24, color: scheme.onTertiaryContainer),
+        ),
+      ),
+    ],
+  );
+}
