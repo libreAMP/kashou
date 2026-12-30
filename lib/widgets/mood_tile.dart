@@ -62,6 +62,7 @@ class _MoodTileState extends State<MoodTile> {
     final duration =
         MediaQuery.disableAnimationsOf(context) ? Duration.zero : EMotion.slow;
     final i = widget.index;
+    final art = i % 4 == 0 || i % 4 == 3 ? 120.0 : 104.0;
 
     if (usesLiquidGlass(context)) {
       final hsl = HSLColor.fromColor(widget.seed);
@@ -149,19 +150,19 @@ class _MoodTileState extends State<MoodTile> {
         onTap: widget.onTap,
         onHighlightChanged: (v) => setState(() => _pressed = v),
         child: SizedBox(
-          height: 96,
+          height: 116,
           child: Stack(
             children: [
               Positioned(
-                right: -18,
-                bottom: -22,
+                right: -22,
+                bottom: -36,
                 child: AnimatedRotation(
                   turns: i * 0.07 + (_pressed ? 0.125 : 0),
                   duration: duration,
                   curve: EMotion.emphasized,
                   child: Container(
-                    width: 88,
-                    height: 88,
+                    width: art,
+                    height: art,
                     clipBehavior: Clip.antiAlias,
                     decoration: ShapeDecoration(
                       shape: PolygonBorder(_shapes[i % _shapes.length]),
