@@ -28,6 +28,7 @@ class M3EProgressBar extends StatelessWidget {
               color: scheme.primary,
               trackColor: scheme.surfaceContainerHighest,
               thickness: height / 2,
+              amplitude: height / 4,
             ),
           ),
         ),
@@ -41,12 +42,14 @@ class _M3EProgressPainter extends CustomPainter {
   final Color color;
   final Color trackColor;
   final double thickness;
+  final double amplitude;
 
   _M3EProgressPainter({
     required this.fraction,
     required this.color,
     required this.trackColor,
     required this.thickness,
+    required this.amplitude,
   });
 
   @override
@@ -55,25 +58,28 @@ class _M3EProgressPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
 
     final midY = size.height / 2;
-    final radius = Radius.circular(thickness / 2);
-    final splitX = (size.width * fraction).clamp(0.0, size.width);
+    final half = thickness / 2;
+    final end = size.width - half;
+    final split = half + (end - half) * fraction;
+    final stroke = Paint()
+      ..strokeWidth = thickness
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
 
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, midY - thickness / 2, size.width, thickness),
-        radius,
-      ),
-      Paint()..color = trackColor,
-    );
-
-    if (splitX > 0) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, midY - thickness / 2, splitX, thickness),
-          radius,
-        ),
-        Paint()..color = color,
-      );
+    final rest = fraction == 0 ? half : split + thickness + 4;
+    if (rest < end) {
+      canvas.drawLine(
+          Offset(rest, midY), Offset(end, midY), stroke..color = trackColor);
+      canvas.drawCircle(Offset(end, midY), half, Paint()..color = color);
+    }
+    if (fraction > 0) {
+      final swell = math.min(fraction, 1 - fraction).clamp(0.0, 0.1) / 0.1;
+      final wave = Path()..moveTo(half, midY);
+      for (var x = half; x <= split; x += 2) {
+        wave.lineTo(x,
+            midY + math.sin((x - half) / 40 * 2 * math.pi) * amplitude * swell);
+      }
+      canvas.drawPath(wave, stroke..color = color);
     }
 
     canvas.restore();

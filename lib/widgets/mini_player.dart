@@ -20,6 +20,7 @@ import '../utils/toast.dart';
 import '../models/track.dart';
 import 'app_sheet.dart';
 import 'app_icon.dart';
+import 'm3e_progress.dart';
 
 class MiniPlayer extends StatefulWidget {
   final VoidCallback onTap;
@@ -422,17 +423,19 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                         : 0.0,
                     totalMillis: total,
                   );
-                  final progressBar = LinearProgressIndicator(
-                    value: data.progress,
-                    minHeight: 3,
-                    backgroundColor: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.4),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      usesLiquidGlass(context)
-                          ? colorScheme.onSurface.withValues(alpha: 0.8)
-                          : colorScheme.primary,
-                    ),
-                  );
+                  final progressBar = usesLiquidGlass(context)
+                      ? LinearProgressIndicator(
+                          value: data.progress,
+                          minHeight: 3,
+                          backgroundColor: colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.4),
+                          color: colorScheme.onSurface.withValues(alpha: 0.8),
+                        )
+                      : SizedBox(
+                          height: 6,
+                          child:
+                              M3EProgressBar(value: data.progress, height: 6),
+                        );
                   if (overlayBar) {
                     if (data.totalMillis <= 0 || isLoading) {
                       return const SizedBox.shrink();
