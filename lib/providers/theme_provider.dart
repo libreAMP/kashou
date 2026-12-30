@@ -58,10 +58,10 @@ class ThemeProvider extends ChangeNotifier {
   bool get isLoaded => _isLoaded;
 
   ThemeProvider() {
-    _loadPreferences();
+    load();
   }
 
-  Future<void> _loadPreferences() async {
+  Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       _appearance =

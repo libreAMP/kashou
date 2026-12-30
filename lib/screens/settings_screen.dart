@@ -22,7 +22,12 @@ import '../widgets/page_frame.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../providers/audio_provider.dart';
+import '../providers/theme_provider.dart';
+import '../services/backup.dart';
+import '../services/equalizer.dart';
 import '../services/song_cache.dart';
+import '../utils/toast.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -177,6 +182,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SnackBar(content: Text('Rescanning library...')),
               );
             },
+          ),
+          ListTile(
+            leading: const AppIcon(Icons.save_alt_rounded),
+            title: const Text('Back up'),
+            subtitle: const Text('Playlists, likes, equalizer and settings'),
+            onTap: _backUp,
+          ),
+          ListTile(
+            leading: const AppIcon(Icons.settings_backup_restore_rounded),
+            title: const Text('Restore'),
+            subtitle: const Text('Bring back a Kashou backup'),
+            onTap: _restore,
           ),
         ],
       ),
@@ -390,6 +407,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     ];
+  }
+
+  Future<void> _backUp() async {
+    try {
+      final day = DateTime.now().toIso8601String().substring(0, 10);
+      final saved = await FilePicker.saveFile(
+        fileName: 'kashou-$day.kashou',
+        bytes: await createBackup(),
+      );
+      if (saved != null) showToast('Backup saved');
+    } catch (e) {
+      debugPrint('Backup failed: $e');
+      showToast('Couldnt save the backup');
+    }
+  }
+
+  Future<void> _restore() async {
+    final Backup backup;
+    try {
+      final picked = await FilePicker.pickFiles();
+      final path = picked.isEmpty ? null : picked.single.path;
+      if (path == null) return;
+      backup = await readBackup(await File(path).readAsBytes());
+    } catch (_) {
+      return showToast('Thats not a Kashou backup');
+    }
+    if (!mounted) return;
+    final info = describeBackup(backup);
+    final day = MaterialLocalizations.of(context).formatMediumDate(info.at);
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Restore this backup?'),
+        content: Text('From $day with ${info.playlists} playlists, '
+            '${info.liked} liked songs and ${info.plays} plays. '
+            'It replaces what is in Kashou now. Logins are not included.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final reload = [
+      context.read<LibraryProvider>().reload,
+      context.read<AudioProvider>().reloadHistory,
+      context.read<SettingsProvider>().load,
+      context.read<ThemeProvider>().load,
+      Equalizer.instance.reload,
+    ];
+    try {
+      await restoreBackup(backup);
+      showToast('Backup restored');
+    } catch (e) {
+      debugPrint('Restore failed: $e');
+      showToast('Couldnt restore everything');
+    }
+    for (final load in reload) {
+      await load();
+    }
   }
 
   void _showMusicFoldersDialog(BuildContext context) async {

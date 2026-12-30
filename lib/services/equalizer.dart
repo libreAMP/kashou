@@ -211,6 +211,10 @@ class Equalizer extends ChangeNotifier {
       if (_comparing) compare(false);
       if (_saveTimer?.isActive ?? false) _save();
     });
+    await reload();
+  }
+
+  Future<void> reload() async {
     final prefs = await SharedPreferences.getInstance();
     try {
       if (prefs.getString(_key) case final raw?) {

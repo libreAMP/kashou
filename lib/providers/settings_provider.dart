@@ -46,10 +46,10 @@ class SettingsProvider extends ChangeNotifier {
   bool get isLoaded => _isLoaded;
 
   SettingsProvider() {
-    _loadSettings();
+    load();
   }
 
-  Future<void> _loadSettings() async {
+  Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       _fontFamily = prefs.getString('font_family') ?? 'Google Sans Flex';

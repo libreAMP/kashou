@@ -430,6 +430,12 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> reloadHistory() async {
+    _streamHistory = [];
+    _historyEntries = null;
+    await Future.wait([_loadRecentTracks(), _loadStreamHistory()]);
+  }
+
   Future<void> _loadRecentTracks() async {
     final prefs = await SharedPreferences.getInstance();
     final storedRecent = prefs.getStringList('recent_tracks') ?? [];
