@@ -10,6 +10,7 @@ import '../providers/settings_provider.dart';
 import '../screens/about_screen.dart';
 import '../screens/downloads_screen.dart';
 import '../screens/personalization_screen.dart';
+import '../screens/recap_screen.dart';
 import '../screens/server_screen.dart';
 import '../screens/youtube_history_screen.dart';
 import '../theme/app_theme.dart';
@@ -308,6 +309,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ServerScreen()),
+              ),
+            ),
+            ListTile(
+              leading: const AppIcon(Icons.bar_chart_rounded),
+              title: const Text('Recap'),
+              subtitle: const Text('Your top songs and artists each month'),
+              trailing: const AppIcon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const RecapScreen()),
               ),
             ),
             ListTile(
