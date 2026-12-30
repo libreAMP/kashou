@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/song_cache.dart';
+
 class SettingsProvider extends ChangeNotifier {
   String _fontFamily = 'Google Sans Flex';
   String _layoutMode = 'Auto';
@@ -15,6 +17,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _skipNonMusic = false;
   bool _skipSilence = false;
   int _bufferSize = 2048;
+  int _songCacheMb = 1024;
   String _ytdlBaseUrl = 'https://ytdl-wrapper.onrender.com';
   bool _minimalBottomBar = false;
   bool _enableSearchHistory = true;
@@ -35,6 +38,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get skipNonMusic => _skipNonMusic;
   bool get skipSilence => _skipSilence;
   int get bufferSize => _bufferSize;
+  int get songCacheMb => _songCacheMb;
   String get ytdlBaseUrl => _ytdlBaseUrl;
   bool get minimalBottomBar => _minimalBottomBar;
   bool get enableSearchHistory => _enableSearchHistory;
@@ -61,6 +65,8 @@ class SettingsProvider extends ChangeNotifier {
       _skipNonMusic = prefs.getBool('skip_non_music') ?? false;
       _skipSilence = prefs.getBool('skip_silence') ?? false;
       _bufferSize = prefs.getInt('buffer_size') ?? 2048;
+      _songCacheMb = prefs.getInt('song_cache_mb') ?? 1024;
+      SongCache.instance.load(_songCacheMb);
       _ytdlBaseUrl = prefs.getString('ytdl_base_url') ??
           'https://ytdl-wrapper.onrender.com';
       _minimalBottomBar = prefs.getBool('minimal_bottom_bar') ?? false;
@@ -156,6 +162,14 @@ class SettingsProvider extends ChangeNotifier {
     _skipSilence = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('skip_silence', value);
+    notifyListeners();
+  }
+
+  Future<void> setSongCacheMb(int value) async {
+    _songCacheMb = value;
+    SongCache.instance.setLimit(value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('song_cache_mb', value);
     notifyListeners();
   }
 

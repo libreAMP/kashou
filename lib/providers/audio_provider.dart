@@ -20,6 +20,7 @@ import '../providers/library_provider.dart';
 import '../services/cast_service.dart';
 import '../services/download_manager.dart';
 import '../services/skip_segments.dart';
+import '../services/song_cache.dart';
 import '../models/stream_history_entry.dart';
 import '../utils/toast.dart';
 
@@ -572,6 +573,9 @@ class AudioProvider extends ChangeNotifier {
         onError: (Object e, StackTrace _) {
       debugPrint('[Audio] playback error: ${_hideQuery(e)}');
       if (!_isRemotePath(_currentTrack?.path ?? '')) return;
+      if (_isWatchUrl(_currentTrack!.path)) {
+        SongCache.instance.drop(_currentTrack!.videoId);
+      }
       if (audioPlayer.playing) {
         _reloadStream();
       } else {
@@ -811,6 +815,11 @@ class AudioProvider extends ChangeNotifier {
   Future<Track?> _resolveWatchTrack(Track track) async {
     final watchUrl = _isWatchUrl(track.path) ? track.path : track.sourceUrl;
     if (watchUrl == null || !_isWatchUrl(watchUrl)) return null;
+    if (_cachedPath(track) != null) {
+      return track.copyWith(
+          path: watchUrl,
+          loudnessDb: SongCache.instance.loudnessOf(track.videoId));
+    }
     try {
       final stream = await YtdlWrapperService.resolveAudioStream(watchUrl,
           lowData: await _wantsLowData());
@@ -836,6 +845,47 @@ class AudioProvider extends ChangeNotifier {
       debugPrint('[Audio] watch url resolve failed: $e');
       return null;
     }
+  }
+
+  String? _cachedPath(Track track) => CastService.instance.isCasting
+      ? null
+      : SongCache.instance.pathOf(track.videoId);
+
+  bool _isNear(String id) {
+    final at = _queue.indexWhere((t) => t.id == id);
+    return at == _currentIndex || at == _currentIndex + 1;
+  }
+
+  Future<void> _cacheNext(Track track, String watchUrl) async {
+    final id = track.videoId;
+    if (id == null ||
+        _cachedPath(track) != null ||
+        DownloadManager.instance.localPathFor(track) != null) {
+      return;
+    }
+    await SongCache.instance.save(
+      id,
+      () async =>
+          ResolvedAudioStream(url: track.path, loudnessDb: track.loudnessDb),
+      wanted: () => _isNear(track.id),
+    );
+    final at = _queue.indexWhere((t) => t.id == track.id);
+    if (at <= _currentIndex || _cachedPath(track) == null) return;
+    _queue[at] = _queue[at].copyWith(path: watchUrl);
+    _lineUpNext();
+  }
+
+  Future<void> cacheCurrent() async {
+    final track = _currentTrack;
+    final id = track?.videoId;
+    final url = track?.sourceUrl;
+    if (id == null || url == null || !track!.isOnline || track.isServer) return;
+    final links = await Connectivity().checkConnectivity();
+    if (links.contains(ConnectivityResult.mobile)) return;
+    await SongCache.instance.save(
+        id,
+        () async => YtdlWrapperService.resolveAudioStream(url,
+            lowData: await _wantsLowData()));
   }
 
   bool _lowData = false;
@@ -1183,6 +1233,7 @@ class AudioProvider extends ChangeNotifier {
       );
       notifyListeners();
       _lineUpNext();
+      _cacheNext(_queue[index], watchUrl);
     });
   }
 
@@ -1229,9 +1280,8 @@ class AudioProvider extends ChangeNotifier {
       return null;
     }
     final track = _queue[next];
-    return _isWatchUrl(track.path) || _isStaleStreamUrl(track.path)
-        ? null
-        : track;
+    final needsUrl = _isWatchUrl(track.path) || _isStaleStreamUrl(track.path);
+    return needsUrl && _cachedPath(track) == null ? null : track;
   }
 
   void _onLinedUpIndex(int? index) {
@@ -1456,9 +1506,13 @@ class AudioProvider extends ChangeNotifier {
     debugPrint('[Audio] Creating audio source for: ${track.title}');
     debugPrint('[Audio] Path: $path');
     if (_isRemotePath(path)) {
+      final cached = _isWatchUrl(path) ? _cachedPath(track) : null;
+      if (cached != null) SongCache.instance.touch(track.videoId);
       final uri = track.isServer
           ? Subsonic.instance.streamUri(path, lowData: _lowData)
-          : Uri.parse(path);
+          : cached != null
+              ? Uri.file(cached)
+              : Uri.parse(path);
       if (_isHlsStream(path)) {
         debugPrint('[Audio] Using HLS audio source');
         return HlsAudioSource(uri);

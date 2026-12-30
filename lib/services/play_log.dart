@@ -70,6 +70,7 @@ class PlayLog {
     };
     _append(play);
     Scrobbler.instance.add(play);
+    audio.cacheCurrent();
   }
 
   void _save() {
