@@ -5,6 +5,7 @@ import '../widgets/adaptive_controls.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../providers/library_provider.dart';
 import '../providers/settings_provider.dart';
 import '../screens/about_screen.dart';
 import '../screens/downloads_screen.dart';
@@ -168,6 +169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('Rescan Library'),
             subtitle: const Text('Scan for new music files'),
             onTap: () {
+              context.read<LibraryProvider>().scanLibrary(force: true);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Rescanning library...')),
               );

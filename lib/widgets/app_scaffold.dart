@@ -12,6 +12,7 @@ class AppScaffold extends StatelessWidget {
     this.backgroundColor,
     this.extendBody = false,
     this.resizeToAvoidBottomInset,
+    this.toastGap = 10,
   });
 
   final Widget body;
@@ -20,6 +21,7 @@ class AppScaffold extends StatelessWidget {
   final Color? backgroundColor;
   final bool extendBody;
   final bool? resizeToAvoidBottomInset;
+  final double toastGap;
 
   @override
   Widget build(BuildContext context) {
@@ -47,21 +49,32 @@ class AppScaffold extends StatelessWidget {
           )
         : appBar;
 
+    final theme = Theme.of(context);
     return _AppScaffoldScope(
-      child: Material(
-        type: MaterialType.transparency,
-        child: GlassScaffold(
-          body: body,
-          appBar: glassAppBar,
-          bottomBar: bottomNavigationBar,
-          background: const _LiquidGlassBackground(),
-          backgroundColor:
-              backgroundColor ?? Theme.of(context).colorScheme.surface,
-          statusBarStyle: GlassStatusBarStyle.auto,
-          // edge fade smears bright art into a white haze
-          edgeFade: false,
-          extendBody: extendBody,
-          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      child: Theme(
+        data: theme.copyWith(
+          snackBarTheme: theme.snackBarTheme
+              .copyWith(insetPadding: EdgeInsets.fromLTRB(16, 5, 16, toastGap)),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: GlassScaffold(
+            body: Scaffold(
+              backgroundColor: Colors.transparent,
+              resizeToAvoidBottomInset: false,
+              body: body,
+            ),
+            appBar: glassAppBar,
+            bottomBar: bottomNavigationBar,
+            background: const _LiquidGlassBackground(),
+            backgroundColor:
+                backgroundColor ?? Theme.of(context).colorScheme.surface,
+            statusBarStyle: GlassStatusBarStyle.auto,
+            // edge fade smears bright art into a white haze
+            edgeFade: false,
+            extendBody: extendBody,
+            resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+          ),
         ),
       ),
     );

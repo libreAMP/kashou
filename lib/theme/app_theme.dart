@@ -308,9 +308,7 @@ ThemeData buildKashouTheme(
       contentTextStyle:
           glass ? text.bodyLarge?.copyWith(color: scheme.onSurface) : null,
       actionTextColor: glass ? scheme.primary : null,
-      insetPadding: glass
-          ? EdgeInsets.fromLTRB(16, 5, 16, isWideLayout ? 92 : 156)
-          : null,
+      insetPadding: glass ? const EdgeInsets.fromLTRB(16, 5, 16, 10) : null,
     ),
     switchTheme: SwitchThemeData(
       thumbIcon: WidgetStateProperty.resolveWith<Icon?>((states) {

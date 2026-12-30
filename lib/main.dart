@@ -690,6 +690,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final hasTrack =
+        context.select<AudioProvider, bool>((a) => a.currentTrack != null);
     final body = IndexedStack(
       index: _selectedIndex,
       children: [
@@ -731,6 +733,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       );
       final scaffold = AppScaffold(
         resizeToAvoidBottomInset: false,
+        toastGap: hasTrack ? 92 : 10,
         body: usesLiquidGlass(context)
             ? Stack(
                 children: [
@@ -764,6 +767,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         child: AppScaffold(
           resizeToAvoidBottomInset: false,
           extendBody: true,
+          toastGap: hasTrack ? 156 : 82,
           body: Stack(
             children: [
               body,

@@ -1268,17 +1268,21 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ?.copyWith(color: colorScheme.onSurfaceVariant),
           ),
         ],
-        const SizedBox(height: 6),
-        Column(
-          mainAxisSize: MainAxisSize.min,
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
           children: [
-            const SizedBox(height: 6),
             if (track.genre != null && track.genre!.isNotEmpty)
               _buildMetaAssistChip(context,
                   icon: Icons.style_outlined, label: track.genre!),
-            if (track.isOnline)
+            if (track.isOnline || track.quality != null)
               _buildMetaAssistChip(context,
-                  icon: Icons.play_circle_outline, label: track.source),
+                  icon: track.quality == null
+                      ? Icons.play_circle_outline
+                      : Icons.graphic_eq_rounded,
+                  label: _trackSourceLabel(track)),
           ],
         ),
       ],
