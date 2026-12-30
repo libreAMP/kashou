@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/track.dart';
 import '../services/download_store.dart';
+import '../services/range_download.dart';
 import '../services/ytdl_service.dart';
 import '../utils/toast.dart';
 
@@ -293,7 +294,16 @@ class DownloadManager extends ChangeNotifier {
       if (stream.url.contains('.m3u8')) {
         await _hls(stream.url, part, job);
       } else {
-        await _direct(stream.url, part, job);
+        await downloadRanges(
+          stream.url,
+          part,
+          wanted: () => job.status == 'downloading',
+          onProgress: (p) {
+            if ((p * 100).floor() == (job.progress * 100).floor()) return;
+            job.progress = p;
+            notifyListeners();
+          },
+        );
       }
       await part.rename(filePath);
     } catch (e) {
@@ -387,55 +397,6 @@ class DownloadManager extends ChangeNotifier {
       }
     } finally {
       client.close();
-    }
-  }
-
-  static const _chunk = 4 << 20;
-
-  Future<void> _direct(String fileUrl, File outputFile, DownloadJob job) async {
-    final out = await outputFile.open(mode: FileMode.write);
-    final client = http.Client();
-    var at = 0;
-    int? total;
-    var fails = 0;
-    try {
-      while (total == null || at < total) {
-        final from = at;
-        try {
-          final request = http.Request('GET', Uri.parse(fileUrl));
-          request.headers['User-Agent'] = 'Mozilla/5.0';
-          request.headers['Range'] = 'bytes=$at-${at + _chunk - 1}';
-          final response =
-              await client.send(request).timeout(const Duration(seconds: 20));
-          if (response.statusCode != 206) {
-            throw HttpException('HTTP ${response.statusCode}');
-          }
-          total = int.parse(response.headers['content-range']!.split('/').last);
-          await for (final bytes
-              in response.stream.timeout(const Duration(seconds: 20))) {
-            if (job.status != 'downloading') throw Exception('canceled');
-            await out.writeFrom(bytes);
-            at += bytes.length;
-            final p = (at / total).clamp(0.0, 1.0);
-            if ((p * 100).floor() == (job.progress * 100).floor()) continue;
-            job.progress = p;
-            notifyListeners();
-          }
-          if (at == from) throw const HttpException('empty response');
-          fails = 0;
-        } on Exception catch (e) {
-          if (job.status != 'downloading' ||
-              e is FileSystemException ||
-              e is HttpException && at == 0 ||
-              ++fails > 3) {
-            rethrow;
-          }
-          await Future.delayed(Duration(seconds: fails));
-        }
-      }
-    } finally {
-      client.close();
-      await out.close();
     }
   }
 }
