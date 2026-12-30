@@ -715,6 +715,10 @@ class AudioProvider extends ChangeNotifier {
               // only resume what the interruption paused, not a user pause
               _pausedByInterruption = audioPlayer.playing;
               audioPlayer.pause();
+              final handler = _audioHandler;
+              handler?.interrupted =
+                  event.type == AudioInterruptionType.pause &&
+                      (_isPlaying || handler.interrupted);
               break;
           }
         } else {
@@ -725,6 +729,7 @@ class AudioProvider extends ChangeNotifier {
             audioPlayer.play();
           }
           _pausedByInterruption = false;
+          _audioHandler?.interrupted = false;
         }
       });
 
@@ -907,7 +912,13 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> playTrack(Track track, {List<Track>? playlist}) async {
+  Future<bool> playTrack(Track track, {List<Track>? playlist}) =>
+      _hold(() => _playTrack(track, playlist));
+
+  Future<T> _hold<T>(Future<T> Function() load) =>
+      _audioHandler?.holdWhile(load) ?? load();
+
+  Future<bool> _playTrack(Track track, List<Track>? playlist) async {
     // two plays can overlap on the resolve await, the newer one wins
     final seq = ++_playSeq;
     final startRadio = playlist == null;
@@ -1606,7 +1617,9 @@ class AudioProvider extends ChangeNotifier {
     _queueEdited();
   }
 
-  Future<void> skipNext() async {
+  Future<void> skipNext() => _hold(_skipNext);
+
+  Future<void> _skipNext() async {
     if (_queue.isEmpty) return;
 
     int nextIndex = _currentIndex + 1;

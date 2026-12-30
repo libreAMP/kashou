@@ -143,6 +143,9 @@ class AudioPlayerHandler extends BaseAudioHandler
   Future<void> Function()? onResume;
   File? _lastArt;
   int _itemSeq = 0;
+  int _loads = 0;
+  bool _held = false;
+  bool _interrupted = false;
 
   AudioPlayerHandler(int bufferSize) {
     loudness.setEnabled(true);
@@ -213,6 +216,24 @@ class AudioPlayerHandler extends BaseAudioHandler
     Future.delayed(const Duration(milliseconds: 500), refresh);
   }
 
+  bool get interrupted => _interrupted;
+  set interrupted(bool value) {
+    _interrupted = value;
+    refresh();
+  }
+
+  Future<T> holdWhile<T>(Future<T> Function() load) async {
+    if (_loads++ == 0) _held = playbackState.value.playing;
+    try {
+      return await load();
+    } finally {
+      if (--_loads == 0) {
+        _held = false;
+        refresh();
+      }
+    }
+  }
+
   void refresh() => playbackState.add(_transformEvent(_player.playbackEvent));
 
   static const _voiceActions = {
@@ -231,7 +252,9 @@ class AudioPlayerHandler extends BaseAudioHandler
       );
     }
     final cast = CastService.instance;
-    final playing = cast.isCasting ? cast.isCastPlaying : _player.playing;
+    final playing = cast.isCasting
+        ? cast.isCastPlaying
+        : _player.playing || _held || _interrupted;
     return PlaybackState(
       controls: [
         MediaControl.skipToPrevious,
@@ -254,8 +277,10 @@ class AudioPlayerHandler extends BaseAudioHandler
       androidCompactActionIndices: const [0, 1, 2],
       processingState: cast.isCasting
           ? AudioProcessingState.ready
-          : const {
-              ProcessingState.idle: AudioProcessingState.idle,
+          : {
+              ProcessingState.idle: playing
+                  ? AudioProcessingState.loading
+                  : AudioProcessingState.idle,
               ProcessingState.loading: AudioProcessingState.loading,
               ProcessingState.buffering: AudioProcessingState.buffering,
               ProcessingState.ready: AudioProcessingState.ready,
@@ -264,7 +289,7 @@ class AudioPlayerHandler extends BaseAudioHandler
       playing: playing,
       updatePosition: cast.isCasting ? cast.castPosition : _player.position,
       bufferedPosition: _player.bufferedPosition,
-      speed: _player.speed,
+      speed: _interrupted ? 0 : _player.speed,
       queueIndex: queue.value.isNotEmpty ? 0 : null,
     );
   }
@@ -278,9 +303,12 @@ class AudioPlayerHandler extends BaseAudioHandler
   }
 
   @override
-  Future<void> pause() => CastService.instance.isCasting
-      ? CastService.instance.pause()
-      : _player.pause();
+  Future<void> pause() async {
+    if (CastService.instance.isCasting) return CastService.instance.pause();
+    _held = _interrupted = false;
+    await _player.pause();
+    refresh();
+  }
 
   @override
   Future<void> click([MediaButton button = MediaButton.media]) async {
@@ -303,6 +331,7 @@ class AudioPlayerHandler extends BaseAudioHandler
 
   @override
   Future<void> stop() async {
+    _held = _interrupted = false;
     await CastService.instance.stop();
     await _player.stop();
     mediaItem.add(null);
