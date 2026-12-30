@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
 import '../services/subsonic.dart';
-import '../theme/app_theme.dart';
 import '../utils/toast.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_search_field.dart';
@@ -15,6 +14,7 @@ import '../widgets/app_sheet.dart';
 import '../widgets/art_card.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/loading_indicator.dart';
+import '../widgets/login_field.dart';
 import '../widgets/m3e_button_group.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/page_frame.dart';
@@ -387,24 +387,14 @@ class _ConnectFormState extends State<_ConnectForm> {
 
   Widget _field(TextEditingController controller, String label,
           {String? hint, TextInputType? type, bool secret = false}) =>
-      TextField(
-        controller: controller,
+      LoginField(
+        controller,
+        label,
+        hint: hint,
+        type: type,
+        secret: secret,
         enabled: !_busy,
-        obscureText: secret,
-        autocorrect: false,
-        enableSuggestions: false,
-        keyboardType: type,
-        onChanged: (_) => setState(() => _error = null),
-        onSubmitted: secret ? (_) => _connect() : null,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          filled: true,
-          border: UnderlineInputBorder(
-            borderRadius:
-                BorderRadius.circular(usesLiquidGlass(context) ? 14 : 20),
-            borderSide: BorderSide.none,
-          ),
-        ),
+        onChanged: () => setState(() => _error = null),
+        onDone: secret ? _connect : null,
       );
 }

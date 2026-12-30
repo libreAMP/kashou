@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
+import 'scrobbler.dart';
 
 typedef Play = Map<String, dynamic>;
 
@@ -68,6 +69,7 @@ class PlayLog {
       if (track.thumbnailUrl != null) 'art': track.thumbnailUrl,
     };
     _append(play);
+    Scrobbler.instance.add(play);
   }
 
   void _save() {

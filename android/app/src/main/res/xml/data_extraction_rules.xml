@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="server.json"/>
+        <exclude domain="file" path="scrobble.json"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="server.json"/>
+        <exclude domain="file" path="scrobble.json"/>
     </device-transfer>
 </data-extraction-rules>

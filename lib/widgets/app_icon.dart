@@ -112,6 +112,7 @@ final Map<IconData, IconData> _sf = {
   Icons.unfold_more_rounded: CupertinoIcons.arrow_left_right,
   Icons.show_chart_rounded: CupertinoIcons.graph_square,
   Icons.bar_chart_rounded: CupertinoIcons.chart_bar,
+  Icons.sync_rounded: CupertinoIcons.arrow_2_circlepath,
   Icons.translate_rounded: CupertinoIcons.textformat,
   Icons.speaker_rounded: CupertinoIcons.speaker_2,
   Icons.swap_horiz_rounded: CupertinoIcons.arrow_right_arrow_left,

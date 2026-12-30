@@ -19,6 +19,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/equalizer.dart';
 import 'services/play_log.dart';
+import 'services/scrobbler.dart';
 import 'services/subsonic.dart';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
@@ -113,6 +114,7 @@ void main() async {
   }
   Equalizer.instance.load().ignore();
   Subsonic.instance.load().ignore();
+  Scrobbler.instance.load().ignore();
 
   if (Platform.isAndroid) {
     try {
