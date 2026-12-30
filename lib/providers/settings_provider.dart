@@ -10,6 +10,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _enableReplayGain = true;
   bool _enableCasting = true;
   bool _autoplay = true;
+  bool _latinLyrics = true;
   String _streamQuality = 'high';
   bool _skipNonMusic = false;
   bool _skipSilence = false;
@@ -29,6 +30,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get enableReplayGain => _enableReplayGain;
   bool get enableCasting => _enableCasting;
   bool get autoplay => _autoplay;
+  bool get latinLyrics => _latinLyrics;
   String get streamQuality => _streamQuality;
   bool get skipNonMusic => _skipNonMusic;
   bool get skipSilence => _skipSilence;
@@ -54,6 +56,7 @@ class SettingsProvider extends ChangeNotifier {
       _enableReplayGain = prefs.getBool('enable_replay_gain') ?? true;
       _enableCasting = prefs.getBool('enable_casting') ?? true;
       _autoplay = prefs.getBool('autoplay') ?? true;
+      _latinLyrics = prefs.getBool('latin_lyrics') ?? true;
       _streamQuality = prefs.getString('stream_quality') ?? 'high';
       _skipNonMusic = prefs.getBool('skip_non_music') ?? false;
       _skipSilence = prefs.getBool('skip_silence') ?? false;
@@ -125,6 +128,13 @@ class SettingsProvider extends ChangeNotifier {
     _autoplay = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('autoplay', value);
+    notifyListeners();
+  }
+
+  Future<void> setLatinLyrics(bool value) async {
+    _latinLyrics = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('latin_lyrics', value);
     notifyListeners();
   }
 

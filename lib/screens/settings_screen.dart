@@ -293,6 +293,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: settings.autoplay,
               onChanged: settings.setAutoplay,
             ),
+            SettingsSwitchTile(
+              icon: Icons.translate_rounded,
+              title: 'Lyrics in English letters',
+              subtitle: 'Shown under Hindi, Punjabi, Japanese and Korean lines',
+              value: settings.latinLyrics,
+              onChanged: settings.setLatinLyrics,
+            ),
             ListTile(
               leading: const AppIcon(Icons.dns_rounded),
               title: const Text('Music server'),

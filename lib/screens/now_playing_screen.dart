@@ -23,6 +23,7 @@ import '../utils/toast.dart';
 
 import '../models/track.dart';
 import '../providers/library_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/hero_transitions.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adaptive_controls.dart';
@@ -147,6 +148,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       position: () => audio.smoothPosition,
       playing: audio.isPlaying,
       onSeek: audio.seek,
+      latin: context.select<SettingsProvider, bool>((s) => s.latinLyrics),
     );
   }
 

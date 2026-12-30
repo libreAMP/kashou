@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import 'romanize.dart';
+
 class LyricWord {
   const LyricWord(this.start, this.end, this.from, this.to);
 
@@ -19,11 +21,13 @@ class LyricWord {
 }
 
 class LyricLine {
-  LyricLine(this.time, this.text, [this.words = const []]);
+  LyricLine(this.time, this.text, [this.words = const [], String? latin])
+      : latin = romanize(text, latin);
 
   final Duration time;
   final String text;
   final List<LyricWord> words;
+  final String? latin;
 }
 
 class LyricsResult {
@@ -151,7 +155,8 @@ class LyricsService {
   }
 
   static List<LyricLine> parseTtml(String ttml, {int secs = 0}) {
-    final body = XmlDocument.parse(ttml).findAllElements('body').first;
+    final doc = XmlDocument.parse(ttml);
+    final body = doc.findAllElements('body').first;
     final length = body.getAttribute('dur');
     if (secs > 0 &&
         length != null &&
@@ -159,6 +164,12 @@ class LyricsService {
       return const [];
     }
 
+    final latin = {
+      for (final t in doc.findAllElements('transliteration'))
+        if (t.getAttribute('xml:lang')?.endsWith('-Latn') ?? false)
+          for (final line in t.findElements('text'))
+            line.getAttribute('for'): line.innerText,
+    };
     final out = <LyricLine>[];
     for (final p in body.findAllElements('p')) {
       final text = StringBuffer();
@@ -185,7 +196,8 @@ class LyricsService {
 
       walk(p);
       if (words.isEmpty) continue;
-      out.add(LyricLine(words.first.start, text.toString().trimRight(), words));
+      out.add(LyricLine(words.first.start, text.toString().trimRight(), words,
+          latin[p.getAttribute('itunes:key')]));
     }
     return out..sort((a, b) => a.time.compareTo(b.time));
   }

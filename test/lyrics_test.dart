@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashou/services/lyrics_service.dart';
+import 'package:kashou/services/romanize.dart';
 import 'package:kashou/widgets/lyrics_view.dart';
 
 const _ttml = '<tt xmlns:ttm="x"><head/><body dur="1:10.0"><div>'
@@ -21,6 +22,26 @@ void main() {
     expect(lines.first.text.substring(can.from, can.to), 'can');
     expect(lines.last.time, const Duration(seconds: 61));
     expect(LyricsService.parseTtml(_ttml, secs: 90), isEmpty);
+  });
+
+  test('spells hindi and punjabi in latin letters', () {
+    expect(romanize('तुम ही हो'), 'tum hi ho');
+    expect(romanize('धड़कन करना मोहब्बत'), 'dharkan karna mohabbat');
+    expect(romanize('मैं प्यार नहीं'), 'main pyar nahin');
+    expect(romanize('अच्छा स्वाद'), 'achha swad');
+    expect(romanize('ਮੁੰਡੇ ਪੰਜਾਬ'), 'munde panjab');
+    expect(romanize('夢ならば', 'yume naraba'), 'yume naraba');
+    expect(romanize('夢ならば'), null);
+    expect(romanize("café, don't", 'x'), null);
+  });
+
+  test('takes the latin line that comes with the lyrics', () {
+    const ttml = '<tt xmlns:itunes="i"><head><transliterations>'
+        '<transliteration xml:lang="ja-Latn"><text for="L1"><span>yume</span> '
+        '<span>nara</span></text></transliteration></transliterations></head>'
+        '<body><p itunes:key="L1"><span begin="1.0" end="2.0">夢なら</span></p>'
+        '</body></tt>';
+    expect(LyricsService.parseTtml(ttml).single.latin, 'yume nara');
   });
 
   testWidgets('a line keeps its size when it becomes active', (tester) async {

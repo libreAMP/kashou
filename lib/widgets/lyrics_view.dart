@@ -15,12 +15,14 @@ class LyricsView extends StatefulWidget {
     required this.position,
     required this.playing,
     required this.onSeek,
+    this.latin = true,
   });
 
   final LyricsResult? lyrics;
   final Duration Function() position;
   final bool playing;
   final ValueChanged<Duration> onSeek;
+  final bool latin;
 
   @override
   State<LyricsView> createState() => _LyricsViewState();
@@ -168,6 +170,7 @@ class _LyricsViewState extends State<LyricsView>
                   _LyricRow(
                     key: _keys.putIfAbsent(i, GlobalKey.new),
                     line: line,
+                    latin: widget.latin ? line.latin : null,
                     active: i == _active,
                     blur: soft && _active >= 0
                         ? ((i - _active).abs() * 0.7).clamp(0.0, 3.0)
@@ -189,6 +192,7 @@ class _LyricRow extends StatelessWidget {
   const _LyricRow({
     super.key,
     required this.line,
+    required this.latin,
     required this.active,
     required this.blur,
     required this.calm,
@@ -197,6 +201,7 @@ class _LyricRow extends StatelessWidget {
   });
 
   final LyricLine line;
+  final String? latin;
   final bool active;
   final double blur;
   final bool calm;
@@ -236,36 +241,50 @@ class _LyricRow extends StatelessWidget {
               child: child,
             ),
             child: RepaintBoundary(
-                child: Stack(
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(
-                    line.text,
-                    style: style.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.35)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Stack(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          line.text,
+                          style: style.copyWith(
+                              color: scheme.onSurface.withValues(alpha: 0.35)),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: TweenAnimationBuilder(
+                          tween: Tween<double>(end: active ? 1 : 0),
+                          duration: time,
+                          builder: (context, lit, _) => lit == 0
+                              ? const SizedBox.shrink()
+                              : CustomPaint(
+                                  painter: LyricSweepPainter(
+                                    line: line,
+                                    style: style.copyWith(color: bright),
+                                    scaler: MediaQuery.textScalerOf(context),
+                                    direction: Directionality.of(context),
+                                    lit: lit,
+                                    now: now,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                Positioned.fill(
-                  child: TweenAnimationBuilder(
-                    tween: Tween<double>(end: active ? 1 : 0),
-                    duration: time,
-                    builder: (context, lit, _) => lit == 0
-                        ? const SizedBox.shrink()
-                        : CustomPaint(
-                            painter: LyricSweepPainter(
-                              line: line,
-                              style: style.copyWith(color: bright),
-                              scaler: MediaQuery.textScalerOf(context),
-                              direction: Directionality.of(context),
-                              lit: lit,
-                              now: now,
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            )),
+                  if (latin != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(latin!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                    color: scheme.onSurface.withValues(
+                                        alpha: active ? 0.8 : 0.35)))),
+                ])),
           ),
         ),
       ),
