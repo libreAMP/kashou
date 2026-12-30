@@ -15,6 +15,7 @@ class Track {
   final String? genre;
   final int? bitrate;
   final int? sampleRate;
+  final int? bitDepth;
   final String? codec;
   final String? sourceUrl;
   final String? artistId;
@@ -47,6 +48,7 @@ class Track {
     this.genre,
     this.bitrate,
     this.sampleRate,
+    this.bitDepth,
     this.codec,
     this.sourceUrl,
     this.artistId,
@@ -86,6 +88,7 @@ class Track {
     String? genre,
     int? bitrate,
     int? sampleRate,
+    int? bitDepth,
     String? codec,
     String? sourceUrl,
     String? artistId,
@@ -106,6 +109,7 @@ class Track {
       genre: genre ?? this.genre,
       bitrate: bitrate ?? this.bitrate,
       sampleRate: sampleRate ?? this.sampleRate,
+      bitDepth: bitDepth ?? this.bitDepth,
       codec: codec ?? this.codec,
       sourceUrl: sourceUrl ?? this.sourceUrl,
       artistId: artistId ?? this.artistId,
@@ -133,6 +137,7 @@ class Track {
       genre: map['genre'] as String?,
       bitrate: map['bitrate'] as int?,
       sampleRate: map['sampleRate'] as int?,
+      bitDepth: map['bitDepth'] as int?,
       codec: map['codec'] as String?,
       sourceUrl: map['sourceUrl'] as String?,
       artistId: map['artistId'] as String?,
@@ -156,6 +161,7 @@ class Track {
       'genre': genre,
       'bitrate': bitrate,
       'sampleRate': sampleRate,
+      'bitDepth': bitDepth,
       'codec': codec,
       'sourceUrl': sourceUrl,
       'artistId': artistId,

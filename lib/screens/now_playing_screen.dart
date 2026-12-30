@@ -2051,6 +2051,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   String _trackSourceLabel(Track? track) {
     if (track == null) return '';
     if (track.isOnline) return 'YouTube';
+    if (track.sampleRate case final rate?) {
+      final khz = (rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1);
+      return '${track.codec} ${track.bitDepth}-bit $khz kHz';
+    }
     final saved =
         DownloadManager.instance.jobs.any((j) => j.track.path == track.path);
     return saved ? 'Downloaded' : 'Local';

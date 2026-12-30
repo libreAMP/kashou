@@ -10,6 +10,7 @@ import '../models/track.dart';
 import '../models/album.dart';
 import '../models/artist.dart';
 import 'download_store.dart';
+import 'flac_info.dart';
 
 class ScanProgress {
   final int current;
@@ -144,6 +145,11 @@ Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
         codec = ext.toUpperCase();
     }
 
+    FlacInfo? info;
+    try {
+      if (ext == 'flac') info = await readFlacInfo(path);
+    } catch (_) {}
+
     final track = Track(
       id: file.path.hashCode.toString(),
       title: tag?.title?.isNotEmpty == true ? tag!.title! : titleWithExt,
@@ -163,7 +169,9 @@ Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
       trackNumber: tag?.trackNumber,
       genre: tag?.genre,
       bitrate: null,
-      sampleRate: null,
+      sampleRate: info?.sampleRate,
+      bitDepth: info?.bitDepth,
+      loudnessDb: info?.loudnessDb,
       codec: codec,
     );
 
