@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -19,6 +21,7 @@ void showToast(String message, {VoidCallback? onUndo}) {
     }
   } catch (_) {}
   late final OverlayEntry entry;
+  late final Timer timer;
   Widget body(BuildContext context, Color? ink, Color accent) {
     final text = Text(
       message,
@@ -34,6 +37,8 @@ void showToast(String message, {VoidCallback? onUndo}) {
         TextButton(
           style: TextButton.styleFrom(foregroundColor: accent),
           onPressed: () {
+            if (!timer.isActive) return;
+            timer.cancel();
             entry.remove();
             onUndo();
           },
@@ -91,7 +96,5 @@ void showToast(String message, {VoidCallback? onUndo}) {
     },
   );
   overlay.insert(entry);
-  Future.delayed(Duration(seconds: onUndo == null ? 3 : 5), () {
-    if (entry.mounted) entry.remove();
-  });
+  timer = Timer(Duration(seconds: onUndo == null ? 3 : 5), entry.remove);
 }
