@@ -686,24 +686,11 @@ class _HeadphoneSearchState extends State<_HeadphoneSearch> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: usesLiquidGlass(context)
-                ? AppSearchField(
-                    autofocus: true,
-                    placeholder: 'Brand or model',
-                    onChanged: (v) => setState(() => _query = v.trim()),
-                  )
-                : SearchBar(
-                    autoFocus: true,
-                    elevation: const WidgetStatePropertyAll(0),
-                    backgroundColor:
-                        WidgetStatePropertyAll(scheme.surfaceContainerHighest),
-                    leading: const Padding(
-                      padding: EdgeInsets.only(left: 8),
-                      child: AppIcon(Icons.search_rounded),
-                    ),
-                    hintText: 'Brand or model',
-                    onChanged: (v) => setState(() => _query = v.trim()),
-                  ),
+            child: QueryField(
+              hint: 'Brand or model',
+              autofocus: true,
+              onChanged: (v) => setState(() => _query = v),
+            ),
           ),
           Expanded(
             child: FutureBuilder(

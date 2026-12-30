@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
+import 'app_icon.dart';
 
 double get searchFieldHeight => isDesktop ? 34 : 44;
 
@@ -86,6 +87,40 @@ class AppSearchField extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class QueryField extends StatelessWidget {
+  const QueryField({
+    super.key,
+    required this.hint,
+    required this.onChanged,
+    this.autofocus = false,
+  });
+
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    void changed(String v) => onChanged(v.trim());
+    if (usesLiquidGlass(context)) {
+      return AppSearchField(
+          autofocus: autofocus, placeholder: hint, onChanged: changed);
+    }
+    return SearchBar(
+      autoFocus: autofocus,
+      elevation: const WidgetStatePropertyAll(0),
+      backgroundColor: WidgetStatePropertyAll(
+          Theme.of(context).colorScheme.surfaceContainerHighest),
+      leading: const Padding(
+        padding: EdgeInsets.only(left: 8),
+        child: AppIcon(Icons.search_rounded),
+      ),
+      hintText: hint,
+      onChanged: changed,
     );
   }
 }

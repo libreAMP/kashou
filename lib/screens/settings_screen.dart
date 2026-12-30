@@ -9,6 +9,7 @@ import '../providers/settings_provider.dart';
 import '../screens/about_screen.dart';
 import '../screens/downloads_screen.dart';
 import '../screens/personalization_screen.dart';
+import '../screens/server_screen.dart';
 import '../screens/youtube_history_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
@@ -289,6 +290,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: 'Keep going with similar songs when the queue ends',
               value: settings.autoplay,
               onChanged: settings.setAutoplay,
+            ),
+            ListTile(
+              leading: const AppIcon(Icons.dns_rounded),
+              title: const Text('Music server'),
+              subtitle: const Text('Navidrome and other Subsonic servers'),
+              trailing: const AppIcon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ServerScreen()),
+              ),
             ),
             ListTile(
               leading: const AppIcon(Icons.history_rounded),

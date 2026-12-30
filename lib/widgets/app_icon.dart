@@ -167,6 +167,8 @@ final Map<IconData, IconData> _sf = {
   Icons.add_rounded: CupertinoIcons.add,
   Icons.add: CupertinoIcons.add,
   Icons.wifi_off_rounded: CupertinoIcons.wifi_slash,
+  Icons.dns_rounded: CupertinoIcons.rectangle_stack,
+  Icons.logout_rounded: CupertinoIcons.square_arrow_right,
   Icons.wallpaper_rounded: CupertinoIcons.photo,
   Icons.image_outlined: CupertinoIcons.photo,
   Icons.view_list_rounded: CupertinoIcons.list_bullet,
