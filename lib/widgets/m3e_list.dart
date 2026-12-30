@@ -34,6 +34,7 @@ class M3EListRow extends StatefulWidget {
 class _M3EListRowState extends State<M3EListRow> {
   bool _hovered = false;
   bool _focused = false;
+  bool _pressed = false;
 
   void _onFocus(bool focused) => setState(() => _focused = focused && !isTv);
 
@@ -88,15 +89,10 @@ class _M3EListRowState extends State<M3EListRow> {
 
     final fg = widget.selected ? scheme.onSecondaryContainer : scheme.onSurface;
 
-    const outer = Radius.circular(rMd);
-    const inner = Radius.circular(rSm);
     final radius = widget.slot < 0
         ? BorderRadius.zero
-        : widget.slot == 0
-            ? const BorderRadius.vertical(top: outer, bottom: inner)
-            : widget.slot == widget.count - 1
-                ? const BorderRadius.vertical(top: inner, bottom: outer)
-                : BorderRadius.all(inner);
+        : groupedRadius(widget.slot, widget.count,
+            lifted: _pressed || widget.selected);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -108,6 +104,7 @@ class _M3EListRowState extends State<M3EListRow> {
         child: InkWell(
           onTap: widget.onTap,
           onFocusChange: _onFocus,
+          onHighlightChanged: (v) => setState(() => _pressed = v),
           borderRadius: radius,
           child: AnimatedContainer(
             duration: EMotion.fast,

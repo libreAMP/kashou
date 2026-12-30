@@ -1649,17 +1649,8 @@ class _QuickPicksSkeletonState extends State<_QuickPicksSkeleton>
     int slot = -1,
     int count = _quickPicksRows,
   ]) {
-    const outer = Radius.circular(rMd);
-    const inner = Radius.circular(rSm);
-    final radius = isDesktop
-        ? BorderRadius.circular(10)
-        : (slot < 0
-            ? const BorderRadius.all(inner)
-            : slot == 0
-                ? const BorderRadius.vertical(top: outer, bottom: inner)
-                : slot == count - 1
-                    ? const BorderRadius.vertical(top: inner, bottom: outer)
-                    : const BorderRadius.all(inner));
+    final radius =
+        isDesktop ? BorderRadius.circular(10) : groupedRadius(slot, count);
 
     return Material(
       color: isDesktop ? Colors.transparent : scheme.surfaceContainerLow,

@@ -12,9 +12,11 @@ class SettingsSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
+    this.action,
   });
 
   final String title;
+  final Widget? action;
   final List<Widget> children;
 
   @override
@@ -24,12 +26,19 @@ class SettingsSection extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 24),
         child: GlassGroupedSection(
-          header: Text(
-            title.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+          header: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
+              ),
+              if (action case final a?) a,
+            ],
           ),
           margin: const EdgeInsets.symmetric(horizontal: 16),
           surfaceStyle: GlassSurfaceStyle.solid,
@@ -53,25 +62,13 @@ class SettingsSection extends StatelessWidget {
         ),
       );
     }
-    const outer = Radius.circular(rMd);
-    const inner = Radius.circular(rSm);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       if (i > 0) rows.add(const SizedBox(height: 2));
-      BorderRadius shape;
-      if (children.length == 1) {
-        shape = BorderRadius.all(outer);
-      } else if (i == 0) {
-        shape = BorderRadius.vertical(top: outer, bottom: inner);
-      } else if (i == children.length - 1) {
-        shape = BorderRadius.vertical(top: inner, bottom: outer);
-      } else {
-        shape = BorderRadius.all(inner);
-      }
       rows.add(
         Material(
           color: scheme.surfaceContainerLow,
-          borderRadius: shape,
+          borderRadius: groupedRadius(i, children.length),
           clipBehavior: Clip.antiAlias,
           child: children[i],
         ),
@@ -81,13 +78,21 @@ class SettingsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(28, 24, 16, 10),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w600,
+          padding: EdgeInsets.fromLTRB(
+              28, action == null ? 24 : 12, 16, action == null ? 10 : 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
+              ),
+              if (action case final a?) a,
+            ],
           ),
         ),
         Padding(

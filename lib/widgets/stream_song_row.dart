@@ -52,17 +52,9 @@ class StreamSongRow extends StatelessWidget {
         onMore: onLongPress ?? onSecondaryTap,
       );
     }
-    const outer = Radius.circular(rMd);
-    const inner = Radius.circular(rSm);
     final radius = isDesktop
         ? BorderRadius.circular(10)
-        : (slot < 0
-            ? const BorderRadius.all(inner)
-            : slot == 0
-                ? const BorderRadius.vertical(top: outer, bottom: inner)
-                : slot == count - 1
-                    ? const BorderRadius.vertical(top: inner, bottom: outer)
-                    : const BorderRadius.all(inner));
+        : groupedRadius(slot, count, lifted: isCurrent);
 
     return Material(
       color: isCurrent

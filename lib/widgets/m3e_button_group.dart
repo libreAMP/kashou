@@ -2,10 +2,11 @@ import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'app_icon.dart';
 
-class M3EButtonGroup extends StatelessWidget {
+class M3EButtonGroup extends StatefulWidget {
   const M3EButtonGroup({
     super.key,
     required this.labels,
@@ -22,17 +23,23 @@ class M3EButtonGroup extends StatelessWidget {
   final List<IconData>? icons;
   final List<Key>? itemKeys;
 
+  @override
+  State<M3EButtonGroup> createState() => _M3EButtonGroupState();
+}
+
+class _M3EButtonGroupState extends State<M3EButtonGroup> {
+  int _pressed = -1;
+
   static const double _height = 40;
   static const _full = Radius.circular(_height / 2);
-  static const _inner = Radius.circular(12);
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) SizedBox(width: usesLiquidGlass(context) ? 8 : 3),
+        for (var i = 0; i < widget.labels.length; i++) ...[
+          if (i > 0) SizedBox(width: usesLiquidGlass(context) ? 8 : 2),
           usesLiquidGlass(context)
               ? _capsule(context, i)
               : _segment(context, i),
@@ -43,12 +50,12 @@ class M3EButtonGroup extends StatelessWidget {
 
   Widget _capsule(BuildContext context, int i) {
     final scheme = Theme.of(context).colorScheme;
-    final on = i == selected;
+    final on = i == widget.selected;
     return CupertinoButton(
-      key: itemKeys?[i],
+      key: widget.itemKeys?[i],
       padding: EdgeInsets.zero,
       minimumSize: Size.zero,
-      onPressed: () => onSelected(i),
+      onPressed: () => widget.onSelected(i),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
@@ -60,7 +67,7 @@ class M3EButtonGroup extends StatelessWidget {
               on ? scheme.onSurface : scheme.onSurface.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(labels[i],
+        child: Text(widget.labels[i],
             style: TextStyle(
                 fontSize: glassTitleSize,
                 fontWeight: FontWeight.w600,
@@ -72,22 +79,23 @@ class M3EButtonGroup extends StatelessWidget {
   Widget _segment(BuildContext context, int i) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isSelected = i == selected;
+    final isSelected = i == widget.selected;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : EMotion.medium;
+    final inner = Radius.circular(_pressed == i ? rXs : 8);
     final radius = isSelected
         ? const BorderRadius.all(_full)
         : BorderRadius.horizontal(
-            left: i == 0 ? _full : _inner,
-            right: i == labels.length - 1 ? _full : _inner,
+            left: i == 0 ? _full : inner,
+            right: i == widget.labels.length - 1 ? _full : inner,
           );
     final foreground = isSelected ? scheme.onPrimary : scheme.onSurfaceVariant;
 
-    final icon = icons?[i] ?? (isSelected ? Icons.check_rounded : null);
+    final icon = widget.icons?[i] ?? (isSelected ? Icons.check_rounded : null);
 
     return Semantics(
-      key: itemKeys?[i],
+      key: widget.itemKeys?[i],
       selected: isSelected,
       inMutuallyExclusiveGroup: true,
       child: AnimatedContainer(
@@ -102,7 +110,8 @@ class M3EButtonGroup extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: radius,
-            onTap: () => onSelected(i),
+            onHighlightChanged: (v) => setState(() => _pressed = v ? i : -1),
+            onTap: () => widget.onSelected(i),
             child: AnimatedPadding(
               duration: duration,
               curve: EMotion.standard,
@@ -121,7 +130,7 @@ class M3EButtonGroup extends StatelessWidget {
                         : const SizedBox.shrink(),
                   ),
                   Text(
-                    labels[i],
+                    widget.labels[i],
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: foreground,
                       fontWeight: FontWeight.w600,

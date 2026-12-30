@@ -37,6 +37,7 @@ class TrackListItem extends StatefulWidget {
 
 class _TrackListItemState extends State<TrackListItem> {
   bool _focused = false;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -70,15 +71,8 @@ class _TrackListItemState extends State<TrackListItem> {
           );
         }
 
-        const outer = Radius.circular(rMd);
-        const inner = Radius.circular(rSm);
-        final radius = widget.slot < 0
-            ? BorderRadius.circular(rMd)
-            : widget.slot == 0
-                ? const BorderRadius.vertical(top: outer, bottom: inner)
-                : widget.slot == widget.count - 1
-                    ? const BorderRadius.vertical(top: inner, bottom: outer)
-                    : BorderRadius.all(inner);
+        final radius = groupedRadius(widget.slot, widget.count,
+            lifted: _pressed || isCurrent);
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 1),
@@ -89,6 +83,7 @@ class _TrackListItemState extends State<TrackListItem> {
             borderRadius: radius,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              onHighlightChanged: (v) => setState(() => _pressed = v),
               onFocusChange: (f) => setState(() => _focused = f && !isTv),
               onTap: () {
                 final library = Provider.of<LibraryProvider>(
