@@ -103,6 +103,14 @@ class AudioProvider extends ChangeNotifier {
   Track? get currentTrack => _pendingTrack ?? _currentTrack;
   List<Track> get queue => _queue;
   int get currentIndex => _currentIndex;
+  Track? get upNext {
+    if (_repeatMode == RepeatMode.one) return null;
+    if (_currentIndex + 1 < _queue.length) return _queue[_currentIndex + 1];
+    return _repeatMode == RepeatMode.all && _queue.length > 1
+        ? _queue.first
+        : null;
+  }
+
   bool get isPlaying => CastService.instance.isCasting
       ? CastService.instance.isCastPlaying
       : _isPlaying;
