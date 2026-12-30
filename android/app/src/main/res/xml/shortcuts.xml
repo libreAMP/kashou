@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="voice"
+        android:icon="@android:drawable/ic_btn_speak_now"
+        android:shortcutShortLabel="@string/play_by_voice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.libreamp.kashou"
+            android:targetClass="com.libreamp.kashou.VoiceActivity"/>
+    </shortcut>
+</shortcuts>

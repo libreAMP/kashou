@@ -53,6 +53,36 @@ class PlayMediaHandler: NSObject, INPlayMediaIntentHandling {
   }
 }
 
+@available(iOS 16.0, *)
+struct PlaySongIntent: AppIntent {
+  static let title: LocalizedStringResource = "Play a song"
+  static let openAppWhenRun = true
+
+  @Parameter(title: "Song", requestValueDialog: "What do you want to hear?")
+  var song: String
+
+  func perform() async throws -> some IntentResult {
+    await Siri.play(song)
+    return .result()
+  }
+}
+
+@available(iOS 16.0, *)
+struct KashouShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: PlaySongIntent(),
+      phrases: [
+        "Play music on \(.applicationName)",
+        "Play a song on \(.applicationName)",
+        "Play something on \(.applicationName)",
+      ],
+      shortTitle: "Play a song",
+      systemImageName: "music.note"
+    )
+  }
+}
+
 #if canImport(MediaIntents)
 @available(iOS 27.0, *)
 @AppEntity(schema: .audio.artist)
