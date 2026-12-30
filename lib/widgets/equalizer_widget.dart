@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' show CupertinoButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/audio_provider.dart';
 import '../services/equalizer.dart';
@@ -12,10 +16,13 @@ import '../theme/radii.dart';
 import '../utils/toast.dart';
 import 'adaptive_controls.dart';
 import 'app_icon.dart';
+import 'app_search_field.dart';
 import 'app_sheet.dart';
+import 'empty_shape.dart';
 import 'eq_graph.dart';
 import 'loading_indicator.dart';
 import 'm3e_button_group.dart';
+import 'm3e_list.dart';
 import 'morph_shape.dart';
 import 'settings_tiles.dart';
 import 'sheet_handle.dart';
@@ -291,8 +298,7 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
     eq.savePreset(name);
   }
 
-  Future<String?> _ask(String title, String hint, String action,
-      {int lines = 1}) {
+  Future<String?> _ask(String title, String hint, String action) {
     final controller = TextEditingController();
     return showAppDialog<String>(
       context: context,
@@ -301,7 +307,6 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
         content: TextField(
           controller: controller,
           autofocus: true,
-          maxLines: lines,
           decoration: InputDecoration(hintText: hint),
         ),
         actions: [
@@ -472,26 +477,16 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
           ListTile(
             leading: const AppIcon(Icons.content_paste_rounded),
             title: const Text('Paste filters'),
-            subtitle: const Text('Equalizer APO or AutoEq text'),
-            onTap: _paste,
+            subtitle: const Text('From a file or your clipboard'),
+            onTap: () => showAppSheet(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (_) => const _ImportSheet(),
+            ),
           ),
         ],
       );
-
-  Future<void> _paste() async {
-    final text = (await Clipboard.getData('text/plain'))?.text ?? '';
-    var filters = parseFilters(text);
-    if (filters.isEmpty) {
-      final typed = await _ask(
-          'Paste filters', 'Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1', 'Use',
-          lines: 6);
-      if (typed == null) return;
-      filters = parseFilters(typed);
-    }
-    if (filters.isEmpty) return showToast('No filters in that text');
-    eq.setHeadphone('Pasted filters', filters);
-    showToast('${filters.length} filters added');
-  }
 
   Widget _tone(BuildContext context) => SettingsSection(
         title: 'Tone',
@@ -675,51 +670,267 @@ class _HeadphoneSearchState extends State<_HeadphoneSearch> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.8,
       child: Column(
         children: [
           sheetHandle(context),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: TextField(
-              autofocus: true,
-              decoration: const InputDecoration(hintText: 'Search headphones'),
-              onChanged: (v) => setState(() => _query = v.trim()),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Find your headphones',
+                  style: Theme.of(context).textTheme.headlineMedium),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: usesLiquidGlass(context)
+                ? AppSearchField(
+                    autofocus: true,
+                    placeholder: 'Brand or model',
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  )
+                : SearchBar(
+                    autoFocus: true,
+                    elevation: const WidgetStatePropertyAll(0),
+                    backgroundColor:
+                        WidgetStatePropertyAll(scheme.surfaceContainerHighest),
+                    leading: const Padding(
+                      padding: EdgeInsets.only(left: 8),
+                      child: AppIcon(Icons.search_rounded),
+                    ),
+                    hintText: 'Brand or model',
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  ),
           ),
           Expanded(
             child: FutureBuilder(
               future: _all,
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return const Center(child: Text('Couldnt load the list'));
+                  return const EmptyShape(
+                    icon: Icons.wifi_off_rounded,
+                    title: 'Couldnt load the list',
+                    body: 'Check your connection and open this again',
+                  );
                 }
                 final all = snap.data;
                 if (all == null) return const Center(child: KashouLoader());
+                if (_query.isEmpty) {
+                  return SingleChildScrollView(
+                    child: EmptyShape(
+                      icon: Icons.headphones_rounded,
+                      title: '${all.length} measurements',
+                      body: 'Headphones, IEMs and earbuds from AutoEq',
+                    ),
+                  );
+                }
                 final found = Headphones.search(all, _query);
                 if (found.isEmpty) {
-                  return const Center(child: Text('Nothing found'));
+                  return SingleChildScrollView(
+                    child: EmptyShape(
+                      icon: Icons.search_off_rounded,
+                      title: 'Not in AutoEq yet',
+                      body:
+                          'Find it on squig.link, make an equalizer there and bring the text to Paste filters',
+                      action: FilledButton.tonal(
+                        onPressed: () => launchUrl(
+                            Uri.parse('https://squig.link'),
+                            mode: LaunchMode.externalApplication),
+                        child: const Text('Open squig.link'),
+                      ),
+                    ),
+                  );
                 }
-                return ListView.builder(
-                  padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom + 24),
+                return ListView.separated(
+                  padding: EdgeInsets.fromLTRB(
+                      16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
                   itemCount: found.length,
-                  itemBuilder: (context, i) => ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                    title: Text(found[i].name),
-                    subtitle: Text('AutoEq, measured by ${found[i].source}'),
-                    trailing: found[i] == _loading
-                        ? const SizedBox.square(
-                            dimension: 28, child: KashouLoader())
-                        : null,
-                    onTap: _loading == null ? () => _pick(found[i]) : null,
-                  ),
+                  separatorBuilder: (_, __) => const SizedBox(height: 2),
+                  itemBuilder: (context, i) {
+                    final h = found[i];
+                    return M3EListRow(
+                      slot: i,
+                      count: found.length,
+                      selected: h == _loading,
+                      leading: MorphShape(
+                        from: MaterialShapes.circle,
+                        to: MaterialShapes.cookie9Sided,
+                        morphed: h == _loading,
+                        size: 44,
+                        color: scheme.secondaryContainer,
+                        child: h == _loading
+                            ? const KashouLoader(size: 24)
+                            : AppIcon(
+                                h.path.contains('/over-ear/')
+                                    ? Icons.headphones_rounded
+                                    : Icons.earbuds_rounded,
+                                size: 22,
+                                color: scheme.onSecondaryContainer),
+                      ),
+                      label: h.name,
+                      supportingText: 'Measured by ${h.source}',
+                      onTap: _loading == null ? () => _pick(h) : null,
+                    );
+                  },
                 );
               },
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ImportSheet extends StatefulWidget {
+  const _ImportSheet();
+
+  @override
+  State<_ImportSheet> createState() => _ImportSheetState();
+}
+
+class _ImportSheetState extends State<_ImportSheet> {
+  List<EqFilter> _found = [];
+  String _name = '';
+  bool _empty = false;
+
+  void _read(String name, String text) => setState(() {
+        _name = name;
+        _found = parseFilters(text);
+        _empty = _found.isEmpty;
+      });
+
+  Future<void> _file() async {
+    try {
+      final picked = await FilePicker.pickFiles(
+          type: FileType.custom, allowedExtensions: ['txt']);
+      final path = picked.isEmpty ? null : picked.single.path;
+      if (path == null) return;
+      final name = path.split(RegExp(r'[/\\]')).last;
+      final text = await File(path).readAsString();
+      if (mounted) _read(name.replaceAll(RegExp(r'\.txt$'), ''), text);
+    } catch (_) {
+      showToast('Couldnt read that file');
+    }
+  }
+
+  Future<void> _clipboard() async {
+    final text = (await Clipboard.getData('text/plain'))?.text ?? '';
+    if (mounted) _read('Pasted filters', text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: AnimatedSize(
+          duration: EMotion.medium,
+          curve: EMotion.standard,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              sheetHandle(context),
+              const SizedBox(height: 12),
+              Text('Paste filters', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 4),
+              Text(
+                _empty
+                    ? 'No filters in that text. It should have lines like Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1'
+                    : 'Works with Equalizer APO and AutoEq parametric text',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                    color: _empty ? scheme.error : scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  _source(Icons.folder_open_rounded, 'File',
+                      MaterialShapes.cookie9Sided, _file),
+                  const SizedBox(width: 12),
+                  _source(Icons.content_paste_rounded, 'Clipboard',
+                      MaterialShapes.clover4Leaf, _clipboard),
+                ],
+              ),
+              if (_found.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(rLg),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(color: scheme.onPrimaryContainer)),
+                      Text('${_found.length} filters',
+                          style: TextStyle(color: scheme.onPrimaryContainer)),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(
+                        builder: (context, box) => EqThumb(
+                          filters: _found,
+                          size: Size(box.maxWidth, 96),
+                          range: 15,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    Equalizer.instance.setHeadphone(_name, _found);
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Use these filters'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _source(
+      IconData icon, String label, RoundedPolygon shape, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Expanded(
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(rLg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Column(
+              children: [
+                MorphShape(
+                  from: shape,
+                  size: 64,
+                  color: scheme.secondaryContainer,
+                  child: AppIcon(icon, color: scheme.onSecondaryContainer),
+                ),
+                const SizedBox(height: 12),
+                Text(label, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
