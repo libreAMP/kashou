@@ -30,12 +30,12 @@ import '../widgets/glass_surface.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/lyrics_view.dart';
 import '../widgets/morph_shape.dart';
-import '../widgets/now_playing_bars.dart';
 import '../widgets/pressable.dart';
 import '../widgets/scrolling_text.dart';
 import '../widgets/sheet_handle.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/square_art.dart';
+import '../widgets/stream_song_row.dart';
 import '../widgets/squiggly_slider.dart';
 import '../widgets/track_info_sheet.dart';
 import '../widgets/glass_scrubber.dart';
@@ -1789,9 +1789,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       right: prev ? inner : outer,
     );
 
+    final base = isDesktop ? 56.0 : 72.0;
     final button = AnimatedContainer(
-      duration: EMotion.fast,
-      curve: EMotion.standard,
+      duration: EMotion.medium,
+      curve: EMotion.spring,
+      width: _seekDown == 0
+          ? base
+          : _seekDown == (prev ? -1 : 1)
+              ? base + 14
+              : base - 14,
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer,
         borderRadius: radius,
@@ -1804,7 +1810,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               setState(() => _seekDown = v ? (prev ? -1 : 1) : 0),
           onTap: onTap,
           child: SizedBox(
-            width: isDesktop ? 56 : 72,
             height: isDesktop ? 48 : 64,
             child: AppIcon(icon,
                 size: isDesktop ? 24 : 30,
@@ -2270,10 +2275,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           EdgeInsets.symmetric(vertical: isDesktop ? 6 : 8),
                       itemCount: count,
                       onReorderItem: audio.moveQueueItem,
+                      proxyDecorator: (child, _, lift) => ScaleTransition(
+                        scale: Tween(begin: 1.0, end: 1.03).animate(lift),
+                        child: Material(
+                            type: MaterialType.transparency, child: child),
+                      ),
                       itemBuilder: (context, index) {
                         final track = audio.queue[index];
                         final isCurrent = index == audio.currentIndex;
-                        final radius = isDesktop ? rSm : rMd;
+                        final glass = usesLiquidGlass(context);
+                        final radius = isDesktop || glass
+                            ? BorderRadius.circular(isDesktop ? rSm : rMd)
+                            : groupedRadius(index, count, lifted: isCurrent);
                         final artSize = isDesktop ? 44.0 : 48.0;
 
                         return Dismissible(
@@ -2284,51 +2297,38 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           onDismissed: (_) => audio.removeQueueItem(index),
                           child: Padding(
                             padding: EdgeInsets.symmetric(
-                                horizontal: isDesktop ? 12 : 16, vertical: 2),
+                                horizontal: isDesktop ? 12 : 16,
+                                vertical: isDesktop || glass ? 2 : 1),
                             child: Material(
-                              color: isCurrent && !usesLiquidGlass(context)
-                                  ? scheme.primaryContainer
-                                      .withValues(alpha: 0.35)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(radius),
+                              color: glass
+                                  ? Colors.transparent
+                                  : isCurrent
+                                      ? scheme.primaryContainer
+                                      : isDesktop
+                                          ? Colors.transparent
+                                          : scheme.surfaceContainerHighest,
+                              borderRadius: radius,
                               child: InkWell(
                                 onTap: isCurrent
                                     ? null
                                     : () => audio.playAt(index),
-                                borderRadius: BorderRadius.circular(radius),
+                                borderRadius: radius,
                                 child: Padding(
                                   padding: EdgeInsets.symmetric(
                                       horizontal: isDesktop ? 8 : 10,
                                       vertical: isDesktop ? 6 : 8),
                                   child: Row(
                                     children: [
-                                      Stack(
-                                        alignment: Alignment.center,
-                                        children: [
-                                          SquareArt(
-                                            bytes: track.albumArt,
-                                            url: _buildYoutubeThumbnailUrl(
-                                                track),
-                                            size: artSize,
-                                            radius: isDesktop ? rSm : 14,
-                                          ),
-                                          if (isCurrent)
-                                            Container(
-                                              width: artSize,
-                                              height: artSize,
-                                              alignment: Alignment.center,
-                                              decoration: BoxDecoration(
-                                                color: scheme.primary
-                                                    .withValues(alpha: 0.55),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        isDesktop ? rSm : 14),
-                                              ),
-                                              child: NowPlayingBars(
-                                                  color: Colors.white,
-                                                  playing: audio.isPlaying),
-                                            ),
-                                        ],
+                                      MorphArt(
+                                        art: SquareArt(
+                                          bytes: track.albumArt,
+                                          url: _buildYoutubeThumbnailUrl(track),
+                                          size: artSize,
+                                          radius: 0,
+                                        ),
+                                        current: isCurrent,
+                                        playing: isCurrent && audio.isPlaying,
+                                        size: artSize,
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
@@ -2344,7 +2344,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                               style: theme.textTheme.bodyMedium
                                                   ?.copyWith(
                                                 color: isCurrent
-                                                    ? scheme.primary
+                                                    ? (glass
+                                                        ? scheme.primary
+                                                        : scheme
+                                                            .onPrimaryContainer)
                                                     : scheme.onSurface,
                                                 fontWeight: isCurrent
                                                     ? FontWeight.w700
@@ -2362,7 +2365,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
                                                 color: isCurrent
-                                                    ? scheme.primary
+                                                    ? (glass
+                                                            ? scheme.primary
+                                                            : scheme
+                                                                .onPrimaryContainer)
                                                         .withValues(alpha: 0.8)
                                                     : scheme.onSurfaceVariant,
                                               ),
