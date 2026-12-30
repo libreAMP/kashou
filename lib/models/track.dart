@@ -23,7 +23,24 @@ class Track {
   final String? views;
 
   // streams keep a cdn url in path while downloads stay local files
-  bool get isOnline => path.startsWith('http');
+  bool get isOnline => path.startsWith('http') || isServer;
+  bool get isServer => path.startsWith('subsonic:');
+  String get source => !isOnline
+      ? 'Local'
+      : isServer
+          ? 'Server'
+          : 'YouTube';
+
+  String? get quality {
+    final rate = sampleRate ?? 0;
+    if (rate == 0) return null;
+    final khz = (rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1);
+    return [
+      if (codec != null) codec,
+      if (bitDepth != null) '$bitDepth-bit',
+      '$khz kHz',
+    ].join(' ');
+  }
 
   String? get videoId {
     final uri = Uri.tryParse(sourceUrl ?? path);

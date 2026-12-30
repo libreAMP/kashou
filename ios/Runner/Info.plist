@@ -47,7 +47,7 @@
 		<string>_CC1AD845._googlecast._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Kashou needs local network access to discover and connect to Cast devices.</string>
+	<string>Kashou needs local network access to reach Cast devices and your music server.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Siri can play music in Kashou when you ask for it.</string>
 	<key>UIApplicationSceneManifest</key>

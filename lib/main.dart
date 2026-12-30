@@ -18,6 +18,7 @@ import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/equalizer.dart';
+import 'services/subsonic.dart';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
 import 'services/media_library.dart';
@@ -110,6 +111,7 @@ void main() async {
     _integrateLinuxDesktop();
   }
   Equalizer.instance.load().ignore();
+  Subsonic.instance.load().ignore();
 
   if (Platform.isAndroid) {
     try {
