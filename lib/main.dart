@@ -9,6 +9,7 @@ import 'utils/sheet_scope.dart';
 import 'utils/smooth_scroll.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' show VideoId;
 import 'utils/toast.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:dynamic_color/dynamic_color.dart';
@@ -639,66 +640,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       });
       return;
     }
-    _sheetController.animateTo(
-      1.0,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
+    _settlePlayer(1);
   }
 
-  void _collapseNowPlaying() {
-    _sheetController.animateTo(
-      0.0,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-    );
+  void _collapseNowPlaying() => _settlePlayer(0);
+
+  void _settlePlayer(double target, [double velocity = 0]) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sheetController.value = target;
+      return;
+    }
+    _sheetController.animateWith(SpringSimulation(
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 380),
+      _sheetController.value,
+      target,
+      -velocity / MediaQuery.sizeOf(context).height,
+      snapToEnd: true,
+    ));
   }
 
-  void _onPlayerExpandDragUpdate(double dy) {
+  void _dragPlayer(double dy) {
     final screenH = MediaQuery.of(context).size.height;
     if (screenH <= 0) return;
     _sheetController.value =
         (_sheetController.value - dy / screenH).clamp(0.0, 1.0);
   }
 
-  void _onPlayerExpandDragEnd(double velocity) {
-    if (velocity < -300 || _sheetController.value > 0.35) {
-      _sheetController.animateTo(
-        1.0,
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _sheetController.animateTo(
-        0.0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
+  void _onPlayerExpandDragEnd(double velocity) => _settlePlayer(
+      velocity < -300 || _sheetController.value > 0.35 ? 1 : 0, velocity);
 
-  void _onNowPlayingCollapseDragUpdate(double dy) {
-    final screenH = MediaQuery.of(context).size.height;
-    if (screenH <= 0) return;
-    _sheetController.value =
-        (_sheetController.value - dy / screenH).clamp(0.0, 1.0);
-  }
-
-  void _onNowPlayingCollapseDragEnd(double velocity) {
-    if (velocity > 300 || _sheetController.value < 0.65) {
-      _sheetController.animateTo(
-        0.0,
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _sheetController.animateTo(
-        1.0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
+  void _onNowPlayingCollapseDragEnd(double velocity) => _settlePlayer(
+      velocity > 300 || _sheetController.value < 0.65 ? 0 : 1, velocity);
 
   static const List<NavItem> _navItems = [
     NavItem(
@@ -809,8 +781,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                           width: mq.size.width,
                           child: NowPlayingScreen(
                             onCollapse: _collapseNowPlaying,
-                            onCollapseDragUpdate:
-                                _onNowPlayingCollapseDragUpdate,
+                            onCollapseDragUpdate: _dragPlayer,
                             onCollapseDragEnd: _onNowPlayingCollapseDragEnd,
                           ),
                         ),
@@ -852,7 +823,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   hasPlayer: hasPlayer,
                   onPlayerTap: _openNowPlaying,
                   onPlayerDismiss: _dismissMiniPlayer,
-                  onPlayerExpandDragUpdate: _onPlayerExpandDragUpdate,
+                  onPlayerExpandDragUpdate: _dragPlayer,
                   onPlayerExpandDragEnd: _onPlayerExpandDragEnd,
                 );
               },

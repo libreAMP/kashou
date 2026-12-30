@@ -100,7 +100,7 @@ class _MorphShapeState extends State<MorphShape>
     return TweenAnimationBuilder<double>(
       tween: Tween(end: widget.morphed ? 1 : 0),
       duration: EMotion.medium,
-      curve: Curves.easeInOutCubicEmphasized,
+      curve: EMotion.spring,
       builder: (context, v, _) {
         final shape = PolygonBorder(widget.from, to: widget.to, t: v);
         return SizedBox.square(

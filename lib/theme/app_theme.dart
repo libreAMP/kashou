@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import '../utils/platform.dart';
@@ -36,20 +38,41 @@ abstract class EMotion {
   static const Duration slow = Duration(milliseconds: 500);
 
   static const Curve standard = Curves.easeOutCubic;
-  static const Curve emphasized = Curves.easeOutBack;
+  static const Curve emphasized = SpringCurve(0.6, 800);
+  static const Curve spring = SpringCurve(0.8, 380);
+}
+
+class SpringCurve extends Curve {
+  const SpringCurve(this.damping, this.stiffness);
+
+  final double damping;
+  final double stiffness;
+
+  @override
+  double transformInternal(double t) {
+    final speed = sqrt(stiffness);
+    final wave = speed * sqrt(1 - damping * damping);
+    final x = t * EMotion.medium.inMilliseconds / 1000;
+    return 1 -
+        exp(-damping * speed * x) *
+            (cos(wave * x) + damping * speed / wave * sin(wave * x));
+  }
 }
 
 SliderThemeData m3eSliderTheme(
   BuildContext context, {
   double trackHeight = 16,
   Size thumbSize = const Size(4, 44),
+  bool centered = false,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final pressedThumb = Size(2, thumbSize.height);
+  SliderTrackShape track = const GappedSliderTrackShape();
+  if (centered) track = const CenteredTrackShape();
   return SliderThemeData(
     trackHeight: trackHeight,
     tickMarkShape: const StepDotTickMark(),
-    trackShape: const GappedSliderTrackShape(),
+    trackShape: track,
     trackGap: 6,
     thumbShape: const HandleThumbShape(),
     thumbSize: WidgetStateProperty.resolveWith<Size?>(
@@ -100,6 +123,52 @@ class StepDotTickMark extends SliderTickMarkShape {
       thumbCenter: thumbCenter,
       isEnabled: isEnabled,
     );
+  }
+}
+
+class CenteredTrackShape extends SliderTrackShape with BaseSliderTrackShape {
+  const CenteredTrackShape();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+    required TextDirection textDirection,
+  }) {
+    final track = getPreferredRect(
+        parentBox: parentBox, offset: offset, sliderTheme: sliderTheme);
+    final gap = (sliderTheme.trackGap ?? 0) + 2;
+    final x = thumbCenter.dx;
+    final middle = track.center.dx;
+    final outer = Radius.circular(track.height / 2);
+    const inner = Radius.circular(2);
+    void bar(double left, double right, Color? color) {
+      if (right <= left) return;
+      context.canvas.drawRRect(
+        RRect.fromLTRBAndCorners(left, track.top, right, track.bottom,
+            topLeft: left == track.left ? outer : inner,
+            bottomLeft: left == track.left ? outer : inner,
+            topRight: right == track.right ? outer : inner,
+            bottomRight: right == track.right ? outer : inner),
+        Paint()..color = color!,
+      );
+    }
+
+    final low = min(x, middle);
+    final high = max(x, middle);
+    bar(track.left, low == x ? x - gap : middle - 2,
+        sliderTheme.inactiveTrackColor);
+    bar(high == x ? x + gap : middle + 2, track.right,
+        sliderTheme.inactiveTrackColor);
+    bar(low == x ? x + gap : middle, high == x ? x - gap : middle,
+        sliderTheme.activeTrackColor);
   }
 }
 
