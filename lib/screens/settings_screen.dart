@@ -22,6 +22,7 @@ import '../widgets/page_frame.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../services/song_cache.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -247,6 +248,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 items: const ['auto', 'high', 'low'],
                 onChanged: settings.setStreamQuality,
+              ),
+            ),
+            ListTile(
+              leading: const AppIcon(Icons.offline_bolt_rounded),
+              title: const Text('Song cache'),
+              subtitle: ListenableBuilder(
+                listenable: SongCache.instance,
+                builder: (_, __) => Text(switch (SongCache.instance.count) {
+                  0 => 'Replays use no data',
+                  1 => '1 song ready to replay without data',
+                  final n => '$n songs ready to replay without data',
+                }),
+              ),
+              trailing: M3ESelect<int>(
+                value: settings.songCacheMb,
+                labelOf: (value) => value == 0 ? 'Off' : '${value ~/ 1024} GB',
+                items: const [0, 1024, 2048, 5120],
+                onChanged: settings.setSongCacheMb,
               ),
             ),
             ListTile(
