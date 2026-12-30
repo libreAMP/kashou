@@ -106,6 +106,8 @@ final Map<IconData, IconData> _sf = {
   Icons.equalizer_rounded: CupertinoIcons.slider_horizontal_3,
   Icons.equalizer: CupertinoIcons.slider_horizontal_3,
   Icons.tune_rounded: CupertinoIcons.slider_horizontal_3,
+  Icons.headphones_rounded: CupertinoIcons.headphones,
+  Icons.content_paste_rounded: CupertinoIcons.doc_on_clipboard,
   Icons.tune: CupertinoIcons.slider_horizontal_3,
   Icons.folder: CupertinoIcons.folder_fill,
   Icons.folder_rounded: CupertinoIcons.folder_fill,

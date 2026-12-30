@@ -17,6 +17,7 @@ import '../widgets/equalizer_widget.dart';
 import 'metadata_editor_screen.dart';
 import 'dart:ui';
 import '../services/download_manager.dart';
+import '../services/equalizer.dart';
 import '../services/lyrics_service.dart';
 import '../utils/toast.dart';
 
@@ -728,14 +729,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               : Navigator.of(context).maybePop(),
         ),
         const SizedBox(width: 4),
-        _buildBarIcon(
-          context,
-          icon: Icons.equalizer,
-          active: context
-              .select<AudioProvider, bool>((audio) => audio.equalizerEnabled),
-          tooltip: 'Equalizer',
-          first: false,
-          onTap: () => _showEqualizerSheet(context),
+        ListenableBuilder(
+          listenable: Equalizer.instance,
+          builder: (context, _) => _buildBarIcon(
+            context,
+            icon: Icons.equalizer,
+            active: Equalizer.instance.on,
+            tooltip: 'Equalizer',
+            first: false,
+            onTap: () => _showEqualizerSheet(context),
+          ),
         ),
         Expanded(
           child: GestureDetector(
@@ -2134,7 +2137,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           maxChildSize: 0.9,
           expand: false,
           builder: (context, scrollController) {
-            return const EqualizerWidget();
+            return EqualizerWidget(controller: scrollController);
           },
         );
       },

@@ -16,6 +16,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
+import 'services/equalizer.dart';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
 import 'services/media_library.dart';
@@ -107,6 +108,7 @@ void main() async {
   if (Platform.isLinux) {
     _integrateLinuxDesktop();
   }
+  Equalizer.instance.load().ignore();
 
   if (Platform.isAndroid) {
     try {

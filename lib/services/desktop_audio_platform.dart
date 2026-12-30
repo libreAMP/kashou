@@ -82,6 +82,23 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
 
   Future<void> ready() => _readyCompleter.future;
 
+  static final _open = <DesktopMediaKitPlayer>{};
+  static String _filters = '';
+
+  static void setFilters(String filters) {
+    if (filters == _filters) return;
+    _filters = filters;
+    for (final player in _open) {
+      unawaited(player._applyFilters());
+    }
+  }
+
+  Future<void> _applyFilters() async {
+    if (_player.platform case final NativePlayer native) {
+      await native.setProperty('af', _filters);
+    }
+  }
+
   Media? get _currentMedia {
     final medias = _player.state.playlist.medias;
     if (medias.isEmpty) return null;
@@ -91,7 +108,6 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
   DesktopMediaKitPlayer(super.id) {
     _player = Player(
       configuration: PlayerConfiguration(
-        pitch: true,
         protocolWhitelist: const [
           'udp',
           'rtp',
@@ -113,6 +129,8 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
               'request_size=524288,multiple_requests=1',
             );
           }
+          _open.add(this);
+          await _applyFilters();
           _readyCompleter.complete();
         },
       ),
@@ -193,9 +211,6 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
           PlaylistMode.loop => LoopModeMessage.all,
         };
         _dataController.add(PlayerDataMessage(loopMode: mode));
-      }),
-      _player.stream.pitch.listen((pitch) {
-        _dataController.add(PlayerDataMessage(pitch: pitch));
       }),
       _player.stream.rate.listen((rate) {
         _dataController.add(PlayerDataMessage(speed: rate));
@@ -316,7 +331,6 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
 
   @override
   Future<SetPitchResponse> setPitch(SetPitchRequest request) async {
-    await _player.setPitch(request.pitch);
     return SetPitchResponse();
   }
 
@@ -407,6 +421,7 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
 
   Future<void> release() async {
     _mediaOpened = false;
+    _open.remove(this);
     await _player.dispose();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
