@@ -219,6 +219,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     ));
   }
 
+  void _toggleDislike(Track track) {
+    final library = context.read<LibraryProvider>();
+    if (library.isDisliked(track)) {
+      library.toggleDislike(track);
+      return;
+    }
+    final audio = context.read<AudioProvider>();
+    final liked = library.isTrackFavorite(track.id);
+    final queue = List.of(audio.queue);
+    final index = audio.currentIndex;
+    final at = audio.position;
+    library.toggleDislike(track);
+    showToast('Less like this', onUndo: () {
+      if (library.isDisliked(track)) library.toggleDislike(track);
+      if (liked) library.toggleFavorite(track);
+      audio.restoreQueue(queue, index, at);
+    });
+    audio.skipNext();
+  }
+
   Future<void> _downloadTrack(BuildContext context, Track track) async {
     final isOnlineTrack = track.isOnline;
 
@@ -1318,22 +1338,54 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ),
         ),
         const SizedBox(width: 16),
-        Tooltip(
-          message: liked ? 'Remove from likes' : 'Add to likes',
-          child: MorphShape(
-            from: MaterialShapes.circle,
-            to: MaterialShapes.cookie9Sided,
-            morphed: liked,
-            size: 56,
-            color: liked ? scheme.primary : scheme.secondaryContainer,
-            onTap: () => library.toggleFavorite(track),
+        _buildThumb(context,
+            up: true, on: liked, onTap: () => library.toggleFavorite(track)),
+        const SizedBox(width: 3),
+        _buildThumb(context,
+            up: false,
+            on: library.isDisliked(track),
+            onTap: () => _toggleDislike(track)),
+      ],
+    );
+  }
+
+  Widget _buildThumb(BuildContext context,
+      {required bool up, required bool on, required VoidCallback onTap}) {
+    final scheme = Theme.of(context).colorScheme;
+    const outer = Radius.circular(24);
+    final inner = Radius.circular(on ? 24 : 8);
+    final radius = BorderRadius.horizontal(
+      left: up ? outer : inner,
+      right: up ? inner : outer,
+    );
+    return Tooltip(
+      message: up
+          ? (on ? 'Remove from likes' : 'Add to likes')
+          : (on ? 'Suggest again' : 'Suggest less'),
+      child: AnimatedContainer(
+        duration: EMotion.medium,
+        curve: EMotion.spring,
+        width: on ? 64 : 50,
+        height: 48,
+        decoration: BoxDecoration(
+          color: on ? scheme.primary : scheme.secondaryContainer,
+          borderRadius: radius,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
             child: AppIcon(
-              liked ? Icons.favorite : Icons.favorite_border,
-              color: liked ? scheme.onPrimary : scheme.onSecondaryContainer,
+              up
+                  ? (on ? Icons.thumb_up_rounded : Icons.thumb_up_outlined)
+                  : (on ? Icons.thumb_down_rounded : Icons.thumb_down_outlined),
+              size: 22,
+              color: on ? scheme.onPrimary : scheme.onSecondaryContainer,
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -2600,6 +2652,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   final current = audio.currentTrack;
                   if (current == null) return const SizedBox.shrink();
                   final isOnline = current.isOnline;
+                  final disliked =
+                      context.read<LibraryProvider>().isDisliked(current);
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2628,6 +2682,18 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             onTap: () {
                               Navigator.pop(sheetContext);
                               _showEqualizerSheet(rootContext);
+                            },
+                          ),
+                        if (usesLiquidGlass(rootContext))
+                          SheetTile(
+                            leading: AppIcon(disliked
+                                ? Icons.thumb_down_rounded
+                                : Icons.thumb_down_outlined),
+                            title: Text(
+                                disliked ? 'Suggest again' : 'Suggest less'),
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              _toggleDislike(current);
                             },
                           ),
                         SheetTile(

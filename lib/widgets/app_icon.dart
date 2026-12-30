@@ -128,6 +128,8 @@ final Map<IconData, IconData> _sf = {
   Icons.star_border_rounded: CupertinoIcons.star,
   Icons.favorite_rounded: CupertinoIcons.heart_fill,
   Icons.favorite: CupertinoIcons.heart_fill,
+  Icons.thumb_down_outlined: CupertinoIcons.hand_thumbsdown,
+  Icons.thumb_down_rounded: CupertinoIcons.hand_thumbsdown_fill,
   Icons.favorite_border: CupertinoIcons.heart,
   Icons.info_outline: CupertinoIcons.info_circle,
   Icons.info_outline_rounded: CupertinoIcons.info_circle,

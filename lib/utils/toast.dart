@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 final toastNavigatorKey = GlobalKey<NavigatorState>();
 
 // snackbars get buried under sheets so this floats above everything
-void showToast(String message) {
+void showToast(String message, {VoidCallback? onUndo}) {
   final overlay = toastNavigatorKey.currentState?.overlay;
   if (overlay == null || !overlay.mounted) return;
   // overlay entries are invisible to screen readers
@@ -18,12 +18,38 @@ void showToast(String message) {
       SemanticsService.sendAnnouncement(view, message, dir);
     }
   } catch (_) {}
-  final entry = OverlayEntry(
+  late final OverlayEntry entry;
+  Widget body(BuildContext context, Color? ink, Color accent) {
+    final text = Text(
+      message,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ink),
+    );
+    if (onUndo == null) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: text),
+        const SizedBox(width: 8),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: accent),
+          onPressed: () {
+            entry.remove();
+            onUndo();
+          },
+          child: const Text('Undo'),
+        ),
+      ],
+    );
+  }
+
+  entry = OverlayEntry(
     builder: (context) {
       final scheme = Theme.of(context).colorScheme;
       if (usesLiquidGlass(context)) {
         return Positioned.fill(
           child: IgnorePointer(
+            ignoring: onUndo == null,
             child: Align(
               alignment: Alignment.center,
               child: GlassContainer(
@@ -34,11 +60,7 @@ void showToast(String message) {
                   vertical: 14,
                 ),
                 shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+                child: body(context, null, scheme.primary),
               ),
             ),
           ),
@@ -46,6 +68,7 @@ void showToast(String message) {
       }
       return Positioned.fill(
         child: IgnorePointer(
+          ignoring: onUndo == null,
           child: Align(
             alignment: Alignment.center,
             child: Material(
@@ -58,14 +81,8 @@ void showToast(String message) {
                   color: scheme.inverseSurface,
                   borderRadius: BorderRadius.circular(28),
                 ),
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyLarge
-                      ?.copyWith(color: scheme.onInverseSurface),
-                ),
+                child: body(
+                    context, scheme.onInverseSurface, scheme.inversePrimary),
               ),
             ),
           ),
@@ -74,5 +91,7 @@ void showToast(String message) {
     },
   );
   overlay.insert(entry);
-  Future.delayed(const Duration(seconds: 3), entry.remove);
+  Future.delayed(Duration(seconds: onUndo == null ? 3 : 5), () {
+    if (entry.mounted) entry.remove();
+  });
 }
