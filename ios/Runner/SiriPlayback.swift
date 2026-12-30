@@ -57,20 +57,21 @@ class PlayMediaHandler: NSObject, INPlayMediaIntentHandling {
 @available(iOS 27.0, *)
 @AppEntity(schema: .audio.artist)
 struct ArtistEntity {
-  static let defaultQuery = Query()
+  static let defaultQuery = ArtistQuery()
   let id: String
   var name: String
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(stringLiteral: name) }
 
-  struct Query: EntityQuery {
+  struct ArtistQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [ArtistEntity] { [] }
+    func entities(matching string: String) async throws -> [ArtistEntity] { [] }
   }
 }
 
 @available(iOS 27.0, *)
 @AppEntity(schema: .audio.album)
 struct AlbumEntity {
-  static let defaultQuery = Query()
+  static let defaultQuery = AlbumQuery()
   let id: String
   var title: String
   var artistName: String
@@ -78,7 +79,7 @@ struct AlbumEntity {
   var universalProductCode: String?
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(stringLiteral: title) }
 
-  struct Query: EntityQuery {
+  struct AlbumQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [AlbumEntity] { [] }
   }
 }
@@ -86,7 +87,7 @@ struct AlbumEntity {
 @available(iOS 27.0, *)
 @AppEntity(schema: .audio.song)
 struct SongEntity {
-  static let defaultQuery = Query()
+  static let defaultQuery = SongQuery()
   let id: String
   var title: String
   var artistName: String
@@ -106,20 +107,22 @@ struct SongEntity {
     composers = []
   }
 
-  struct Query: EntityQuery {
+  struct SongQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [SongEntity] { identifiers.map(SongEntity.init) }
+    func entities(matching string: String) async throws -> [SongEntity] { [SongEntity(string)] }
   }
 }
 
 @available(iOS 27.0, *)
 @AppEntity(schema: .audio.warmupAudioQueueResult)
 struct WarmupAudioQueueResult {
-  static let defaultQuery = Query()
+  static let defaultQuery = WarmupQuery()
   let id: String
   var displayRepresentation: DisplayRepresentation { "Queue" }
 
-  struct Query: EntityQuery {
+  struct WarmupQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [WarmupAudioQueueResult] { [] }
+    func entities(matching string: String) async throws -> [WarmupAudioQueueResult] { [] }
   }
 }
 
