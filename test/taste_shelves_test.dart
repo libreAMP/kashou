@@ -13,6 +13,19 @@ void main() {
     expect(RecommendationProvider.pickTopArtists(history), ['A', 'B', 'C']);
   });
 
+  test('disliked songs go and an artist sinks after three', () {
+    final songs = [
+      for (final (id, by) in [('1', 'A'), ('2', 'A'), ('3', 'B')])
+        {'id': id, 'channel': by},
+    ];
+    List<Object?> left(Map<String, String> dislikes) => [
+          for (final s in RecommendationProvider.dropDisliked(songs, dislikes))
+            s['id']
+        ];
+    expect(left({'1': 'A'}), ['2', '3']);
+    expect(left({'1': 'A', 'x': 'a', 'y': 'A'}), ['3', '2']);
+  });
+
   test('taste shelves interleave artists, dedupe and drop your own artists',
       () {
     final pages = [

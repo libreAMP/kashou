@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/track.dart';
 import '../providers/audio_provider.dart';
+import '../providers/library_provider.dart';
 import '../providers/recommendation_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/download_manager.dart';
@@ -372,6 +373,7 @@ class _StreamScreenState extends State<StreamScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    context.select<LibraryProvider, int>((l) => l.dislikes.length);
     final scheme = Theme.of(context).colorScheme;
     final searchActive = _exploreOpen || _currentQuery.isNotEmpty;
 
@@ -877,9 +879,11 @@ class _StreamScreenState extends State<StreamScreen>
   }
 
   Widget _buildPlaylistShelf(Map<String, dynamic> shelf) {
-    final items = (shelf['items'] as List).cast<Map<String, dynamic>>();
+    var items = (shelf['items'] as List).cast<Map<String, dynamic>>();
+    final songs = shelf['kind'] == 'songs';
+    if (songs) items = context.read<RecommendationProvider>().wanted(items);
     if (items.isEmpty) return const SizedBox.shrink();
-    if (shelf['kind'] == 'songs') return _buildQuickPicks(shelf);
+    if (songs) return _buildQuickPicks({...shelf, 'items': items});
     if (shelf['kind'] == 'artists') return _buildArtistShelf(shelf);
     final title = shelf['title'] as String? ?? '';
     final hasMore = items.length > (isWideLayout ? 6 : 10);

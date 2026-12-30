@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import '../models/track.dart';
 import '../services/ytmusic_service.dart';
 import 'audio_provider.dart';
+import 'library_provider.dart';
 import 'settings_provider.dart';
 
 class RecommendationProvider extends ChangeNotifier {
-  RecommendationProvider([this._settings]);
+  RecommendationProvider([this._settings, this._library]);
 
   final YtMusicService _ytm = const YtMusicService();
   final SettingsProvider? _settings;
+  final LibraryProvider? _library;
+
+  Map<String, String> get _dislikes => _library?.dislikes ?? const {};
 
   // off by default, the fan-out (searches + 10 fetches per play) trips youtube's bot detection
   bool get _autoQueueRecommendations => _settings?.autoplay ?? true;
@@ -20,11 +24,37 @@ class RecommendationProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _lastVideoId;
 
-  List<Map<String, dynamic>> get recommendations => _recommendations;
-  List<Map<String, dynamic>> get relatedVideos => _relatedVideos;
+  List<Map<String, dynamic>> get recommendations => wanted(_recommendations);
+  List<Map<String, dynamic>> get relatedVideos => wanted(_relatedVideos);
   List<Map<String, dynamic>> get tasteShelves => _tasteShelves;
   List<String> get topArtists => _topArtists;
   bool get isLoading => _isLoading;
+
+  List<Map<String, dynamic>> wanted(Iterable<Map<String, dynamic>> songs) =>
+      dropDisliked(songs, _dislikes);
+
+  static List<Map<String, dynamic>> dropDisliked(
+      Iterable<Map<String, dynamic>> songs, Map<String, String> dislikes) {
+    final tired = tiredArtists(dislikes);
+    final kept = songs.where((s) => !dislikes.containsKey(s['id'])).toList();
+    bool isTired(Map<String, dynamic> s) =>
+        tired.contains((s['channel'] as String? ?? '').toLowerCase());
+    return [
+      ...kept.where((s) => !isTired(s)),
+      ...kept.where(isTired),
+    ];
+  }
+
+  static Set<String> tiredArtists(Map<String, String> dislikes) {
+    final counts = <String, int>{};
+    for (final artist in dislikes.values) {
+      counts.update(artist.toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
+    }
+    return {
+      for (final e in counts.entries)
+        if (e.value >= 3) e.key
+    };
+  }
 
   Future<void> loadInitialRecommendations({bool force = false}) async {
     if (!force && _recommendations.isNotEmpty) return; // Already loaded
@@ -77,7 +107,8 @@ class RecommendationProvider extends ChangeNotifier {
   Future<void> _fetchRelatedVideos(String videoId) async {
     try {
       final radio = await _ytm.getSongRadio(videoId);
-      _relatedVideos = radio.where((v) => v['id'] != videoId).take(15).toList();
+      _relatedVideos =
+          wanted(radio.where((v) => v['id'] != videoId)).take(15).toList();
       debugPrint(
           '[Recommendations] Found ${_relatedVideos.length} related tracks');
     } catch (e) {
@@ -101,11 +132,10 @@ class RecommendationProvider extends ChangeNotifier {
       final seen = <String>{};
 
       // random picks from recent history, always seeding the newest two got stale
-      final ids = recentHistory
-          .map((e) => _historyVideoId(e))
-          .whereType<String>()
-          .toSet()
-          .toList()
+      final ids = {
+        ...recentHistory.map(_historyVideoId),
+        for (final t in _library?.favoriteTracks ?? const <Track>[]) t.videoId,
+      }.whereType<String>().where((id) => !_dislikes.containsKey(id)).toList()
         ..shuffle();
       final seeds = ids.take(3);
 
@@ -132,7 +162,7 @@ class RecommendationProvider extends ChangeNotifier {
       }
 
       personalized.shuffle();
-      _recommendations = personalized.take(15).toList();
+      _recommendations = wanted(personalized).take(15).toList();
 
       debugPrint(
           '[Recommendations] Generated ${_recommendations.length} personalized from history');
@@ -146,7 +176,7 @@ class RecommendationProvider extends ChangeNotifier {
   }
 
   Future<void> fetchTasteShelves(List<Map<String, dynamic>> history) async {
-    _topArtists = pickTopArtists(history);
+    _topArtists = pickTopArtists(history, skip: tiredArtists(_dislikes));
     final pages = await Future.wait(_topArtists.map((name) async {
       final id = await _ytm.findArtistId(name);
       return id == null ? null : await _ytm.getArtist(id);
@@ -173,13 +203,14 @@ class RecommendationProvider extends ChangeNotifier {
   }
 
   static List<String> pickTopArtists(List<Map<String, dynamic>> history,
-      {int count = 3}) {
+      {int count = 3, Set<String> skip = const {}}) {
     final plays = <String, int>{};
     for (final e in history) {
       final name = (e['artist'] as String? ?? '')
           .replaceAll(RegExp(r'\s*-\s*Topic$'), '')
           .trim();
       if (name.isEmpty || name == 'Unknown') continue;
+      if (skip.contains(name.toLowerCase())) continue;
       plays[name] = (plays[name] ?? 0) + 1;
     }
     final names = plays.keys.toList()
@@ -270,7 +301,8 @@ class RecommendationProvider extends ChangeNotifier {
         _radioCache[videoId] = radio;
       }
       final tracks = <Track>[];
-      for (final video in radio.where((v) => v['id'] != videoId).take(8)) {
+      for (final video
+          in wanted(radio.where((v) => v['id'] != videoId)).take(8)) {
         final t = await _convertVideoToTrack(video);
         if (t != null) tracks.add(t);
       }
@@ -283,8 +315,8 @@ class RecommendationProvider extends ChangeNotifier {
   Future<void> _queueRecommendations(AudioProvider audioProvider) async {
     try {
       final tracksToQueue = <Map<String, dynamic>>[
-        ..._relatedVideos.take(5),
-        ..._recommendations.take(5),
+        ...relatedVideos.take(5),
+        ...recommendations.take(5),
       ];
 
       if (tracksToQueue.isEmpty) return;
