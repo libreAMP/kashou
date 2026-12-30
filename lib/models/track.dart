@@ -42,6 +42,14 @@ class Track {
     ].join(' ');
   }
 
+  String? get losslessTag {
+    if (codec != 'FLAC') return null;
+    final rate = sampleRate ?? 0;
+    if ((bitDepth ?? 16) <= 16 && rate <= 48000) return codec;
+    final khz = (rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1);
+    return 'FLAC ${bitDepth ?? 16}/$khz';
+  }
+
   String? get videoId {
     final uri = Uri.tryParse(sourceUrl ?? path);
     if (uri == null) return null;

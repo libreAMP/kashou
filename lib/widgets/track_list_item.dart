@@ -8,6 +8,7 @@ import '../providers/library_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
+import 'quality_tag.dart';
 import 'square_art.dart';
 import 'track_options_sheet.dart';
 import 'stream_song_row.dart';
@@ -58,6 +59,7 @@ class _TrackListItemState extends State<TrackListItem> {
           return GlassSongRow(
             leading: _artwork(theme, isPlaying, isCurrent),
             title: widget.track.title,
+            tag: widget.track.losslessTag,
             subtitle: _subtitle(widget.track),
             current: isCurrent,
             onMore: more,
@@ -146,20 +148,26 @@ class _TrackListItemState extends State<TrackListItem> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            widget.track.title,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: isCurrent
-                                  ? colorScheme.onSecondaryContainer
-                                  : colorScheme.onSurface,
-                              fontWeight:
-                                  isCurrent ? FontWeight.w800 : FontWeight.w600,
-                              fontSize: isTv ? 17 : null,
-                              height: 1.25,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          Row(children: [
+                            Flexible(
+                                child: Text(
+                              widget.track.title,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: isCurrent
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurface,
+                                fontWeight: isCurrent
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                fontSize: isTv ? 17 : null,
+                                height: 1.25,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )),
+                            if (widget.track.losslessTag case final tag?)
+                              QualityTag(tag)
+                          ]),
                           const SizedBox(height: 2),
                           Text(
                             _subtitle(widget.track),

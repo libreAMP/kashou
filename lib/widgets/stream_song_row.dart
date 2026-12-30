@@ -8,6 +8,7 @@ import '../utils/platform.dart';
 import 'morph_shape.dart';
 import '../theme/app_theme.dart';
 import 'now_playing_bars.dart';
+import 'quality_tag.dart';
 import 'scrolling_text.dart';
 import 'app_icon.dart';
 
@@ -199,6 +200,7 @@ class GlassSongRow extends StatefulWidget {
     required this.subtitle,
     required this.onTap,
     this.current = false,
+    this.tag,
     this.onMore,
     this.onMoreAt,
   });
@@ -207,6 +209,7 @@ class GlassSongRow extends StatefulWidget {
   final Widget leading;
   final String title;
   final String subtitle;
+  final String? tag;
   final bool current;
   final VoidCallback onTap;
   final VoidCallback? onMore;
@@ -258,14 +261,18 @@ class _GlassSongRowState extends State<GlassSongRow> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(widget.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodyLarge?.copyWith(
-                                  fontSize: glassTitleSize,
-                                  color: widget.current
-                                      ? scheme.primary
-                                      : scheme.onSurface)),
+                          Row(children: [
+                            Flexible(
+                                child: Text(widget.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.bodyLarge?.copyWith(
+                                        fontSize: glassTitleSize,
+                                        color: widget.current
+                                            ? scheme.primary
+                                            : scheme.onSurface))),
+                            if (widget.tag case final tag?) QualityTag(tag)
+                          ]),
                           const SizedBox(height: 2),
                           Text(widget.subtitle,
                               maxLines: 1,
