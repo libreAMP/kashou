@@ -18,6 +18,7 @@ import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/equalizer.dart';
+import 'services/play_log.dart';
 import 'services/subsonic.dart';
 import 'services/desktop_audio_platform.dart';
 import 'services/media_controls.dart';
@@ -216,6 +217,7 @@ class KashouApp extends StatelessWidget {
                   Provider.of<SettingsProvider>(context, listen: false),
             );
             MediaControls.instance.attach(audio);
+            PlayLog.instance.attach(audio);
             return audio;
           },
           update: (context, settings, audio) {
