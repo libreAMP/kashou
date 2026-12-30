@@ -58,6 +58,15 @@ class LibraryProvider extends ChangeNotifier {
         [_loadLibrary(), _loadFavorites(), _loadDislikes(), _loadPlaylists()]);
   }
 
+  Future<void> reload() async {
+    _favoriteTracks = [];
+    _favoriteIds = {};
+    _dislikes = {};
+    _playlists = [];
+    await Future.wait([_loadFavorites(), _loadDislikes(), _loadPlaylists()]);
+    notifyListeners();
+  }
+
   Future<void> _loadPlaylists() async {
     try {
       final prefs = await SharedPreferences.getInstance();

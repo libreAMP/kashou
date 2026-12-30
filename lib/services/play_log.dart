@@ -108,6 +108,11 @@ class PlayLog {
     return out;
   }
 
+  Future<void> replace(List<Play> plays) => _writes = _writes.then((_) async {
+        await (await _file())
+            .writeAsString(plays.map((p) => '${jsonEncode(p)}\n').join());
+      });
+
   Future<void> clear() => _writes = _writes.then((_) async {
         final file = await _file();
         if (await file.exists()) await file.delete();
