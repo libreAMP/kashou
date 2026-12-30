@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'desktop_audio_platform.dart';
@@ -207,6 +207,10 @@ class Equalizer extends ChangeNotifier {
       eqResponse(filters).reduce(max) + manualPreamp! > 0.1;
 
   Future<void> load() async {
+    AppLifecycleListener(onHide: () {
+      if (_comparing) compare(false);
+      if (_saveTimer?.isActive ?? false) _save();
+    });
     final prefs = await SharedPreferences.getInstance();
     try {
       if (prefs.getString(_key) case final raw?) {

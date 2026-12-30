@@ -16,6 +16,19 @@ String freqLabel(double f) => f >= 1000
     ? '${(f / 1000).toStringAsFixed(f % 1000 < 50 ? 0 : 1)}k'
     : '${f.round()}';
 
+String soundOf(double freq) => switch (freq) {
+      < 45 => 'Deep rumble',
+      < 90 => 'Kick drum and sub bass',
+      < 180 => 'Bass guitar',
+      < 350 => 'Warmth',
+      < 700 => 'Body of voices',
+      < 1500 => 'Voices and guitars',
+      < 3000 => 'Clear words',
+      < 6000 => 'Bite and attack',
+      < 11000 => 'Cymbals and S sounds',
+      _ => 'Air and sparkle',
+    };
+
 String gainLabel(double v) => '${v > 0 ? '+' : ''}${v.toStringAsFixed(1)}';
 
 class EqGraph extends StatefulWidget {
@@ -324,27 +337,39 @@ class _GraphPainter extends CustomPainter {
 }
 
 class EqThumb extends StatelessWidget {
-  const EqThumb({super.key, required this.filters, required this.color});
+  const EqThumb({
+    super.key,
+    required this.filters,
+    required this.color,
+    this.size = const Size(32, 24),
+    this.range = 9,
+  });
 
   final List<EqFilter> filters;
   final Color color;
+  final Size size;
+  final double range;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        size: const Size(32, 24),
-        painter: _ThumbPainter(eqResponse(filters, points: 24), color),
+        size: size,
+        painter: _ThumbPainter(
+            eqResponse(filters, points: size.width > 100 ? 96 : 24),
+            color,
+            range),
       );
 }
 
 class _ThumbPainter extends CustomPainter {
-  _ThumbPainter(this.response, this.color);
+  _ThumbPainter(this.response, this.color, this.range);
 
   final List<double> response;
   final Color color;
+  final double range;
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawPath(
-        eqPath(response, size, range: 9),
+        eqPath(response, size, range: range),
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke

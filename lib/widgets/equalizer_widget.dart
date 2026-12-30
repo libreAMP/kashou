@@ -32,6 +32,29 @@ class EqualizerWidget extends StatefulWidget {
 class _EqualizerWidgetState extends State<EqualizerWidget> {
   final eq = Equalizer.instance;
   int _band = 5;
+  final _chips = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pick(_band));
+  }
+
+  @override
+  void dispose() {
+    _chips.dispose();
+    super.dispose();
+  }
+
+  void _pick(int i) {
+    if (!mounted) return;
+    setState(() => _band = i);
+    if (!_chips.hasClients) return;
+    _chips.animateTo(
+        i / (eq.bands.length - 1) * _chips.position.maxScrollExtent,
+        duration: EMotion.medium,
+        curve: EMotion.standard);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +130,7 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
           bands: eq.bands,
           response: eqResponse(eq.filters),
           selected: _band,
-          onSelected: (i) => setState(() => _band = i),
+          onSelected: _pick,
           onChanged: eq.on
               ? (i, gain) => eq.setBand(i, eq.bands[i].copyWith(gain: gain))
               : null,
@@ -295,11 +318,85 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
     );
   }
 
+  Widget _info(String title, List<(IconData, String, String)> rows) =>
+      IconButton(
+        icon: const AppIcon(Icons.info_outline, size: 22),
+        tooltip: 'About ${title.toLowerCase()}',
+        onPressed: () => showAppSheet(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => _InfoSheet(title: title, rows: rows),
+        ),
+      );
+
   Widget _bandControls(BuildContext context) {
     final band = eq.bands[_band];
+    final scheme = Theme.of(context).colorScheme;
     return SettingsSection(
       title: 'Band ${_band + 1}',
+      action: _info('Bands', const [
+        (
+          Icons.touch_app_rounded,
+          'Band',
+          'Each dot on the graph is a band. Pull it up to hear more of that sound or down to hear less.'
+        ),
+        (
+          Icons.graphic_eq_rounded,
+          'Frequency',
+          'Which sounds the band changes. Low numbers are bass and high numbers are cymbals.'
+        ),
+        (
+          Icons.unfold_more_rounded,
+          'Q',
+          'How far it reaches. A low Q also changes nearby sounds. A high Q fixes one small spot.'
+        ),
+        (
+          Icons.show_chart_rounded,
+          'Shape',
+          'Peak changes sounds around the dot. Low shelf changes everything below it and high shelf everything above it.'
+        ),
+      ]),
       children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SingleChildScrollView(
+              controller: _chips,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: M3EButtonGroup(
+                labels: [for (final b in eq.bands) freqLabel(b.freq)],
+                selected: _band,
+                onSelected: _pick,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: Text(soundOf(band.freq),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: LayoutBuilder(
+                builder: (context, box) => EqThumb(
+                  filters: [
+                    band.copyWith(gain: band.gain == 0 ? 6 : band.gain)
+                  ],
+                  size: Size(box.maxWidth, 72),
+                  range: 12,
+                  color: band.gain == 0 ? scheme.outline : scheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+        _slider('Gain', '${gainLabel(band.gain)} dB', band.gain,
+            (v) => eq.setBand(_band, band.copyWith(gain: v)),
+            min: -12, max: 12, step: 0.5, centered: true),
         _slider(
           'Frequency',
           '${freqLabel(band.freq)} Hz',
@@ -334,6 +431,23 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
 
   Widget _headphones(BuildContext context) => SettingsSection(
         title: 'Headphones',
+        action: _info('Headphones', const [
+          (
+            Icons.headphones_rounded,
+            'Correction',
+            'Every headphone makes some sounds too loud or too quiet. This evens yours out using lab measurements.'
+          ),
+          (
+            Icons.graphic_eq_rounded,
+            'Works with your bands',
+            'It runs under your own bands and presets so you can still shape the sound on top.'
+          ),
+          (
+            Icons.content_paste_rounded,
+            'Filters',
+            'Ready made settings from headphone sites and forums. If yours is missing from the list, export its equalizer text from squig.link and bring it in here.'
+          ),
+        ]),
         children: [
           ListTile(
             leading: const AppIcon(Icons.headphones_rounded),
@@ -381,17 +495,34 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
 
   Widget _tone(BuildContext context) => SettingsSection(
         title: 'Tone',
+        action: _info('Tone', const [
+          (
+            Icons.speaker_rounded,
+            'Bass and treble',
+            'Quick boost or cut for the low end and the high end.'
+          ),
+          (
+            Icons.swap_horiz_rounded,
+            'Stereo width',
+            'Pushes left and right further apart or closer. 100% is the original.'
+          ),
+          (
+            Icons.headphones_rounded,
+            'Crossfeed',
+            'Lets each ear hear a bit of the other side like real speakers. Helps old songs with hard left and right.'
+          ),
+        ]),
         children: [
           _slider('Bass', '${gainLabel(eq.bass)} dB', eq.bass,
               (v) => eq.change(() => eq.bass = v),
-              min: -12, max: 12, step: 0.5),
+              min: -12, max: 12, step: 0.5, centered: true),
           _slider('Treble', '${gainLabel(eq.treble)} dB', eq.treble,
               (v) => eq.change(() => eq.treble = v),
-              min: -12, max: 12, step: 0.5),
+              min: -12, max: 12, step: 0.5, centered: true),
           if (Equalizer.hasStereo) ...[
             _slider('Stereo width', '${(eq.width * 100).round()}%', eq.width,
                 (v) => eq.change(() => eq.width = v),
-                max: 2, step: 0.05),
+                max: 2, step: 0.05, centered: true),
             _slider('Crossfeed', '${(eq.crossfeed * 100).round()}%',
                 eq.crossfeed, (v) => eq.change(() => eq.crossfeed = v)),
           ],
@@ -427,7 +558,7 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
 
   Widget _slider(
       String label, String shown, double value, ValueChanged<double> onChanged,
-      {double min = 0, double max = 1, double? step}) {
+      {double min = 0, double max = 1, double? step, bool centered = false}) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
@@ -442,7 +573,8 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
             ],
           ),
           SliderTheme(
-            data: m3eSliderTheme(context),
+            data: m3eSliderTheme(context, centered: centered)
+                .copyWith(padding: EdgeInsets.zero),
             child: AppSlider(
               value: value.clamp(min, max).toDouble(),
               min: min,
@@ -453,6 +585,65 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InfoSheet extends StatelessWidget {
+  const _InfoSheet({required this.title, required this.rows});
+
+  final String title;
+  final List<(IconData, String, String)> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shapes = [
+      MaterialShapes.cookie9Sided,
+      MaterialShapes.clover4Leaf,
+      MaterialShapes.pentagon,
+      MaterialShapes.sunny,
+    ];
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            sheetHandle(context),
+            const SizedBox(height: 12),
+            Text(title, style: theme.textTheme.headlineMedium),
+            for (final (i, (icon, name, text)) in rows.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Row(
+                  children: [
+                    MorphShape(
+                      from: shapes[i % shapes.length],
+                      size: 52,
+                      color: scheme.secondaryContainer,
+                      child: AppIcon(icon, color: scheme.onSecondaryContainer),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: theme.textTheme.titleMedium),
+                          Text(text,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
