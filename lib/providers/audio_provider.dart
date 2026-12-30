@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../models/track.dart';
 import '../services/audio_service.dart' as audio_svc;
+import '../services/subsonic.dart';
 import '../services/ytdl_service.dart';
 import '../providers/settings_provider.dart';
 import '../providers/recommendation_provider.dart';
@@ -80,7 +81,9 @@ class AudioProvider extends ChangeNotifier {
   double _masterVolume = 1.0;
 
   bool _isRemotePath(String path) =>
-      path.startsWith('http://') || path.startsWith('https://');
+      path.startsWith('http://') ||
+      path.startsWith('https://') ||
+      path.startsWith('subsonic:');
 
   bool _isHlsStream(String path) =>
       path.contains('.m3u8') || path.contains('playlist.m3u8');
@@ -472,7 +475,7 @@ class AudioProvider extends ChangeNotifier {
 
   void _addToStreamHistory(Track track) {
     final sourceUrl = track.sourceUrl ?? track.path;
-    if (sourceUrl.isEmpty || !_isRemotePath(sourceUrl)) return;
+    if (track.isServer || !_isRemotePath(sourceUrl)) return;
 
     final entry = StreamHistoryEntry(
       track: track,
@@ -559,7 +562,7 @@ class AudioProvider extends ChangeNotifier {
 
     _playerSubs.add(audioPlayer.playbackEventStream.listen((_) {},
         onError: (Object e, StackTrace _) {
-      debugPrint('[Audio] playback error: $e');
+      debugPrint('[Audio] playback error: ${_hideQuery(e)}');
       if (!_isRemotePath(_currentTrack?.path ?? '')) return;
       if (audioPlayer.playing) {
         _reloadStream();
@@ -822,6 +825,10 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
+  bool _lowData = false;
+
+  static String _hideQuery(Object e) => '$e'.replaceAll(RegExp(r'\?\S+'), '');
+
   Future<bool> _wantsLowData() async {
     final quality = _settingsProvider?.streamQuality ?? 'high';
     if (quality != 'auto') return quality == 'low';
@@ -843,7 +850,9 @@ class AudioProvider extends ChangeNotifier {
 
   Future<void> _hydrateArt(Track track) async {
     if (track.albumArt != null) return;
-    final id = _extractVideoId(track.sourceUrl ?? track.path);
+    final id = track.isServer
+        ? track.thumbnailUrl
+        : _extractVideoId(track.sourceUrl ?? track.path);
     if (id == null) return;
     final cached = _artCache[id];
     Uint8List bytes;
@@ -858,6 +867,11 @@ class AudioProvider extends ChangeNotifier {
           'https://i.ytimg.com/vi/$id/mqdefault.jpg',
         ];
         Uint8List? fetched;
+        if (track.isServer) {
+          final file = await Subsonic.instance.cover(id);
+          fetched = await file?.readAsBytes();
+          urls.clear();
+        }
         for (final u in urls) {
           final res = await http.get(Uri.parse(u));
           if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
@@ -1031,7 +1045,7 @@ class AudioProvider extends ChangeNotifier {
       }
       return true;
     } catch (e) {
-      debugPrint('Error playing track: $e');
+      debugPrint('Error playing track: ${_hideQuery(e)}');
       // a resolved googlevideo url can still 403 at playback time (token-less
       // desktop clients, stale potoken): re-resolve once via youtube_explode
       if (await _retryViaFallback(track, seq)) return true;
@@ -1176,12 +1190,13 @@ class AudioProvider extends ChangeNotifier {
         if (at > 0 && !replaced()) {
           await audioPlayer.removeAudioSourceRange(0, at);
         }
+        if (wanted?.isServer ?? false) _lowData = await _wantsLowData();
         if (wanted == null || replaced()) return;
         _linedUp = wanted;
         await audioPlayer.insertAudioSource(1, _createAudioSource(wanted));
       }).catchError((Object e) {
         _linedUp = null;
-        debugPrint('[Audio] lining up the next song failed: $e');
+        debugPrint('[Audio] lining up the next song failed: ${_hideQuery(e)}');
       });
 
   Track? _nextToLineUp() {
@@ -1422,7 +1437,9 @@ class AudioProvider extends ChangeNotifier {
     debugPrint('[Audio] Creating audio source for: ${track.title}');
     debugPrint('[Audio] Path: $path');
     if (_isRemotePath(path)) {
-      final uri = Uri.parse(path);
+      final uri = track.isServer
+          ? Subsonic.instance.streamUri(path, lowData: _lowData)
+          : Uri.parse(path);
       if (_isHlsStream(path)) {
         debugPrint('[Audio] Using HLS audio source');
         return HlsAudioSource(uri);
@@ -1461,7 +1478,14 @@ class AudioProvider extends ChangeNotifier {
     }
     _isLoadingSource = true;
     _linedUp = null;
-    final source = _createAudioSource(track);
+    if (track.isServer) _lowData = await _wantsLowData();
+    final AudioSource source;
+    try {
+      source = _createAudioSource(track);
+    } catch (_) {
+      _isLoadingSource = false;
+      rethrow;
+    }
     // A rejected googlevideo url never surfaces as an error: the header proxy
     // just hands mpv the 403, mpv fails to open, and the load hangs until
     // this timeout. Fail fast instead so _retryViaFallback can re-resolve,
@@ -1508,9 +1532,11 @@ class AudioProvider extends ChangeNotifier {
     final track = _currentTrack;
     final watch = track?.sourceUrl;
     if (track == null || _isLoadingTrack) return;
-    if (watch == null || !_isWatchUrl(watch)) return;
+    final watchable = watch != null && _isWatchUrl(watch);
+    if (!watchable && !track.isServer) return;
     final at = _position;
-    final ok = await playTrack(track.copyWith(path: watch), playlist: _queue);
+    final ok = await playTrack(watchable ? track.copyWith(path: watch) : track,
+        playlist: _queue);
     if (ok && at > Duration.zero) await audioPlayer.seek(at);
   }
 

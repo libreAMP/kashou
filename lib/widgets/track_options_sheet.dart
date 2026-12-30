@@ -84,7 +84,9 @@ Widget _headerTile(Track track, bool isOnline, {Widget? trailing}) {
       bytes: track.albumArt,
       url: isOnline && vid != null
           ? 'https://i.ytimg.com/vi/$vid/mqdefault.jpg'
-          : null,
+          : track.isServer
+              ? track.thumbnailUrl
+              : null,
       size: 44,
       radius: rSm,
     ),
@@ -133,7 +135,7 @@ List<_TrackAction> _trackActions(
     }),
     _TrackAction('Add to Playlist', Icons.playlist_add_rounded,
         (context) => showAddToPlaylistDialog(context, track)),
-    if (isOnline)
+    if (isOnline && !track.isServer)
       _TrackAction('Download', Icons.download_rounded, (ctx) {
         final started = DownloadManager.instance.enqueue(
           track,
@@ -209,6 +211,7 @@ String? _videoId(Track track) {
           ? uri.pathSegments.first
           : null);
   if (id != null && id.isNotEmpty) return id;
+  if (track.isServer) return null;
   if (track.isOnline && RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(track.id)) {
     return track.id;
   }

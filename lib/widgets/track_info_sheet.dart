@@ -67,7 +67,7 @@ void showTrackInfoModal(BuildContext context, Track track) {
       MapEntry('Sample rate', '${track.sampleRate} Hz'),
     if (track.loudnessDb != null)
       MapEntry('Loudness', '${track.loudnessDb!.toStringAsFixed(1)} dB'),
-    MapEntry('Source', track.isOnline ? 'YouTube' : 'Local file'),
+    MapEntry('Source', track.isOnline ? track.source : 'Local file'),
     if (track.isOnline && (track.sourceUrl != null || ytId != null))
       MapEntry('Link', track.sourceUrl ?? 'https://youtube.com/watch?v=$ytId'),
     if (!track.isOnline && track.path.isNotEmpty) MapEntry('Path', track.path),

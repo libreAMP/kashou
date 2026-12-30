@@ -114,7 +114,7 @@ class MediaLibrary {
       MediaItem(id: id, title: title, artist: artist, playable: false);
 
   MediaItem _item(String folder, Track t) {
-    final thumb = t.thumbnailUrl ??
+    final thumb = (t.isServer ? null : t.thumbnailUrl) ??
         (t.videoId == null
             ? null
             : 'https://i.ytimg.com/vi/${t.videoId}/mqdefault.jpg');

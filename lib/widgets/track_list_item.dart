@@ -8,6 +8,7 @@ import '../providers/library_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
+import 'square_art.dart';
 import 'track_options_sheet.dart';
 import 'stream_song_row.dart';
 import 'app_icon.dart';
@@ -224,7 +225,7 @@ class _TrackListItemState extends State<TrackListItem> {
   }
 
   String _subtitle(Track track) {
-    final online = track.isOnline;
+    final online = track.isOnline && !track.isServer;
     final tail = online ? 'YouTube' : track.album;
     return tail.isEmpty ? track.artist : '${track.artist} • $tail';
   }
@@ -255,6 +256,7 @@ class _TrackListItemState extends State<TrackListItem> {
         errorBuilder: (_, __, ___) => fallback,
       );
     }
+    if (track.isServer) return SquareArt(url: track.thumbnailUrl, radius: 0);
     final id = _ytId(track);
     if (id != null) {
       return CachedNetworkImage(

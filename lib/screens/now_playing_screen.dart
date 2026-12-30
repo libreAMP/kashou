@@ -66,7 +66,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   // feed thumbs are tiny so ask for a big one
   String? _bigThumb(Track track) {
     final u = track.thumbnailUrl;
-    if (u == null || u.contains('ytimg.com')) return null;
+    if (u == null || track.isServer || u.contains('ytimg.com')) return null;
     return u
         .replaceFirst(RegExp(r'=w\d+-h\d+[^/]*$'), '=w1200-h1200-l90-rj')
         .replaceFirst(RegExp(r'=s\d+[^/]*$'), '=s1200');
@@ -1278,7 +1278,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                   icon: Icons.style_outlined, label: track.genre!),
             if (track.isOnline)
               _buildMetaAssistChip(context,
-                  icon: Icons.play_circle_outline, label: 'YouTube'),
+                  icon: Icons.play_circle_outline, label: track.source),
           ],
         ),
       ],
@@ -2050,11 +2050,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   String _trackSourceLabel(Track? track) {
     if (track == null) return '';
-    if (track.isOnline) return 'YouTube';
-    if (track.sampleRate case final rate?) {
-      final khz = (rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1);
-      return '${track.codec} ${track.bitDepth}-bit $khz kHz';
-    }
+    if (track.isOnline && !track.isServer) return 'YouTube';
+    if (track.quality case final quality?) return quality;
+    if (track.isServer) return track.source;
     final saved =
         DownloadManager.instance.jobs.any((j) => j.track.path == track.path);
     return saved ? 'Downloaded' : 'Local';
@@ -2326,7 +2324,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                       MorphArt(
                                         art: SquareArt(
                                           bytes: track.albumArt,
-                                          url: _buildYoutubeThumbnailUrl(track),
+                                          url: track.isServer
+                                              ? track.thumbnailUrl
+                                              : _buildYoutubeThumbnailUrl(
+                                                  track),
                                           size: artSize,
                                           radius: 0,
                                         ),
@@ -2600,7 +2601,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                             _showAddToPlaylist(rootContext, current);
                           },
                         ),
-                        if (isOnline)
+                        if (isOnline && !current.isServer)
                           SheetTile(
                             leading: const AppIcon(Icons.download_rounded),
                             title: const Text('Download'),
@@ -2792,6 +2793,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   }
 
   String? _buildYoutubeThumbnailUrl(Track track) {
+    if (track.isServer) return null;
     final sourceUrl = track.sourceUrl ?? track.path;
     final videoId = _extractYouTubeId(sourceUrl);
     if (videoId == null) return null;

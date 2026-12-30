@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../services/subsonic.dart';
 import '../theme/radii.dart';
 import 'app_icon.dart';
 
@@ -42,6 +43,19 @@ class SquareArt extends StatelessWidget {
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallback(),
+      );
+    } else if (url?.startsWith('subsonic:') ?? false) {
+      image = FutureBuilder(
+        future: Subsonic.instance.cover(url),
+        builder: (_, snap) => switch (snap.data) {
+          final file? => Image.file(file,
+              fit: BoxFit.cover,
+              cacheWidth: 600,
+              errorBuilder: (_, __, ___) => fallback()),
+          _ => snap.connectionState == ConnectionState.done
+              ? fallback()
+              : placeholder(),
+        },
       );
     } else if (url != null && url!.isNotEmpty) {
       image = CachedNetworkImage(

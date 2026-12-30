@@ -171,6 +171,7 @@ class CastService extends ChangeNotifier {
   Future<void> loadTrack(Track track,
       {Duration startPosition = Duration.zero}) async {
     if (!isCasting) return;
+    if (track.isServer) return showToast('Server songs cant be cast yet');
     try {
       String streamUrl;
       final isRemote =
