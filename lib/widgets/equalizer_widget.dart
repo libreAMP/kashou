@@ -105,7 +105,11 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
                 Text('Equalizer',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                Text(eq.on ? eq.preset ?? 'Custom' : 'Off',
+                Text(
+                    [
+                      eq.on ? eq.preset ?? 'Custom' : 'Off',
+                      if (eq.perOutput && eq.output != null) eq.output,
+                    ].join(' · '),
                     style: TextStyle(color: scheme.onSurfaceVariant)),
               ],
             ),
@@ -530,6 +534,16 @@ class _EqualizerWidgetState extends State<EqualizerWidget> {
     return SettingsSection(
       title: 'Output',
       children: [
+        if (eq.output case final name?)
+          SettingsSwitchTile(
+            icon: Icons.speaker_group_rounded,
+            title: 'Switch by device',
+            subtitle: eq.perOutput
+                ? '$name has its own sound'
+                : 'One sound for every device',
+            value: eq.perOutput,
+            onChanged: (v) => eq.change(() => eq.perOutput = v),
+          ),
         SettingsSwitchTile(
           icon: Icons.tune_rounded,
           title: 'Auto preamp',
