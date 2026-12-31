@@ -8,12 +8,14 @@ class TransportShortcuts extends StatelessWidget {
     required this.onToggle,
     required this.onNext,
     required this.onPrevious,
+    this.onVolume,
     required this.child,
   });
 
   final VoidCallback onToggle;
   final VoidCallback onNext;
   final VoidCallback onPrevious;
+  final ValueChanged<double>? onVolume;
   final Widget child;
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -30,6 +32,8 @@ class TransportShortcuts extends StatelessWidget {
       LogicalKeyboardKey.space when node.hasPrimaryFocus => onToggle,
       LogicalKeyboardKey.arrowRight when skip => onNext,
       LogicalKeyboardKey.arrowLeft when skip => onPrevious,
+      LogicalKeyboardKey.arrowUp when skip => () => onVolume?.call(0.1),
+      LogicalKeyboardKey.arrowDown when skip => () => onVolume?.call(-0.1),
       _ => null,
     };
     if (action == null) return KeyEventResult.ignored;

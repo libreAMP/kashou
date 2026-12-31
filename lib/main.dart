@@ -49,6 +49,8 @@ import 'screens/settings_screen.dart';
 import 'screens/stream_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_menu.dart';
+import 'widgets/queue_sheet.dart';
 import 'widgets/window_drag.dart';
 import 'widgets/app_scaffold.dart';
 import 'widgets/app_search_field.dart';
@@ -716,6 +718,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) => searchAsked.value++);
   }
 
+  void _nudgeVolume(double by) {
+    final audio = context.read<AudioProvider>();
+    audio.setMasterVolume(audio.masterVolume + by);
+  }
+
+  VoidCallback _fromPage(VoidCallback run) => () {
+        Navigator.of(context).popUntil((r) => r is PageRoute);
+        run();
+      };
+
+  VoidCallback _fromHome(VoidCallback run) => () {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        run();
+      };
+
   Widget _buildTv(Widget body, Widget rail, Widget dock, bool hasTrack) {
     return ListenableBuilder(
       listenable: Listenable.merge([_rail, streamSearching]),
@@ -852,13 +869,61 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       );
       if (!isDesktop) return scaffold;
       final audio = context.read<AudioProvider>();
-      return TransportShortcuts(
-        onToggle: () {
-          if (audio.currentTrack != null) audio.togglePlayPause();
+      void toggle() {
+        if (audio.currentTrack != null) audio.togglePlayPause();
+      }
+
+      return AppMenu(
+        menus: {
+          'Playback': [
+            ('Play or pause', null, toggle),
+            ('Next', null, audio.skipNext),
+            ('Previous', null, audio.skipPrevious),
+            ('Volume up', null, () => _nudgeVolume(0.1)),
+            ('Volume down', null, () => _nudgeVolume(-0.1)),
+            (
+              'Queue',
+              commandKey(LogicalKeyboardKey.keyU, alt: true),
+              _fromPage(() => showQueue(context))
+            ),
+            (
+              'Full player',
+              commandKey(LogicalKeyboardKey.keyF, shift: true),
+              _fromPage(() {
+                if (audio.currentTrack != null) _openNowPlaying();
+              })
+            ),
+          ],
+          'Go': [
+            (
+              'Search',
+              commandKey(LogicalKeyboardKey.keyF),
+              _fromHome(_openSearch)
+            ),
+            for (final (i, key) in const [
+              LogicalKeyboardKey.digit1,
+              LogicalKeyboardKey.digit2,
+              LogicalKeyboardKey.digit3,
+            ].indexed)
+              (
+                _navItems[i].label,
+                commandKey(key),
+                _fromHome(() => _onItemTapped(i))
+              ),
+            (
+              'Settings',
+              commandKey(LogicalKeyboardKey.comma),
+              _fromHome(() => Navigator.of(context).pushNamed('/settings'))
+            ),
+          ],
         },
-        onNext: audio.skipNext,
-        onPrevious: audio.skipPrevious,
-        child: scaffold,
+        child: TransportShortcuts(
+          onToggle: toggle,
+          onNext: audio.skipNext,
+          onPrevious: audio.skipPrevious,
+          onVolume: _nudgeVolume,
+          child: scaffold,
+        ),
       );
     }
 
