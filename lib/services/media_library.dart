@@ -167,6 +167,20 @@ class MediaLibrary {
     return true;
   }
 
+  Future<void> press(String button) async {
+    await _ready;
+    if (button == 'toggle' && !_audio.isPlaying) {
+      await _resume();
+      return;
+    }
+    await _audio.restoreSession(_library.allTracks);
+    await switch (button) {
+      'toggle' => _audio.togglePlayPause(),
+      'next' => _audio.skipNext(),
+      _ => _audio.skipPrevious(),
+    };
+  }
+
   Future<bool> _resume() async {
     await _audio.restoreSession(_library.allTracks);
     if (_audio.currentTrack != null) {

@@ -19,6 +19,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'dart:convert';
 import 'services/equalizer.dart';
 import 'services/play_log.dart';
+import 'services/player_widget.dart';
 import 'services/scrobbler.dart';
 import 'services/subsonic.dart';
 import 'services/desktop_audio_platform.dart';
@@ -220,6 +221,7 @@ class KashouApp extends StatelessWidget {
             );
             MediaControls.instance.attach(audio);
             PlayLog.instance.attach(audio);
+            PlayerWidget.instance.attach(audio);
             return audio;
           },
           update: (context, settings, audio) {
