@@ -44,6 +44,9 @@ jobs:
         run: |
           mkdir -p Payload
           cp -r build/ios/iphoneos/Runner.app Payload/
+          for app in Payload/Runner.app/PlugIns/PlayerWidget.appex Payload/Runner.app; do
+            codesign -f -s - --entitlements ios/PlayerWidget/PlayerWidget.entitlements "$app"
+          done
           zip -r -q Kashou.ipa Payload
 
       - name: Upload IPA artifact
