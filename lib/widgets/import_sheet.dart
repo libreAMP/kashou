@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/track.dart';
 import '../providers/library_provider.dart';
@@ -38,7 +39,7 @@ class _ImportSheetState extends State<ImportSheet> {
   Future<void> _fromLink() async {
     final link = _link.text.trim();
     if (link.contains('spotify')) {
-      return showToast('Spotify needs a CSV file, see below');
+      return showToast('Spotify takes a file, follow the steps below');
     }
     if (!isAppleMusic(link)) return showToast('Thats not an Apple Music link');
     await _import(() => readAppleMusic(link));
@@ -143,20 +144,51 @@ class _ImportSheetState extends State<ImportSheet> {
         ),
         const SizedBox(height: 24),
         Text('Spotify and others', style: theme.textTheme.titleMedium),
-        Text(
-          'Save the playlist as a CSV file with a tool like Exportify then '
-          'open it here.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        for (final (i, step) in const [
+          'Open Exportify and log in to Spotify there',
+          'Tap Export next to your playlist to save a CSV file',
+          'Come back and choose that file',
+        ].indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 14,
+                  backgroundColor: theme.colorScheme.secondaryContainer,
+                  child: Text('${i + 1}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.onSecondaryContainer)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(step, style: theme.textTheme.bodyMedium)),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: () => launchUrl(Uri.parse('https://exportify.app/'),
+                        mode: LaunchMode.externalApplication)
+                    .ignore(),
+                child: const Text('Open Exportify'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: _reading ? null : _fromFile,
+                child: const Text('Choose file'),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.tonal(
-            onPressed: _reading ? null : _fromFile,
-            child: const Text('Choose a file'),
-          ),
-        ),
+        Text('Any other CSV with song and artist columns works too',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
       ];
 
   List<Widget> _progress(ThemeData theme, SharedList list) {
