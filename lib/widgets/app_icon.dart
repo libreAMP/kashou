@@ -84,6 +84,8 @@ final Map<IconData, IconData> _sf = {
   Icons.chevron_right: CupertinoIcons.chevron_right,
   Icons.chevron_left: CupertinoIcons.chevron_left,
   Icons.expand_more_rounded: CupertinoIcons.chevron_down,
+  Icons.open_in_full_rounded: CupertinoIcons.arrow_up_left_arrow_down_right,
+  Icons.close_fullscreen_rounded: CupertinoIcons.arrow_down_right_arrow_up_left,
   Icons.keyboard_arrow_down_rounded: CupertinoIcons.chevron_down,
   Icons.arrow_drop_down_rounded: CupertinoIcons.chevron_down,
   Icons.arrow_back_rounded: CupertinoIcons.back,

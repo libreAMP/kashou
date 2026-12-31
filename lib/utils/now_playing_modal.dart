@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../screens/now_playing_screen.dart';
+import '../theme/app_theme.dart';
 import 'platform.dart';
+
+bool _filled = false;
 
 // full-height sheet on mobile, centered dialog on desktop
 Future<void> openNowPlaying(BuildContext context, {bool lyrics = false}) {
@@ -18,27 +21,37 @@ Future<void> openNowPlaying(BuildContext context, {bool lyrics = false}) {
     return showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.65),
-      builder: (dialogContext) {
-        final size = MediaQuery.of(dialogContext).size;
-        final w = math.min(1080.0, size.width - 48);
-        final h = math.min(760.0, size.height - 48 - titleStrip);
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          clipBehavior: Clip.antiAlias,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          child: SizedBox(
+      useSafeArea: false,
+      builder: (_) => StatefulBuilder(builder: (dialogContext, setState) {
+        final size = MediaQuery.sizeOf(dialogContext);
+        final w = _filled ? size.width : math.min(1080.0, size.width - 48);
+        final h = _filled
+            ? size.height
+            : math.min(760.0, size.height - 2 * titleStrip);
+        final still = MediaQuery.disableAnimationsOf(dialogContext);
+        return Center(
+          child: AnimatedContainer(
+            duration: still ? Duration.zero : EMotion.medium,
+            curve: EMotion.emphasized,
             width: w,
             height: h,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(_filled ? 0 : 28)),
             child: MediaQuery(
-              data: MediaQuery.of(dialogContext).copyWith(size: Size(w, h)),
-              child: NowPlayingScreen(lyrics: lyrics),
+              data: MediaQuery.of(dialogContext).copyWith(
+                size: Size(w, h),
+                padding: EdgeInsets.only(top: _filled ? titleStrip : 0),
+              ),
+              child: NowPlayingScreen(
+                lyrics: lyrics,
+                filled: _filled,
+                onFill: () => setState(() => _filled = !_filled),
+              ),
             ),
           ),
         );
-      },
+      }),
     );
   }
 

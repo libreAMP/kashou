@@ -56,10 +56,14 @@ class NowPlayingScreen extends StatefulWidget {
   final ValueChanged<double>? onCollapseDragEnd;
 
   final bool lyrics;
+  final bool filled;
+  final VoidCallback? onFill;
 
   const NowPlayingScreen({
     super.key,
     this.lyrics = false,
+    this.filled = false,
+    this.onFill,
     this.onCollapse,
     this.onCollapseDragUpdate,
     this.onCollapseDragEnd,
@@ -299,7 +303,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           return Container(
             decoration: BoxDecoration(
               color: colorScheme.surface,
-              borderRadius: isTv
+              borderRadius: isTv || widget.filled
                   ? null
                   : const BorderRadius.vertical(top: Radius.circular(28)),
             ),
@@ -359,9 +363,22 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                                 ),
                               )
                             else
-                              const SizedBox(height: 12),
+                              SizedBox(
+                                  height: 12 +
+                                      (isDesktop
+                                          ? MediaQuery.paddingOf(context).top
+                                          : 0)),
                             if (usesLiquidGlass(context))
-                              const SizedBox(height: 14)
+                              widget.onFill == null
+                                  ? const SizedBox(height: 14)
+                                  : Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 16),
+                                        child: _fillButton(),
+                                      ),
+                                    )
                             else
                               Padding(
                                 padding:
@@ -821,6 +838,20 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     );
   }
 
+  IconData get _fillIcon => widget.filled
+      ? Icons.close_fullscreen_rounded
+      : Icons.open_in_full_rounded;
+
+  String get _fillLabel => widget.filled ? 'Shrink player' : 'Fill window';
+
+  Widget _fillButton() => IconButton(
+        tooltip: _fillLabel,
+        onPressed: widget.onFill,
+        iconSize: 18,
+        color: Colors.white70,
+        icon: AppIcon(_fillIcon),
+      );
+
   Widget _buildTopBar(BuildContext context, Track track) {
     final theme = Theme.of(context);
 
@@ -837,6 +868,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 : Navigator.of(context).maybePop(),
           ),
         const SizedBox(width: 4),
+        if (widget.onFill != null) ...[
+          _buildBarIcon(
+            context,
+            icon: _fillIcon,
+            tooltip: _fillLabel,
+            onTap: widget.onFill!,
+          ),
+          const SizedBox(width: 4),
+        ],
         ListenableBuilder(
           listenable: Equalizer.instance,
           builder: (context, _) => _buildBarIcon(
@@ -913,15 +953,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   Widget _buildBarIcon(BuildContext context,
       {required IconData icon,
       required String tooltip,
-      required bool first,
+      bool? first,
       required VoidCallback onTap,
       bool active = false}) {
     final scheme = Theme.of(context).colorScheme;
     final inner = Radius.circular(_down.contains(tooltip) ? 19 : 8);
     const outer = Radius.circular(19);
     final radius = BorderRadius.horizontal(
-      left: first ? outer : inner,
-      right: first ? inner : outer,
+      left: first == true ? outer : inner,
+      right: first == false ? outer : inner,
     );
     return PressableScale(
       child: Tooltip(
