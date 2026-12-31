@@ -63,6 +63,7 @@ List<AudioStep> audioPath(
           : Platform.isAndroid
               ? min(-db, 10.0)
               : 0.0;
+  final cut = (usb?.bits ?? 32) < (track.bitDepth ?? 0);
   final source = (
     icon: track.isOnline && cached == null
         ? Icons.cloud_outlined
@@ -136,9 +137,9 @@ List<AudioStep> audioPath(
       detail: usb != null
           ? usb.bits == null
               ? 'DAC runs at the song rate ${usbRate(usb)}'
-              : 'Bit-perfect at ${usbRate(usb)}'
+              : '${cut ? 'Cut down to' : 'Bit-perfect at'} ${usbRate(usb)}'
           : outputDetail ?? 'Your system takes it from here',
-      changes: false,
+      changes: cut,
     ),
   ];
 }
