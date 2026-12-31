@@ -49,10 +49,11 @@ List<AudioStep> audioPath(
   String? cached,
   double volume = 1,
   double tempo = 1,
+  ({int rate, int bits})? usb,
   String? outputDetail,
 }) {
   final db = track.loudnessDb;
-  final shift = !leveling || db == null
+  final shift = !leveling || db == null || usb != null
       ? 0.0
       : db > 0
           ? -db
@@ -89,13 +90,16 @@ List<AudioStep> audioPath(
       title: 'Equalizer',
       detail: !eq.on
           ? 'Off'
-          : [
-              eq.preset ?? 'Custom',
-              if (eq.headphone case final name?) 'fixed for $name',
-              if (eq.preamp.abs() >= 0.05)
-                'input ${eq.preamp.toStringAsFixed(1)} dB',
-            ].join(', '),
-      changes: eq.on &&
+          : usb != null
+              ? 'Skipped for bit-perfect output'
+              : [
+                  eq.preset ?? 'Custom',
+                  if (eq.headphone case final name?) 'fixed for $name',
+                  if (eq.preamp.abs() >= 0.05)
+                    'input ${eq.preamp.toStringAsFixed(1)} dB',
+                ].join(', '),
+      changes: usb == null &&
+          eq.on &&
           (eq.filters.any((f) => f.gain != 0) ||
               eq.preamp != 0 ||
               eq.width != 1 ||
@@ -106,11 +110,13 @@ List<AudioStep> audioPath(
       title: 'Replay Gain',
       detail: !leveling
           ? 'Off'
-          : db == null
-              ? 'No loudness info for this song'
-              : shift.abs() < 0.05
-                  ? 'Already at the right level'
-                  : '${shift < 0 ? 'Down' : 'Up'} ${shift.abs().toStringAsFixed(1)} dB',
+          : usb != null
+              ? 'Skipped for bit-perfect output'
+              : db == null
+                  ? 'No loudness info for this song'
+                  : shift.abs() < 0.05
+                      ? 'Already at the right level'
+                      : '${shift < 0 ? 'Down' : 'Up'} ${shift.abs().toStringAsFixed(1)} dB',
       changes: shift.abs() >= 0.05,
     ),
     if (volume != 1 || tempo != 1)
@@ -124,7 +130,9 @@ List<AudioStep> audioPath(
     (
       icon: Icons.headphones_rounded,
       title: eq.output ?? 'System output',
-      detail: outputDetail ?? 'Your system takes it from here',
+      detail: usb != null
+          ? 'Bit-perfect at ${usb.bits}-bit ${khz(usb.rate)}'
+          : outputDetail ?? 'Your system takes it from here',
       changes: false,
     ),
   ];

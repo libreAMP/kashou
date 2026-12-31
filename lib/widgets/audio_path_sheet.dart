@@ -8,6 +8,7 @@ import '../services/audio_output.dart';
 import '../services/audio_path.dart';
 import '../services/cast_service.dart';
 import '../services/equalizer.dart';
+import '../services/usb_audio.dart';
 import 'app_icon.dart';
 import 'app_sheet.dart';
 import 'fade_rise.dart';
@@ -39,12 +40,14 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
   void initState() {
     super.initState();
     _eq.addListener(_refresh);
+    UsbAudio.instance.addListener(_refresh);
     _refresh();
   }
 
   @override
   void dispose() {
     _eq.removeListener(_refresh);
+    UsbAudio.instance.removeListener(_refresh);
     super.dispose();
   }
 
@@ -68,6 +71,7 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
       volume: audio.masterVolume,
       tempo: audio.tempoControl,
       outputDetail: _output,
+      usb: UsbAudio.instance.live,
     );
     final changes = steps.where((s) => s.changes).length;
     final theme = Theme.of(context);
