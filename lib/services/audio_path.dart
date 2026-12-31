@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/track.dart';
 import 'equalizer.dart';
+import 'usb_audio.dart';
 
 typedef AudioStep = ({
   IconData icon,
@@ -49,7 +50,7 @@ List<AudioStep> audioPath(
   String? cached,
   double volume = 1,
   double tempo = 1,
-  ({int rate, int bits})? usb,
+  UsbLive? usb,
   String? outputDetail,
 }) {
   final db = track.loudnessDb;
@@ -131,7 +132,9 @@ List<AudioStep> audioPath(
       icon: Icons.headphones_rounded,
       title: eq.output ?? 'System output',
       detail: usb != null
-          ? 'Bit-perfect at ${usb.bits}-bit ${khz(usb.rate)}'
+          ? usb.bits == null
+              ? 'DAC runs at the song rate ${usbRate(usb)}'
+              : 'Bit-perfect at ${usbRate(usb)}'
           : outputDetail ?? 'Your system takes it from here',
       changes: false,
     ),

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		004D8E29F12A819964C8C5AD /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A76AA04843CC51C504D4A2CA /* Pods_Runner.framework */; };
+		06D59E07E0EBC36965FA712C /* UsbDac.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37A487C9B428D8A83D77CAC7 /* UsbDac.swift */; };
 		071159717B5C2C4368FF0FA9 /* PlayerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 784C2F8DAB95CA508256224B /* PlayerWidget.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
@@ -76,6 +77,7 @@
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		34E0BDAF50DDB3653F29DBF0 /* PlayerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlayerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		37A487C9B428D8A83D77CAC7 /* UsbDac.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UsbDac.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		5A11C0002F0A000100515810 /* SiriPlayback.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SiriPlayback.swift; sourceTree = "<group>"; };
 		5A11C0022F0A000100515810 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
@@ -198,6 +200,7 @@
 				5A11C0022F0A000100515810 /* Runner.entitlements */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				784C2F8DAB95CA508256224B /* PlayerWidget.swift */,
+				37A487C9B428D8A83D77CAC7 /* UsbDac.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -481,6 +484,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				E71D5EA35B2D67CC0FA6E918 /* NowPlaying.swift in Sources */,
 				071159717B5C2C4368FF0FA9 /* PlayerWidget.swift in Sources */,
+				06D59E07E0EBC36965FA712C /* UsbDac.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

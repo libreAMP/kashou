@@ -252,7 +252,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? const SizedBox.shrink()
                   : SettingsSwitchTile(
                       icon: Icons.usb_rounded,
-                      title: 'Bit-perfect USB',
+                      title:
+                          Platform.isIOS ? 'Hi-res USB DAC' : 'Bit-perfect USB',
                       subtitle: UsbAudio.instance.status,
                       value: settings.usbBitPerfect,
                       onChanged: _setBitPerfect,
@@ -439,6 +440,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _setBitPerfect(bool on) async {
     final settings = context.read<SettingsProvider>();
     final ok = !on ||
+        Platform.isIOS ||
         await showAppDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(

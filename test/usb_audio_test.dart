@@ -48,6 +48,7 @@ void main() {
     );
     expect(steps.where((s) => s.changes), isEmpty);
     expect(steps.last.detail, 'Bit-perfect at 24-bit 96 kHz');
+    expect(usbRate((rate: 44100, bits: null)), '44.1 kHz');
     usb.use(false);
     expect(usb.live, isNull);
   });

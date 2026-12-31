@@ -880,11 +880,11 @@ class AudioProvider extends ChangeNotifier {
 
   String? get songFile {
     final track = _currentTrack;
-    if (track == null) return null;
-    return track.isOnline
-        ? SongCache.instance.pathOf(track.videoId)
-        : track.path;
+    return track == null ? null : _fileOf(track);
   }
+
+  String? _fileOf(Track track) =>
+      track.isOnline ? SongCache.instance.pathOf(track.videoId) : track.path;
 
   bool _isNear(String id) {
     final at = _queue.indexWhere((t) => t.id == id);
@@ -1228,6 +1228,7 @@ class AudioProvider extends ChangeNotifier {
 
   // mirror the loudness correction yt applies on its own apps
   Future<void> _applyLoudness(Track track, bool enabled) async {
+    UsbAudio.instance.match(track, _fileOf(track));
     var volume = _masterVolume;
     var boost = 0.0;
     final db =

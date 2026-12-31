@@ -16,6 +16,7 @@ import UIKit
     Siri.attach(engineBridge.applicationRegistrar.messenger())
     Waveform.attach(engineBridge.applicationRegistrar.messenger())
     PlayerWidget.attach(engineBridge.applicationRegistrar.messenger())
+    UsbDac.attach(engineBridge.applicationRegistrar.messenger())
   }
 
   override func applicationWillTerminate(_ application: UIApplication) {
