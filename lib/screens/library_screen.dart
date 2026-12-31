@@ -35,6 +35,7 @@ import 'track_list_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/empty_shape.dart';
+import '../widgets/import_sheet.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/round_glass_button.dart';
@@ -1037,6 +1038,19 @@ class _LibraryScreenState extends State<LibraryScreen>
         onTap: () {
           close();
           _importFromYouTube();
+        },
+      ),
+      M3EMenuItem(
+        label: 'Import from other apps',
+        icon: Icons.playlist_add_rounded,
+        onTap: () {
+          close();
+          showAppSheet(
+            context: this.context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (_) => const ImportSheet(),
+          );
         },
       ),
       M3EMenuItem(
