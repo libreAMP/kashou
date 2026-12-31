@@ -119,9 +119,11 @@ class FakeAudioPlayer implements AudioPlayer {
     loadCalls++;
     final child = source is ClippingAudioSource ? source.child : source;
     if (child is UriAudioSource && broken.contains(child.uri.toString())) {
+      processingState = ProcessingState.idle;
       throw Exception('dead stream');
     }
     if (child is UriAudioSource) loaded.add(child.uri.pathSegments.last);
+    processingState = ProcessingState.ready;
     list = [_uri(source)];
     index = 0;
     _position = Duration.zero;
@@ -138,7 +140,7 @@ class FakeAudioPlayer implements AudioPlayer {
   }
 
   @override
-  ProcessingState get processingState => ProcessingState.ready;
+  ProcessingState processingState = ProcessingState.ready;
 
   @override
   Future<void> pause() async {
@@ -310,6 +312,58 @@ void main() {
     await provider.skipNext();
     expect(provider.currentTrack?.id, 'a');
     expect(provider.currentIndex, 0);
+  });
+
+  test('failed song goes back to the one still in the player', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final a = track('a', 'https://example.com/a.m4a');
+    final list = [
+      for (final id in ['b', 'c'])
+        track(id, 'https://www.youtube.com/watch?v=$id')
+    ];
+    await provider.playTrack(a, playlist: [a]);
+    final b = provider.playTrack(list[0], playlist: list);
+    expect(await provider.playTrack(list[1], playlist: list), isFalse);
+    await b;
+    expect(provider.currentTrack?.id, 'a');
+    expect(player.playing, isTrue);
+  });
+
+  test('old song still ticking does not count as the new one', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final a = track('a', 'https://example.com/a.m4a');
+    final b = track('b', 'https://www.youtube.com/watch?v=b');
+    await provider.playTrack(a, playlist: [a]);
+    final play = provider.playTrack(b, playlist: [b]);
+    player.positionEvents.add(const Duration(seconds: 4));
+    expect(await play, isFalse);
+    expect(provider.currentTrack?.id, 'a');
+    expect(provider.queue.map((t) => t.id), ['a']);
+    expect(player.playing, isTrue);
+  });
+
+  test('dead link brings the old song back where it was', () async {
+    final player = FakeAudioPlayer();
+    final provider = AudioProvider(player: player);
+    final [a, b, c] = [
+      for (final id in ['a', 'b', 'c']) track(id, 'https://example.com/$id.m4a')
+    ];
+    player.broken.addAll([b.path, c.path]);
+    await provider.playTrack(a, playlist: [a, b, c]);
+    await provider.seek(const Duration(seconds: 4));
+    await settle();
+    await provider.playTrack(b, playlist: [b]);
+    expect(provider.currentTrack?.id, 'a');
+    expect(player.playing, isTrue);
+    expect(player.position.inSeconds, 4);
+
+    await settle();
+    await provider.skipNext();
+    expect(provider.currentTrack?.id, 'a');
+    expect(player.playing, isTrue);
+    expect(player.position.inSeconds, 4);
   });
 
   test('skip during a crossfade never loads the skipped song', () async {

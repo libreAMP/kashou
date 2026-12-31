@@ -59,6 +59,9 @@ class AudioProvider extends ChangeNotifier {
   Track? _lastCommittedTrack;
   List<Track>? _queueBeforePending;
   int? _indexBeforePending;
+  Duration? _resumeAt;
+  bool _resolving = false;
+  bool _oldGone = false;
   List<Track> _queue = [];
   int _currentIndex = 0;
   bool _pendingShouldUseExistingSource = false;
@@ -362,6 +365,13 @@ class AudioProvider extends ChangeNotifier {
   }
 
   void _storePendingSnapshot() {
+    if (_resolving) return;
+    if (!_oldGone) {
+      _resumeAt = audioPlayer.playing &&
+              audioPlayer.processingState != ProcessingState.completed
+          ? _position
+          : null;
+    }
     _queueBeforePending = List<Track>.from(_queue);
     _indexBeforePending = _queue.isNotEmpty ? _currentIndex : null;
     _lastCommittedTrack ??= _currentTrack;
@@ -380,6 +390,7 @@ class AudioProvider extends ChangeNotifier {
           (_indexBeforePending ?? 0).clamp(0, _queue.length - 1);
       _currentIndex = restoredIndex;
       _currentTrack = _queue[_currentIndex];
+      _audioHandler?.setTrackMediaItem(_currentTrack!);
     }
     _clearPendingSnapshot();
   }
@@ -562,7 +573,8 @@ class AudioProvider extends ChangeNotifier {
       if (_restoredAt != null) return;
       _position = position;
       _skipNonMusic(position);
-      if (_isLoadingTrack &&
+      if (!_resolving &&
+          _isLoadingTrack &&
           _pendingTrack != null &&
           position > Duration.zero) {
         _isLoadingTrack = false;
@@ -1000,8 +1012,22 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> playTrack(Track track, {List<Track>? playlist}) =>
-      _hold(() => _playTrack(track, playlist));
+  Future<bool> playTrack(Track track, {List<Track>? playlist}) => _hold(
+      () async => await _playTrack(track, playlist) || await _bringBackOld());
+
+  Future<bool> _bringBackOld() async {
+    final at = _resumeAt;
+    if (_oldGone && at != null && _queue.isNotEmpty) {
+      final old = _queue[_currentIndex];
+      if (await _playTrack(old, _queue) &&
+          at > Duration.zero &&
+          _currentTrack?.id == old.id) {
+        await audioPlayer.seek(at);
+      }
+    }
+    _oldGone = false;
+    return false;
+  }
 
   Future<T> _hold<T>(Future<T> Function() load) =>
       _audioHandler?.holdWhile(load) ?? load();
@@ -1024,8 +1050,7 @@ class AudioProvider extends ChangeNotifier {
         preparePendingTrack(track, playlist: playlist);
         playlist = null;
       }
-      final resumeOld = audioPlayer.playing &&
-          audioPlayer.processingState != ProcessingState.completed;
+      _resolving = true;
       try {
         await audioPlayer.pause();
       } catch (_) {}
@@ -1035,8 +1060,9 @@ class AudioProvider extends ChangeNotifier {
       final resolved = await _resolveWatchTrack(track);
       if (seq != _playSeq) return true;
       if (resolved == null) {
+        _resolving = false;
         cancelPendingTrack(track.id);
-        if (resumeOld) audioPlayer.play();
+        if (_resumeAt != null && !_oldGone) audioPlayer.play();
         showToast('Couldnt play ${track.title}');
         return false;
       }
@@ -1052,6 +1078,7 @@ class AudioProvider extends ChangeNotifier {
     final bool wasPlaying = alreadyPending
         ? _isPlaying
         : preparePendingTrack(track, playlist: playlist);
+    _resolving = false;
     final bool shouldReuse = _pendingShouldUseExistingSource;
 
     if (!shouldReuse) {
@@ -1132,6 +1159,7 @@ class AudioProvider extends ChangeNotifier {
       _pendingTrack = null;
       _isLoadingTrack = false;
       _lastCommittedTrack = track;
+      _oldGone = false;
       _clearPendingSnapshot();
       _pendingShouldUseExistingSource = false;
       final queueIndex = _queue.indexWhere((t) => t.id == track.id);
@@ -1160,13 +1188,16 @@ class AudioProvider extends ChangeNotifier {
       _isLoadingTrack = false;
       _pendingTrack = null;
       _pendingShouldUseExistingSource = false;
-      if (audioPlayer.playing) {
+      if (audioPlayer.playing &&
+          audioPlayer.processingState == ProcessingState.ready) {
         // the new audio made it out, rolling back would show the wrong song
         _currentTrack = track;
         _lastCommittedTrack = track;
       } else if (_lastCommittedTrack != null) {
         _currentTrack = _lastCommittedTrack;
         _restorePendingSnapshot();
+        _oldGone = true;
+        audioPlayer.pause().ignore();
       }
       notifyListeners();
       showToast('Couldnt play ${track.title}');
@@ -1205,6 +1236,7 @@ class AudioProvider extends ChangeNotifier {
       _pendingTrack = null;
       _isLoadingTrack = false;
       _lastCommittedTrack = track;
+      _oldGone = false;
       _clearPendingSnapshot();
       _pendingShouldUseExistingSource = false;
       final queueIndex = _queue.indexWhere((t) => t.id == track.id);
@@ -1666,6 +1698,7 @@ class AudioProvider extends ChangeNotifier {
     _currentTrack = null;
     _pendingTrack = null;
     _lastCommittedTrack = null;
+    _resumeAt = null;
     _queue = [];
     _currentIndex = 0;
     _unshuffled = null;
@@ -1746,8 +1779,9 @@ class AudioProvider extends ChangeNotifier {
     }
 
     for (var tries = 0; tries < 3 && nextIndex < _queue.length; tries++) {
-      if (await playTrack(_queue[nextIndex++], playlist: _queue)) return;
+      if (await _playTrack(_queue[nextIndex++], _queue)) return;
     }
+    await _bringBackOld();
   }
 
   Future<void> skipPrevious() async {
