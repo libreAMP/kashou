@@ -13,6 +13,7 @@ import '../widgets/page_frame.dart';
 import '../widgets/settings_tiles.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../services/waveform.dart';
 
 // the screen content without its own app bar so a tv pane can host it
 class PersonalizationContent extends StatelessWidget {
@@ -272,6 +273,16 @@ class PersonalizationScreen extends StatelessWidget {
                 ),
               ),
             ),
+            if (Waveform.supported)
+              Consumer<SettingsProvider>(
+                builder: (context, settings, child) => SettingsSwitchTile(
+                  icon: Icons.graphic_eq_rounded,
+                  title: 'Waveform seek bar',
+                  subtitle: 'For downloaded, cached and local songs',
+                  value: settings.waveSeekBar,
+                  onChanged: settings.setWaveSeekBar,
+                ),
+              ),
           ],
         ),
         Consumer<ThemeProvider>(

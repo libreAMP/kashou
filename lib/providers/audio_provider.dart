@@ -866,6 +866,14 @@ class AudioProvider extends ChangeNotifier {
     return track != null && _isWatchUrl(track.path) ? _cachedPath(track) : null;
   }
 
+  String? get songFile {
+    final track = _currentTrack;
+    if (track == null) return null;
+    return track.isOnline
+        ? SongCache.instance.pathOf(track.videoId)
+        : track.path;
+  }
+
   bool _isNear(String id) {
     final at = _queue.indexWhere((t) => t.id == id);
     return at == _currentIndex || at == _currentIndex + 1;

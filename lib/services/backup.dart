@@ -42,6 +42,7 @@ const _keys = {
   'buffer_size',
   'song_cache_mb',
   'minimal_bottom_bar',
+  'wave_seek_bar',
   'enable_search_history',
 };
 

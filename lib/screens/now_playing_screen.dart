@@ -17,6 +17,7 @@ import '../widgets/equalizer_widget.dart';
 import 'metadata_editor_screen.dart';
 import 'dart:ui';
 import '../services/download_manager.dart';
+import '../services/waveform.dart';
 import '../services/equalizer.dart';
 import '../services/lyrics_service.dart';
 import '../utils/toast.dart';
@@ -38,6 +39,7 @@ import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/square_art.dart';
 import '../widgets/stream_song_row.dart';
 import '../widgets/squiggly_slider.dart';
+import '../widgets/wave_seek_bar.dart';
 import '../widgets/track_info_sheet.dart';
 import '../widgets/glass_scrubber.dart';
 import '../services/ytmusic_service.dart';
@@ -1707,53 +1709,76 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             .clamp(0, liveDur.inMilliseconds > 0 ? liveDur.inMilliseconds : 0);
     final remaining = Duration(milliseconds: remainingMs);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (onArt && usesLiquidGlass(context))
-          GlassScrubber(
+    final songFile = Waveform.supported &&
+            context.select<SettingsProvider, bool>((s) => s.waveSeekBar)
+        ? audio.songFile
+        : null;
+    final bar = onArt && usesLiquidGlass(context)
+        ? GlassScrubber(
             value: position.clamp(0, duration),
             max: duration,
             onSeek: isLoading
                 ? null
                 : (value) => audio.seek(Duration(milliseconds: value.toInt())),
           )
-        else if (onArt)
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2.5,
-              thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 5, elevation: 0),
-              overlayShape: SliderComponentShape.noOverlay,
-              trackShape: const RoundedRectSliderTrackShape(),
-            ),
-            child: Slider(
-              value: (_scrub ?? position).clamp(0, duration),
-              max: duration,
-              activeColor: active,
-              inactiveColor: inactive,
-              onChanged: isLoading ? null : (v) => setState(() => _scrub = v),
-              onChangeEnd: (v) => _endScrub(audio, v),
-            ),
-          )
-        else if (usesLiquidGlass(context))
-          AppSlider(
-            value: (_scrub ?? position).clamp(0, duration),
-            max: duration,
-            activeColor: active,
-            inactiveColor: inactive,
-            onChanged: isLoading ? null : (v) => setState(() => _scrub = v),
-            onChangeEnd: (v) => _endScrub(audio, v),
-          )
-        else
-          SquigglySlider(
+        : onArt
+            ? SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 2.5,
+                  thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 5, elevation: 0),
+                  overlayShape: SliderComponentShape.noOverlay,
+                  trackShape: const RoundedRectSliderTrackShape(),
+                ),
+                child: Slider(
+                  value: (_scrub ?? position).clamp(0, duration),
+                  max: duration,
+                  activeColor: active,
+                  inactiveColor: inactive,
+                  onChanged:
+                      isLoading ? null : (v) => setState(() => _scrub = v),
+                  onChangeEnd: (v) => _endScrub(audio, v),
+                ),
+              )
+            : usesLiquidGlass(context)
+                ? AppSlider(
+                    value: (_scrub ?? position).clamp(0, duration),
+                    max: duration,
+                    activeColor: active,
+                    inactiveColor: inactive,
+                    onChanged:
+                        isLoading ? null : (v) => setState(() => _scrub = v),
+                    onChangeEnd: (v) => _endScrub(audio, v),
+                  )
+                : SquigglySlider(
+                    value: position.clamp(0, duration),
+                    max: duration,
+                    animate: audio.isPlaying && !isLoading,
+                    onChanged: isLoading
+                        ? null
+                        : (value) =>
+                            audio.seek(Duration(milliseconds: value.toInt())),
+                  );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (songFile != null)
+          WaveSeekBar(
+            path: songFile,
             value: position.clamp(0, duration),
             max: duration,
-            animate: audio.isPlaying && !isLoading,
-            onChanged: isLoading
+            active: active,
+            inactive: onArt
+                ? inactive
+                : colorScheme.onSurfaceVariant.withValues(alpha: 0.28),
+            onSeek: isLoading
                 ? null
                 : (value) => audio.seek(Duration(milliseconds: value.toInt())),
-          ),
+            fallback: bar,
+          )
+        else
+          bar,
         const SizedBox(height: 2),
         Row(
           mainAxisAlignment: MainAxisAlignment.start,
