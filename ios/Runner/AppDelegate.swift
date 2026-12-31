@@ -14,6 +14,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     Siri.attach(engineBridge.applicationRegistrar.messenger())
+    Waveform.attach(engineBridge.applicationRegistrar.messenger())
   }
 
   override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {

@@ -10,6 +10,7 @@ class MainFlutterWindow: NSWindow {
     self.minSize = NSSize(width: 480, height: 640)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    Waveform.attach(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
