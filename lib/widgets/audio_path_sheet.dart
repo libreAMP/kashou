@@ -68,6 +68,7 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
           (settings) => settings.enableReplayGain),
       casting: CastService.instance.isCasting,
       cached: audio.cachedPath,
+      shrunk: audio.isShrunk,
       volume: audio.masterVolume,
       tempo: audio.tempoControl,
       outputDetail: _output,

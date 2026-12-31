@@ -24,6 +24,8 @@ void main() {
         'Opus 128 kbps');
     expect(formatOf(_song('/m/a.flac', codec: 'FLAC', rate: 96000)),
         'FLAC 24-bit 96 kHz');
+    expect(formatOf(_song('subsonic:x:1', codec: 'FLAC'), shrunk: true),
+        'MP3 up to 192 kbps');
     expect(formatOf(_song('/m/a.mp3')), 'MP3');
     expect(formatOf(_song('subsonic:x:1')), 'Compressed stream');
   });

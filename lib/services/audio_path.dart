@@ -18,7 +18,8 @@ String _rate(String codec, num bytes, num seconds) => seconds <= 0 || bytes <= 0
     ? codec
     : '$codec ${(bytes * 8 / seconds / 1000).round()} kbps';
 
-String formatOf(Track track, {String? cached}) {
+String formatOf(Track track, {String? cached, bool shrunk = false}) {
+  if (shrunk) return 'MP3 up to 192 kbps';
   if (cached != null) {
     return _rate(cached.endsWith('webm') ? 'Opus' : 'AAC',
         File(cached).lengthSync(), track.duration.inSeconds);
@@ -48,6 +49,7 @@ List<AudioStep> audioPath(
   required bool leveling,
   required bool casting,
   String? cached,
+  bool shrunk = false,
   double volume = 1,
   double tempo = 1,
   UsbLive? usb,
@@ -70,7 +72,7 @@ List<AudioStep> audioPath(
         : track.isOnline
             ? track.source
             : 'File on this device',
-    detail: formatOf(track, cached: cached),
+    detail: formatOf(track, cached: cached, shrunk: shrunk),
     changes: false,
   );
   if (casting) {

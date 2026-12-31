@@ -924,6 +924,9 @@ class AudioProvider extends ChangeNotifier {
   }
 
   bool _lowData = false;
+  final _shrunk = <String>{};
+
+  bool get isShrunk => _shrunk.contains(_currentTrack?.id);
 
   static String _hideQuery(Object e) => '$e'.replaceAll(RegExp(r'\?\S+'), '');
 
@@ -1542,6 +1545,11 @@ class AudioProvider extends ChangeNotifier {
     final path = track.path;
     debugPrint('[Audio] Creating audio source for: ${track.title}');
     debugPrint('[Audio] Path: $path');
+    if (track.isServer && _lowData) {
+      _shrunk.add(track.id);
+    } else {
+      _shrunk.remove(track.id);
+    }
     if (_isRemotePath(path)) {
       final cached = _isWatchUrl(path) ? _cachedPath(track) : null;
       if (cached != null) SongCache.instance.touch(track.videoId);
