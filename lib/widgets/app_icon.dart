@@ -107,6 +107,7 @@ final Map<IconData, IconData> _sf = {
   Icons.equalizer: CupertinoIcons.slider_horizontal_3,
   Icons.tune_rounded: CupertinoIcons.slider_horizontal_3,
   Icons.headphones_rounded: CupertinoIcons.headphones,
+  Icons.usb_rounded: CupertinoIcons.hifispeaker,
   Icons.earbuds_rounded: CupertinoIcons.headphones,
   Icons.touch_app_rounded: CupertinoIcons.hand_point_right,
   Icons.unfold_more_rounded: CupertinoIcons.arrow_left_right,

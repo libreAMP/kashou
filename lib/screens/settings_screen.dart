@@ -27,6 +27,7 @@ import '../providers/theme_provider.dart';
 import '../services/backup.dart';
 import '../services/equalizer.dart';
 import '../services/song_cache.dart';
+import '../services/usb_audio.dart';
 import '../utils/toast.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -245,6 +246,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: settings.skipSilence,
                 onChanged: settings.setSkipSilence,
               ),
+            ListenableBuilder(
+              listenable: UsbAudio.instance,
+              builder: (_, __) => !UsbAudio.instance.supported
+                  ? const SizedBox.shrink()
+                  : SettingsSwitchTile(
+                      icon: Icons.usb_rounded,
+                      title: 'Bit-perfect USB',
+                      subtitle: UsbAudio.instance.status,
+                      value: settings.usbBitPerfect,
+                      onChanged: _setBitPerfect,
+                    ),
+            ),
             SettingsSwitchTile(
               icon: Icons.content_cut_rounded,
               title: 'Skip non-music parts',
@@ -421,6 +434,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
       debugPrint('Backup failed: $e');
       showToast('Couldnt save the backup');
     }
+  }
+
+  Future<void> _setBitPerfect(bool on) async {
+    final settings = context.read<SettingsProvider>();
+    final ok = !on ||
+        await showAppDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('Turn your DAC down first'),
+                content: const Text('Songs go to the DAC at full level and '
+                    'the volume keys may stop working. The equalizer and '
+                    'Replay Gain are skipped while it plays this way.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Turn on'),
+                  ),
+                ],
+              ),
+            ) ==
+            true;
+    if (ok) await settings.setUsbBitPerfect(on);
   }
 
   Future<void> _restore() async {
