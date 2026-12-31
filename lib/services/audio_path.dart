@@ -1,0 +1,131 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../models/track.dart';
+import 'equalizer.dart';
+
+typedef AudioStep = ({
+  IconData icon,
+  String title,
+  String detail,
+  bool changes,
+});
+
+String _rate(String codec, num bytes, num seconds) => seconds <= 0 || bytes <= 0
+    ? codec
+    : '$codec ${(bytes * 8 / seconds / 1000).round()} kbps';
+
+String formatOf(Track track, {String? cached}) {
+  if (cached != null) {
+    return _rate(cached.endsWith('webm') ? 'Opus' : 'AAC',
+        File(cached).lengthSync(), track.duration.inSeconds);
+  }
+  if (track.path.contains('googlevideo')) {
+    final query = Uri.parse(track.path).queryParameters;
+    return _rate(
+        '${query['mime']}'.contains('webm') ? 'Opus' : 'AAC',
+        num.tryParse(query['clen'] ?? '') ?? 0,
+        num.tryParse(query['dur'] ?? '') ?? 0);
+  }
+  if (track.quality case final quality? when track.codec != null) {
+    return quality;
+  }
+  final dot = track.path.lastIndexOf('.');
+  final codec = track.codec ??
+      (track.isOnline || dot < 0 || track.path.length - dot > 5
+          ? 'Compressed stream'
+          : track.path.substring(dot + 1).toUpperCase());
+  final kbps = track.bitrate ?? 0;
+  return kbps > 0 ? '$codec $kbps kbps' : codec;
+}
+
+List<AudioStep> audioPath(
+  Track track, {
+  required Equalizer eq,
+  required bool leveling,
+  required bool casting,
+  String? cached,
+  double volume = 1,
+  double tempo = 1,
+  String? outputDetail,
+}) {
+  final db = track.loudnessDb;
+  final shift = !leveling || db == null
+      ? 0.0
+      : db > 0
+          ? -db
+          : Platform.isAndroid
+              ? min(-db, 10.0)
+              : 0.0;
+  final source = (
+    icon: track.isOnline && cached == null
+        ? Icons.cloud_outlined
+        : Icons.folder_open_rounded,
+    title: cached != null
+        ? 'Song cache'
+        : track.isOnline
+            ? track.source
+            : 'File on this device',
+    detail: formatOf(track, cached: cached),
+    changes: false,
+  );
+  if (casting) {
+    return [
+      source,
+      (
+        icon: Icons.cast,
+        title: 'Cast device',
+        detail: 'It plays the song itself so the equalizer cant reach it',
+        changes: false,
+      ),
+    ];
+  }
+  return [
+    source,
+    (
+      icon: Icons.equalizer_rounded,
+      title: 'Equalizer',
+      detail: !eq.on
+          ? 'Off'
+          : [
+              eq.preset ?? 'Custom',
+              if (eq.headphone case final name?) 'fixed for $name',
+              if (eq.preamp.abs() >= 0.05)
+                'input ${eq.preamp.toStringAsFixed(1)} dB',
+            ].join(', '),
+      changes: eq.on &&
+          (eq.filters.any((f) => f.gain != 0) ||
+              eq.preamp != 0 ||
+              eq.width != 1 ||
+              eq.crossfeed != 0),
+    ),
+    (
+      icon: Icons.volume_up_rounded,
+      title: 'Replay Gain',
+      detail: !leveling
+          ? 'Off'
+          : db == null
+              ? 'No loudness info for this song'
+              : shift.abs() < 0.05
+                  ? 'Already at the right level'
+                  : '${shift < 0 ? 'Down' : 'Up'} ${shift.abs().toStringAsFixed(1)} dB',
+      changes: shift.abs() >= 0.05,
+    ),
+    if (volume != 1 || tempo != 1)
+      (
+        icon: Icons.tune_rounded,
+        title: 'Volume and tempo',
+        detail: '${(volume * 100).round()}% volume, '
+            '${(tempo * 100).round()}% tempo',
+        changes: true,
+      ),
+    (
+      icon: Icons.headphones_rounded,
+      title: eq.output ?? 'System output',
+      detail: outputDetail ?? 'Your system takes it from here',
+      changes: false,
+    ),
+  ];
+}

@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+String khz(int rate) =>
+    '${(rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1)} kHz';
+
 class Track {
   final String id;
   final String title;
@@ -34,11 +37,10 @@ class Track {
   String? get quality {
     final rate = sampleRate ?? 0;
     if (rate == 0) return null;
-    final khz = (rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1);
     return [
       if (codec != null) codec,
       if (bitDepth != null) '$bitDepth-bit',
-      '$khz kHz',
+      khz(rate),
     ].join(' ');
   }
 
