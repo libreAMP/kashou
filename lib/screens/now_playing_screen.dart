@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../providers/audio_provider.dart';
 import '../theme/radii.dart';
+import '../widgets/dock_player.dart';
 import '../widgets/equalizer_widget.dart';
 import 'metadata_editor_screen.dart';
 import 'dart:ui';
@@ -49,46 +50,16 @@ import '../widgets/app_sheet.dart';
 import '../widgets/audio_path_sheet.dart';
 import '../widgets/app_icon.dart';
 
-String repeatLabel(RepeatMode mode) {
-  switch (mode) {
-    case RepeatMode.off:
-      return 'Repeat off';
-    case RepeatMode.all:
-      return 'Repeat all';
-    case RepeatMode.one:
-      return 'Repeat one';
-  }
-}
-
-IconData shuffleIcon(ShuffleMode mode) {
-  switch (mode) {
-    case ShuffleMode.off:
-      return Icons.shuffle;
-    case ShuffleMode.songs:
-      return Icons.shuffle_on_outlined;
-    case ShuffleMode.categories:
-      return Icons.shuffle_on;
-  }
-}
-
-IconData repeatIcon(RepeatMode mode) {
-  switch (mode) {
-    case RepeatMode.off:
-      return Icons.repeat;
-    case RepeatMode.all:
-      return Icons.repeat;
-    case RepeatMode.one:
-      return Icons.repeat_one;
-  }
-}
-
 class NowPlayingScreen extends StatefulWidget {
   final VoidCallback? onCollapse;
   final ValueChanged<double>? onCollapseDragUpdate;
   final ValueChanged<double>? onCollapseDragEnd;
 
+  final bool lyrics;
+
   const NowPlayingScreen({
     super.key,
+    this.lyrics = false,
     this.onCollapse,
     this.onCollapseDragUpdate,
     this.onCollapseDragEnd,
@@ -117,7 +88,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
   bool _seekFlashOn = false;
   int _seekDown = 0;
   Timer? _seekFlashTimer;
-  bool _lyricsOpen = false;
+  late bool _lyricsOpen = widget.lyrics;
   LyricsResult? _lyrics;
   (String, int)? _lyricsFor;
 

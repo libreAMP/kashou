@@ -6,7 +6,7 @@ import '../screens/now_playing_screen.dart';
 import 'platform.dart';
 
 // full-height sheet on mobile, centered dialog on desktop
-Future<void> openNowPlaying(BuildContext context) {
+Future<void> openNowPlaying(BuildContext context, {bool lyrics = false}) {
   if (isTv) {
     return Navigator.of(context).push<void>(PageRouteBuilder(
       transitionsBuilder: (_, anim, __, child) =>
@@ -34,7 +34,7 @@ Future<void> openNowPlaying(BuildContext context) {
             height: h,
             child: MediaQuery(
               data: MediaQuery.of(dialogContext).copyWith(size: Size(w, h)),
-              child: const NowPlayingScreen(),
+              child: NowPlayingScreen(lyrics: lyrics),
             ),
           ),
         );

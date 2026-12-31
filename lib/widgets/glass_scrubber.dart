@@ -9,12 +9,16 @@ class GlassScrubber extends StatefulWidget {
     required this.max,
     required this.onSeek,
     this.step = 10000,
+    this.color = Colors.white,
+    this.thin = false,
   });
 
   final double value;
   final double max;
   final ValueChanged<double>? onSeek;
   final double step;
+  final Color color;
+  final bool thin;
 
   @override
   State<GlassScrubber> createState() => _GlassScrubberState();
@@ -57,10 +61,11 @@ class _GlassScrubberState extends State<GlassScrubber> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutBack,
-                height: _drag == null ? 7 : 12,
+                height: (_drag == null ? 7 : 12) - (widget.thin ? 3 : 0),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
+                  color:
+                      widget.color.withValues(alpha: widget.thin ? 0.16 : 0.25),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.centerLeft,
@@ -68,7 +73,7 @@ class _GlassScrubberState extends State<GlassScrubber> {
                   widthFactor: shown.isFinite ? shown.clamp(0.0, 1.0) : 0,
                   heightFactor: 1,
                   child: ColoredBox(
-                    color: Colors.white
+                    color: widget.color
                         .withValues(alpha: _drag == null ? 0.75 : 1),
                   ),
                 ),

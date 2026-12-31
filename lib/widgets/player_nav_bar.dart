@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'glass_surface.dart';
+import 'dock_player.dart';
 import 'mini_player.dart';
 import 'dpad_focus.dart';
 import 'app_icon.dart';
@@ -965,18 +966,20 @@ class PlayerDockBar extends StatelessWidget {
   });
 
   final bool hasPlayer;
-  final VoidCallback onPlayerTap;
+  final void Function({bool lyrics}) onPlayerTap;
   final VoidCallback onPlayerDismiss;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    final mini = MiniPlayer(
-      embedded: true,
-      onTap: onPlayerTap,
-      onDismiss: onPlayerDismiss,
-    );
+    final mini = isDesktop
+        ? DockPlayer(onOpen: onPlayerTap, onClose: onPlayerDismiss)
+        : MiniPlayer(
+            embedded: true,
+            onTap: onPlayerTap,
+            onDismiss: onPlayerDismiss,
+          );
     return ClipRect(
       child: AnimatedAlign(
         alignment: Alignment.bottomCenter,

@@ -6,6 +6,7 @@ import '../screens/now_playing_screen.dart';
 import '../utils/now_playing_modal.dart';
 import '../utils/platform.dart';
 import 'mini_player.dart';
+import 'player_nav_bar.dart';
 
 // pushed pages get the same mini player the main shell has
 class PageMiniPlayer extends StatefulWidget implements PreferredSizeWidget {
@@ -14,7 +15,8 @@ class PageMiniPlayer extends StatefulWidget implements PreferredSizeWidget {
   final bool hasPlayer;
 
   @override
-  Size get preferredSize => Size.fromHeight(hasPlayer ? 76 : 0);
+  Size get preferredSize =>
+      Size.fromHeight(hasPlayer ? (isDesktop ? 90 : 76) : 0);
 
   @override
   State<PageMiniPlayer> createState() => _PageMiniPlayerState();
@@ -80,23 +82,27 @@ class _PageMiniPlayerState extends State<PageMiniPlayer>
     _sheet.value = (_sheet.value + dy / _height).clamp(0.0, 1.0);
   }
 
-  void _openNowPlaying() => isDesktop ? openNowPlaying(context) : _push();
-
   @override
   Widget build(BuildContext context) {
     return Consumer<AudioProvider>(
       builder: (context, audio, _) {
         if (audio.currentTrack == null) return const SizedBox.shrink();
+        if (isDesktop) {
+          return PlayerDockBar(
+            hasPlayer: true,
+            onPlayerTap: ({lyrics = false}) =>
+                openNowPlaying(context, lyrics: lyrics),
+            onPlayerDismiss: audio.stop,
+          );
+        }
         return SafeArea(
           top: false,
           child: MiniPlayer(
-            onTap: _openNowPlaying,
+            onTap: _push,
             onDismiss: audio.stop,
-            onExpandDragUpdate: (dy) => isDesktop ? null : _drag(-dy),
-            onExpandDragEnd: (v) {
-              if (isDesktop) return;
-              v < -300 || _sheet.value > 0.35 ? _settle() : _collapse();
-            },
+            onExpandDragUpdate: (dy) => _drag(-dy),
+            onExpandDragEnd: (v) =>
+                v < -300 || _sheet.value > 0.35 ? _settle() : _collapse(),
           ),
         );
       },

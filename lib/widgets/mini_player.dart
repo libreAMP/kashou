@@ -191,36 +191,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
     _isSwipingHorizontal = false;
   }
 
-  // desktop: click the progress strip to seek; the bar itself looks the same
-  Widget _seekableProgress(int totalMillis, Widget progressBar) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (details) {
-              final width = constraints.maxWidth;
-              if (width <= 0) return;
-              final fraction =
-                  (details.localPosition.dx / width).clamp(0.0, 1.0);
-              context.read<AudioProvider>().seek(
-                    Duration(milliseconds: (fraction * totalMillis).round()),
-                  );
-            },
-            child: Padding(
-              padding: const EdgeInsets.only(top: 9),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: progressBar,
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Selector<AudioProvider, _MiniPlayerSnapshot>(
@@ -240,7 +210,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
         final colorScheme = theme.colorScheme;
         final isLoading = snapshot.isLoading;
         final settings = Provider.of<SettingsProvider>(context);
-        final overlayBar = usesLiquidGlass(context) && isDesktop;
 
         Widget barCard = Material(
           color: widget.embedded || usesLiquidGlass(context)
@@ -249,13 +218,13 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
           borderRadius:
               widget.embedded ? BorderRadius.zero : BorderRadius.circular(rMd),
           clipBehavior: widget.embedded ? Clip.none : Clip.antiAlias,
-          child: _barLayout(
-            overlayBar,
-            [
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Padding(
-                padding: usesLiquidGlass(context) && !isDesktop
+                padding: usesLiquidGlass(context)
                     ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
-                    : EdgeInsets.fromLTRB(10, 10, 10, overlayBar ? 10 : 8),
+                    : const EdgeInsets.fromLTRB(10, 10, 10, 8),
                 child: Row(
                   children: [
                     Hero(
@@ -310,7 +279,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                           : KashouLoader(size: 26, color: colorScheme.primary),
                       const SizedBox(width: 10),
                     ] else ...[
-                      if (settings.enableCasting && !isDesktop)
+                      if (settings.enableCasting)
                         ListenableBuilder(
                           listenable: CastService.instance,
                           builder: (context, _) => IconButton(
@@ -329,7 +298,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                           ),
                         ),
                       IconButton(
-                        tooltip: isDesktop ? 'Previous' : null,
                         icon: AppIcon(
                           usesLiquidGlass(context)
                               ? CupertinoIcons.backward_fill
@@ -342,7 +310,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                         splashRadius: 24,
                       ),
                       IconButton(
-                        tooltip: isDesktop ? 'Next' : null,
                         icon: AppIcon(
                           usesLiquidGlass(context)
                               ? CupertinoIcons.forward_fill
@@ -390,21 +357,6 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                         ),
                       ),
                     ],
-                    // swipe-down-to-dismiss needs a visible
-                    // alternative on desktop
-                    if (isDesktop) ...[
-                      const SizedBox(width: 2),
-                      IconButton(
-                        tooltip: 'Close player',
-                        icon: AppIcon(
-                          Icons.close_rounded,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        iconSize: 22,
-                        onPressed: widget.onDismiss,
-                        splashRadius: 22,
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -416,46 +368,19 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                       ? audio.duration
                       : (audio.currentTrack?.duration ?? Duration.zero);
                   final total = dur.inMilliseconds;
-                  final data = (
-                    progress: total > 0
-                        ? (audio.position.inMilliseconds / total)
-                            .clamp(0.0, 1.0)
-                        : 0.0,
-                    totalMillis: total,
-                  );
-                  final progressBar = usesLiquidGlass(context)
-                      ? LinearProgressIndicator(
-                          value: data.progress,
-                          minHeight: 3,
-                          backgroundColor: colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.4),
-                          color: colorScheme.onSurface.withValues(alpha: 0.8),
-                        )
-                      : SizedBox(
-                          height: 6,
-                          child:
-                              M3EProgressBar(value: data.progress, height: 6),
-                        );
-                  if (overlayBar) {
-                    if (data.totalMillis <= 0 || isLoading) {
-                      return const SizedBox.shrink();
-                    }
-                    return _seekableProgress(
-                        data.totalMillis,
-                        ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: progressBar));
-                  }
                   return AnimatedSize(
                     duration: EMotion.medium,
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.bottomCenter,
-                    child: data.totalMillis > 0 &&
-                            !isLoading &&
-                            !(usesLiquidGlass(context) && !isDesktop)
-                        ? (isDesktop
-                            ? _seekableProgress(data.totalMillis, progressBar)
-                            : progressBar)
+                    child: total > 0 && !isLoading && !usesLiquidGlass(context)
+                        ? SizedBox(
+                            height: 6,
+                            child: M3EProgressBar(
+                              value: (audio.position.inMilliseconds / total)
+                                  .clamp(0.0, 1.0),
+                              height: 6,
+                            ),
+                          )
                         : const SizedBox.shrink(),
                   );
                 },
@@ -466,15 +391,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
 
         if (!widget.embedded && usesLiquidGlass(context)) {
           barCard = GlassSurface(
-            borderRadius: BorderRadius.circular(isDesktop ? rMd : 32),
-            shadow: isDesktop,
-            child: barCard,
-          );
-        }
-
-        if (isDesktop) {
-          barCard = MouseRegion(
-            cursor: SystemMouseCursors.click,
+            borderRadius: BorderRadius.circular(32),
             child: barCard,
           );
         }
@@ -509,11 +426,10 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
             onHorizontalDragEnd: (details) => _handleHorizontalDragEnd(
                 details, context.read<AudioProvider>()),
             child: RepaintBoundary(
-              // full width on desktop everywhere; the mobile pill floats centered
               child: Padding(
                 padding: widget.embedded
                     ? EdgeInsets.zero
-                    : (usesLiquidGlass(context) && !isDesktop)
+                    : usesLiquidGlass(context)
                         ? const EdgeInsets.symmetric(horizontal: 16)
                         : const EdgeInsets.fromLTRB(10, 0, 10, 8),
                 child: barCard,
@@ -772,7 +688,7 @@ Widget _miniArt(Track track, ColorScheme colorScheme) {
       errorBuilder: (_, __, ___) => _artFallback(colorScheme),
     );
   }
-  final thumb = _ytThumbUrl(track);
+  final thumb = track.artUrl;
   if (thumb == null) return _artFallback(colorScheme);
   return CachedNetworkImage(
     imageUrl: thumb,
@@ -791,26 +707,3 @@ Widget _artFallback(ColorScheme colorScheme) => AppIcon(
       size: 24,
       color: colorScheme.onPrimaryContainer,
     );
-
-String? _ytThumbUrl(Track track) {
-  final url = track.sourceUrl ?? track.path;
-  final id = _ytVideoId(url);
-  return id == null ? null : 'https://i.ytimg.com/vi/$id/mqdefault.jpg';
-}
-
-String? _ytVideoId(String url) {
-  final uri = Uri.tryParse(url);
-  if (uri == null) return null;
-  if (uri.host.contains('youtu.be')) {
-    return uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
-  }
-  return uri.queryParameters['v'];
-}
-
-Widget _barLayout(bool overlay, List<Widget> children) => overlay
-    ? Stack(children: [
-        children[0],
-        Positioned(
-            left: 22, right: 22, bottom: 2, height: 12, child: children[1]),
-      ])
-    : Column(mainAxisSize: MainAxisSize.min, children: children);

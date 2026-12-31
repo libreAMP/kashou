@@ -649,12 +649,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     ));
   }
 
-  void _openNowPlaying() {
+  void _openNowPlaying({bool lyrics = false}) {
     if (isWideLayout) {
       setState(() {
         _showMiniPlayer = false;
       });
-      openNowPlaying(context).whenComplete(() {
+      openNowPlaying(context, lyrics: lyrics).whenComplete(() {
         if (!mounted) return;
         setState(() {
           _showMiniPlayer = true;

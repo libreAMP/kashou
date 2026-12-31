@@ -60,7 +60,7 @@ void main() {
 
   test('page mini player only reserves height when visible', () {
     expect(const PageMiniPlayer(hasPlayer: false).preferredSize.height, 0);
-    expect(const PageMiniPlayer(hasPlayer: true).preferredSize.height, 76);
+    expect(const PageMiniPlayer(hasPlayer: true).preferredSize.height, 90);
   });
 
   testWidgets('app scaffold switches between Material and Glass',
