@@ -606,6 +606,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _onAudioProviderChange() {
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     if (audioProvider.currentTrack != null && !_showMiniPlayer) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
       setState(() {
         _showMiniPlayer = true;
       });
@@ -618,15 +619,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     });
   }
 
-  void _dismissMiniPlayer() {
+  Future<void> _dismissMiniPlayer() async {
     final audio = Provider.of<AudioProvider>(context, listen: false);
     final queue = List.of(audio.queue);
     final index = audio.currentIndex;
     final at = audio.position;
-    audio.stop();
+    setState(() => _showMiniPlayer = false);
+    await audio.stop();
+    if (!mounted) return;
     setState(() => _showMiniPlayer = false);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: const Text('Player closed'),
+      persist: false,
       action: SnackBarAction(
         label: 'Undo',
         onPressed: () {
