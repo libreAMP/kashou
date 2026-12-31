@@ -93,8 +93,13 @@ class _TitleBarState extends State<TitleBar> {
   @override
   Widget build(BuildContext context) {
     final room = MediaQuery.sizeOf(context).width * 0.4;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+    final inline = isDesktop && titleStrip > 0;
+    return Container(
+      height: inline ? titleStrip : null,
+      margin: EdgeInsets.only(bottom: inline ? 8 : 0),
+      padding: inline
+          ? const EdgeInsets.symmetric(horizontal: 20)
+          : const EdgeInsets.fromLTRB(20, 14, 20, 10),
       child: Row(
         children: [
           Expanded(

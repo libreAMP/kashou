@@ -21,7 +21,7 @@ Future<void> openNowPlaying(BuildContext context, {bool lyrics = false}) {
       builder: (dialogContext) {
         final size = MediaQuery.of(dialogContext).size;
         final w = math.min(1080.0, size.width - 48);
-        final h = math.min(760.0, size.height - 48);
+        final h = math.min(760.0, size.height - 48 - titleStrip);
         return Dialog(
           backgroundColor: Colors.transparent,
           insetPadding:

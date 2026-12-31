@@ -4,10 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassSpring, SpringBuilder, VelocitySpringBuilder;
 
+import '../providers/library_provider.dart';
 import '../screens/downloads_screen.dart';
+import '../screens/track_list_page.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
@@ -15,6 +18,7 @@ import 'glass_surface.dart';
 import 'dock_player.dart';
 import 'mini_player.dart';
 import 'dpad_focus.dart';
+import 'square_art.dart';
 import 'app_icon.dart';
 
 // 64 bar plus 8 padding each side then the 64 player
@@ -573,6 +577,8 @@ class _NavBubble extends StatelessWidget {
   }
 }
 
+final double railWidth = titleStrip > 0 ? 88 : 64;
+
 class PlayerNavRail extends StatefulWidget {
   const PlayerNavRail({
     super.key,
@@ -662,6 +668,41 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
         ),
       );
 
+  Widget _playlists(BuildContext context) {
+    final lists = context.watch<LibraryProvider?>()?.playlists ?? const [];
+    if (lists.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader(context, 'Playlists'),
+        Expanded(
+          child: ListView.separated(
+            padding: const EdgeInsets.only(bottom: 8),
+            itemCount: lists.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 2),
+            itemBuilder: (context, i) => _RailTile(
+              icon: Icons.queue_music_rounded,
+              selectedIcon: Icons.queue_music_rounded,
+              cover: lists[i].coverImage ?? lists[i].tracks.firstOrNull?.artUrl,
+              playlist: true,
+              label: lists[i].name,
+              selected: false,
+              extended: _showExtended,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => TrackListPage(
+                  title: lists[i].name,
+                  tracks: lists[i].tracks,
+                  cover: lists[i].coverImage,
+                  playlistId: lists[i].id,
+                ),
+              )),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   void _onFocus(bool focused) {
     setState(() => _focusInside = focused);
     if (!focused || !isTv) return;
@@ -726,7 +767,8 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
     );
 
     final glass = usesLiquidGlass(context);
-    final width = _showExtended ? 210.0 : 64.0;
+    final strip = isDesktop && titleStrip > 0;
+    final width = _showExtended ? 210.0 : railWidth;
     final rail = AnimatedContainer(
       duration: EMotion.medium,
       curve: EMotion.standard,
@@ -736,18 +778,32 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
       ),
       child: _focusWatch(
         SafeArea(
+          top: !strip,
           right: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+          child: AnimatedPadding(
+            duration: EMotion.medium,
+            curve: EMotion.standard,
+            padding: EdgeInsets.fromLTRB(
+                _showExtended ? 10 : (railWidth - 44) / 2,
+                strip ? 0 : 12,
+                _showExtended ? 10 : (railWidth - 44) / 2,
+                12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _toggle(glass, scheme),
+                if (strip)
+                  Container(
+                    height: titleStrip - (glass ? 16 : 0),
+                    margin: const EdgeInsets.only(bottom: 4),
+                    alignment: Alignment.centerRight,
+                    child: _showExtended ? _toggle(glass, scheme) : null,
+                  ),
+                if (!strip || !_showExtended) _toggle(glass, scheme),
                 const SizedBox(height: 4),
                 _buildSectionHeader(context, 'Discover'),
                 Column(spacing: 2, children: _pages),
                 const SizedBox(height: 8),
-                const Spacer(),
+                Expanded(child: _playlists(context)),
                 _buildSectionHeader(context, 'System'),
                 Column(spacing: 2, children: _system),
               ],
@@ -820,6 +876,8 @@ class _RailTile extends StatefulWidget {
     required this.selected,
     required this.extended,
     required this.onTap,
+    this.playlist = false,
+    this.cover,
   });
 
   final IconData icon;
@@ -828,6 +886,8 @@ class _RailTile extends StatefulWidget {
   final bool selected;
   final bool extended;
   final VoidCallback onTap;
+  final bool playlist;
+  final String? cover;
 
   @override
   State<_RailTile> createState() => _RailTileState();
@@ -880,15 +940,19 @@ class _RailTileState extends State<_RailTile> {
           SizedBox(
             width: isTv ? 44 : 40,
             child: Center(
-              child: AppIcon(
-                glass
-                    ? _cupertinoFor(widget.label, filled: widget.selected)
-                    : widget.selected
-                        ? widget.selectedIcon
-                        : widget.icon,
-                color: fg,
-                size: isTv ? 24 : (glass ? 18 : (widget.selected ? 22 : 20)),
-              ),
+              child: widget.cover != null
+                  ? SquareArt(url: widget.cover, size: 24, radius: 6)
+                  : AppIcon(
+                      glass && !widget.playlist
+                          ? _cupertinoFor(widget.label, filled: widget.selected)
+                          : widget.selected
+                              ? widget.selectedIcon
+                              : widget.icon,
+                      color: fg,
+                      size: isTv
+                          ? 24
+                          : (glass ? 18 : (widget.selected ? 22 : 20)),
+                    ),
             ),
           ),
           Expanded(

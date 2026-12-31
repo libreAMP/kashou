@@ -49,6 +49,7 @@ import 'screens/settings_screen.dart';
 import 'screens/stream_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/window_drag.dart';
 import 'widgets/app_scaffold.dart';
 import 'widgets/app_search_field.dart';
 import 'widgets/tv_spot.dart';
@@ -396,7 +397,9 @@ class KashouApp extends StatelessWidget {
                         padding: isTv
                             ? const EdgeInsets.symmetric(
                                 horizontal: 28, vertical: 27)
-                            : null,
+                            : isDesktop
+                                ? EdgeInsets.only(top: titleStrip)
+                                : null,
                         disableAnimations: themeProvider.reduceAnimations ||
                             MediaQuery.disableAnimationsOf(context),
                         navigationMode: isTv
@@ -408,7 +411,7 @@ class KashouApp extends StatelessWidget {
                                     0.92)
                             : MediaQuery.textScalerOf(context),
                       ),
-                      child: TvFocusRing(child: child!),
+                      child: TvFocusRing(child: WindowDrag(child: child!)),
                     );
                   },
                   themeAnimationDuration: const Duration(milliseconds: 900),
@@ -781,6 +784,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         onSearch: _openSearch,
         focusNode: _rail,
       );
+      final page = MediaQuery.removePadding(
+        context: context,
+        removeTop: isDesktop,
+        child: body,
+      );
       final dock = Consumer<AudioProvider>(
         builder: (context, audioProvider, child) {
           final route = ModalRoute.of(context);
@@ -806,7 +814,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   Expanded(
                     child: Stack(
                       children: [
-                        Positioned.fill(child: body),
+                        Positioned.fill(child: page),
                         Positioned(left: 0, right: 0, bottom: 0, child: dock),
                       ],
                     ),
@@ -820,7 +828,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     child: Row(
                       textDirection: TextDirection.rtl,
                       children: [
-                        Expanded(child: body),
+                        Expanded(child: page),
                         rail,
                       ],
                     ),

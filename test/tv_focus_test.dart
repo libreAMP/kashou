@@ -236,7 +236,7 @@ void main() {
     );
 
     final rail = find.byType(PlayerNavRail);
-    expect((tester.renderObject(rail) as RenderBox).size.width, 64);
+    expect((tester.renderObject(rail) as RenderBox).size.width, railWidth);
 
     FocusNode target = focusables()[1];
     for (final node in focusables()) {
@@ -256,7 +256,7 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect((tester.renderObject(rail) as RenderBox).size.width, 64);
+    expect((tester.renderObject(rail) as RenderBox).size.width, railWidth);
   });
 }
 
