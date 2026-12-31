@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'desktop_audio_platform.dart';
+import 'usb_audio.dart';
 
 enum FilterType { peak, lowShelf, highShelf }
 
@@ -215,6 +216,7 @@ class Equalizer extends ChangeNotifier {
       if (_comparing) compare(false);
       if (_saveTimer?.isActive ?? false) _save();
     });
+    UsbAudio.instance.addListener(_push);
     await reload();
   }
 
@@ -381,7 +383,7 @@ class Equalizer extends ChangeNotifier {
       return;
     }
     _channel.invokeMethod('setEqualizer', {
-      'on': on,
+      'on': on && UsbAudio.instance.live == null,
       'preamp': preamp,
       'width': wide,
       'crossfeed': feed / 2,

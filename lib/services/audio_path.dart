@@ -91,7 +91,7 @@ List<AudioStep> audioPath(
       detail: !eq.on
           ? 'Off'
           : usb != null
-              ? 'Skipped for bit-perfect output'
+              ? 'Skipped for the USB DAC'
               : [
                   eq.preset ?? 'Custom',
                   if (eq.headphone case final name?) 'fixed for $name',
@@ -111,7 +111,7 @@ List<AudioStep> audioPath(
       detail: !leveling
           ? 'Off'
           : usb != null
-              ? 'Skipped for bit-perfect output'
+              ? 'Skipped for the USB DAC'
               : db == null
                   ? 'No loudness info for this song'
                   : shift.abs() < 0.05
