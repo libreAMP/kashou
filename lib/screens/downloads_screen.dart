@@ -14,6 +14,7 @@ import '../widgets/page_frame.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_options_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_sheet.dart';
 
 class DownloadsScreen extends StatefulWidget {
   const DownloadsScreen({super.key});
@@ -128,6 +129,25 @@ class _JobCard extends StatelessWidget {
     final v = Uri.tryParse(job.track.sourceUrl ?? job.track.path)
         ?.queryParameters['v'];
     return v == null ? null : 'https://i.ytimg.com/vi/$v/mqdefault.jpg';
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete download?'),
+        content: Text('${job.track.title} is removed from this device.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok == true) DownloadManager.instance.remove(job);
   }
 
   @override
@@ -276,9 +296,12 @@ class _JobCard extends StatelessWidget {
                 ),
               if (job.status != 'downloading')
                 IconButton(
-                  icon: const AppIcon(Icons.close_rounded, size: 20),
-                  tooltip: isDesktop ? 'Remove' : null,
-                  onPressed: () => manager.remove(job),
+                  icon: AppIcon(
+                      done ? Icons.delete_outline : Icons.close_rounded,
+                      size: 20),
+                  tooltip: done ? 'Delete' : 'Remove',
+                  onPressed: () =>
+                      done ? _confirmDelete(context) : manager.remove(job),
                 )
               else
                 const SizedBox(width: 12),
