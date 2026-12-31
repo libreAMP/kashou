@@ -281,12 +281,16 @@ class _StreamScreenState extends State<StreamScreen>
       return;
     }
     final isAlbum = playlist['type'] == 'album';
+    final isMix = playlist['type'] == 'mix';
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SectionPage(
         title: playlist['title'] as String? ?? (isAlbum ? 'Album' : 'Playlist'),
         cover: playlist['thumbnail'] as String?,
-        itemsFuture:
-            isAlbum ? _ytm.getAlbumSongs(id) : _ytm.getPlaylistSongs(id),
+        itemsFuture: isMix
+            ? context.read<RecommendationProvider>().mixSongs(playlist)
+            : isAlbum
+                ? _ytm.getAlbumSongs(id)
+                : _ytm.getPlaylistSongs(id),
         isListView: true,
       ),
     ));

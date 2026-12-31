@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/track.dart';
+import '../services/mixes.dart';
+import '../services/play_log.dart';
 import '../services/ytmusic_service.dart';
 import 'audio_provider.dart';
 import 'library_provider.dart';
@@ -20,13 +22,17 @@ class RecommendationProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _recommendations = [];
   List<Map<String, dynamic>> _relatedVideos = [];
   List<Map<String, dynamic>> _tasteShelves = [];
+  List<Map<String, dynamic>> _mixes = [];
   List<String> _topArtists = [];
   bool _isLoading = false;
   String? _lastVideoId;
 
   List<Map<String, dynamic>> get recommendations => wanted(_recommendations);
   List<Map<String, dynamic>> get relatedVideos => wanted(_relatedVideos);
-  List<Map<String, dynamic>> get tasteShelves => _tasteShelves;
+  List<Map<String, dynamic>> get tasteShelves => [
+        if (_mixes.isNotEmpty) {'title': 'Made for you', 'items': _mixes},
+        ..._tasteShelves,
+      ];
   List<String> get topArtists => _topArtists;
   bool get isLoading => _isLoading;
 
@@ -175,7 +181,28 @@ class RecommendationProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadMixes() async {
+    try {
+      _mixes = buildMixes(
+        await PlayLog.instance.read(),
+        now: DateTime.now(),
+        skip: (song) => _dislikes.containsKey(song['id']),
+      );
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error building mixes: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> mixSongs(Map<String, dynamic> mix) async {
+    final songs = (mix['songs'] as List).cast<Map<String, dynamic>>();
+    final seed = mix['seed'] as String?;
+    if (seed == null) return songs;
+    return blend(songs, wanted(await _ytm.getSongRadio(seed)));
+  }
+
   Future<void> fetchTasteShelves(List<Map<String, dynamic>> history) async {
+    await _loadMixes();
     _topArtists = pickTopArtists(history, skip: tiredArtists(_dislikes));
     final pages = await Future.wait(_topArtists.map((name) async {
       final id = await _ytm.findArtistId(name);
