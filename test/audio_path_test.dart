@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashou/models/track.dart';
+import 'package:kashou/services/audio_output.dart';
 import 'package:kashou/services/audio_path.dart';
 import 'package:kashou/services/equalizer.dart';
 
@@ -44,5 +45,18 @@ void main() {
     eq.bass = 3;
     expect(changes(), ['Equalizer', 'Replay Gain']);
     expect(changes(casting: true), isEmpty);
+  });
+
+  test('bit perfect needs a lossless file and a dac that fits it', () {
+    final flac = _song('/m/a.flac', codec: 'FLAC', rate: 96000);
+    const dac = (rate: 96000, bits: 24);
+    expect(fidelity(flac, usb: dac), Fidelity.bitPerfect);
+    expect(fidelity(flac, usb: dac, volume: 0.5), Fidelity.lossless);
+    expect(fidelity(flac, usb: (rate: 96000, bits: 16)), Fidelity.lossless);
+    expect(fidelity(flac, usb: (rate: 96000, bits: null)), Fidelity.lossless);
+    expect(fidelity(flac, outputDetail: overBluetooth), Fidelity.bluetooth);
+    expect(fidelity(flac, shrunk: true), Fidelity.compressed);
+    expect(fidelity(_song('/m/a.mp3'), usb: dac), Fidelity.compressed);
+    expect(fidelity(_song('/m/a.m4a', codec: 'AAC')), isNull);
   });
 }

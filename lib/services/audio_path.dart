@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../models/track.dart';
+import 'audio_output.dart';
 import 'equalizer.dart';
 import 'usb_audio.dart';
 
@@ -41,6 +42,48 @@ String formatOf(Track track, {String? cached, bool shrunk = false}) {
           : track.path.substring(dot + 1).toUpperCase());
   final kbps = track.bitrate ?? 0;
   return kbps > 0 ? '$codec $kbps kbps' : codec;
+}
+
+enum Fidelity {
+  bitPerfect('Bit-perfect', 'Your DAC gets every bit of the file'),
+  lossless('Lossless file', 'Your system handles the last step'),
+  bluetooth('Lossless file', 'Bluetooth compresses it on the way out'),
+  compressed('Compressed', 'Some detail was dropped to save space');
+
+  const Fidelity(this.title, this.detail);
+
+  final String title;
+  final String detail;
+}
+
+Fidelity? fidelity(
+  Track track, {
+  String? cached,
+  bool shrunk = false,
+  double volume = 1,
+  double tempo = 1,
+  UsbLive? usb,
+  String? outputDetail,
+}) {
+  final codec = formatOf(track, cached: cached, shrunk: shrunk).split(' ')[0];
+  if (track.videoId == null &&
+      (track.path.toLowerCase().endsWith('.m4a') ||
+          const {'M4A', 'WMA', 'WV', 'WavPack'}.contains(codec))) {
+    return null;
+  }
+  if (!const {'FLAC', 'ALAC', 'WAV', 'AIFF', 'AIF', 'APE', 'TTA'}
+      .contains(codec)) {
+    return Fidelity.compressed;
+  }
+  if (usb == null) {
+    return outputDetail == overBluetooth
+        ? Fidelity.bluetooth
+        : Fidelity.lossless;
+  }
+  final depth = track.bitDepth ?? 32;
+  return depth <= 24 && depth <= (usb.bits ?? 0) && volume == 1 && tempo == 1
+      ? Fidelity.bitPerfect
+      : Fidelity.lossless;
 }
 
 List<AudioStep> audioPath(

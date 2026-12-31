@@ -74,6 +74,17 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
       outputDetail: _output,
       usb: UsbAudio.instance.live,
     );
+    final badge = CastService.instance.isCasting
+        ? null
+        : fidelity(
+            track,
+            cached: audio.cachedPath,
+            shrunk: audio.isShrunk,
+            volume: audio.masterVolume,
+            tempo: audio.tempoControl,
+            outputDetail: _output,
+            usb: UsbAudio.instance.live,
+          );
     final changes = steps.where((s) => s.changes).length;
     final theme = Theme.of(context);
     return SafeArea(
@@ -96,6 +107,10 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
+            if (badge != null) ...[
+              _Badge(badge),
+              const SizedBox(height: 24),
+            ],
             for (final (i, step) in steps.indexed)
               FadeRise(
                 index: i,
@@ -108,6 +123,52 @@ class _AudioPathSheetState extends State<AudioPathSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.badge);
+
+  final Fidelity badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final perfect = badge == Fidelity.bitPerfect;
+    return Row(
+      children: [
+        MorphShape(
+          from: MaterialShapes.cookie9Sided,
+          to: MaterialShapes.sunny,
+          morphed: perfect,
+          size: 80,
+          color: perfect ? scheme.primary : scheme.primaryContainer,
+          child: AppIcon(
+            switch (badge) {
+              Fidelity.bitPerfect => Icons.check_rounded,
+              Fidelity.lossless => Icons.graphic_eq_rounded,
+              Fidelity.bluetooth => Icons.bluetooth_rounded,
+              Fidelity.compressed => Icons.music_note_rounded,
+            },
+            size: 32,
+            color: perfect ? scheme.onPrimary : scheme.onPrimaryContainer,
+          ),
+        ),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(badge.title, style: theme.textTheme.titleLarge),
+              Text(badge.detail,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

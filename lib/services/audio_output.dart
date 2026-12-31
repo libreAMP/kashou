@@ -49,13 +49,15 @@ String? outputName(Set<AudioDevice> devices) {
 Stream<String> outputNames(AudioSession session) =>
     session.devicesStream.map(outputName).where((n) => n != null).cast();
 
+const overBluetooth = 'Compressed again to go over Bluetooth';
+
 Future<String?> outputDetail() async {
   if (!Platform.isAndroid && !Platform.isIOS) return null;
   final devices = await (await AudioSession.instance).getDevices();
   final type = _pick(devices)?.type;
   if (type == AudioDeviceType.bluetoothA2dp ||
       type == AudioDeviceType.bluetoothLe) {
-    return 'Compressed again to go over Bluetooth';
+    return overBluetooth;
   }
   if (!Platform.isAndroid) return null;
   final rate = await AndroidAudioManager().getOutputSampleRate();
