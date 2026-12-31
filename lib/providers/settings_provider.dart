@@ -21,6 +21,7 @@ class SettingsProvider extends ChangeNotifier {
   String _ytdlBaseUrl = 'https://ytdl-wrapper.onrender.com';
   bool _minimalBottomBar = false;
   bool _waveSeekBar = false;
+  bool _usbBitPerfect = false;
   bool _enableSearchHistory = true;
   List<String> _searchHistory = [];
   bool _isLoaded = false;
@@ -43,6 +44,7 @@ class SettingsProvider extends ChangeNotifier {
   String get ytdlBaseUrl => _ytdlBaseUrl;
   bool get minimalBottomBar => _minimalBottomBar;
   bool get waveSeekBar => _waveSeekBar;
+  bool get usbBitPerfect => _usbBitPerfect;
   bool get enableSearchHistory => _enableSearchHistory;
   List<String> get searchHistory => List.unmodifiable(_searchHistory);
   bool get isLoaded => _isLoaded;
@@ -73,6 +75,7 @@ class SettingsProvider extends ChangeNotifier {
           'https://ytdl-wrapper.onrender.com';
       _minimalBottomBar = prefs.getBool('minimal_bottom_bar') ?? false;
       _waveSeekBar = prefs.getBool('wave_seek_bar') ?? false;
+      _usbBitPerfect = prefs.getBool('usb_bit_perfect') ?? false;
       _enableSearchHistory = prefs.getBool('enable_search_history') ?? true;
       _searchHistory = prefs.getStringList('search_history') ?? [];
       _isLoaded = true;
@@ -194,6 +197,13 @@ class SettingsProvider extends ChangeNotifier {
     _waveSeekBar = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('wave_seek_bar', value);
+    notifyListeners();
+  }
+
+  Future<void> setUsbBitPerfect(bool value) async {
+    _usbBitPerfect = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('usb_bit_perfect', value);
     notifyListeners();
   }
 

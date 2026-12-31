@@ -23,6 +23,7 @@ import '../services/cast_service.dart';
 import '../services/download_manager.dart';
 import '../services/skip_segments.dart';
 import '../services/song_cache.dart';
+import '../services/usb_audio.dart';
 import '../models/stream_history_entry.dart';
 import '../utils/toast.dart';
 
@@ -210,6 +211,7 @@ class AudioProvider extends ChangeNotifier {
     } else {
       _initializeAudioService();
     }
+    UsbAudio.instance.addListener(_level);
     _loadRecentTracks();
     _loadStreamHistory();
   }
@@ -221,7 +223,17 @@ class AudioProvider extends ChangeNotifier {
   void updateSettings(SettingsProvider settings) {
     _settingsProvider = settings;
     _applySkipSilence();
+    _applyBitPerfect();
     if (_currentTrack != null) _lineUpNext();
+  }
+
+  void _applyBitPerfect() => UsbAudio.instance
+      .use((_settingsProvider?.usbBitPerfect ?? false) && _tempoControl == 1);
+
+  void _level() {
+    final track = _currentTrack;
+    if (track == null || CastService.instance.isCasting) return;
+    _applyLoudness(track, _settingsProvider?.enableReplayGain ?? false);
   }
 
   void _applySkipSilence() {
@@ -1218,7 +1230,8 @@ class AudioProvider extends ChangeNotifier {
   Future<void> _applyLoudness(Track track, bool enabled) async {
     var volume = _masterVolume;
     var boost = 0.0;
-    final db = enabled ? track.loudnessDb : null;
+    final db =
+        enabled && UsbAudio.instance.live == null ? track.loudnessDb : null;
     if (db != null && db > 0) volume *= pow(10, -db / 20).toDouble();
     if (db != null && db < 0) boost = min(-db, 10.0);
     debugPrint('[Audio] loudness db=$db boost=$boost volume=$volume');
@@ -1828,6 +1841,7 @@ class AudioProvider extends ChangeNotifier {
   void setTempoControl(double value) {
     _tempoControl = value;
     audioPlayer.setSpeed(value);
+    _applyBitPerfect();
     notifyListeners();
   }
 
@@ -1844,6 +1858,7 @@ class AudioProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    UsbAudio.instance.removeListener(_level);
     for (final sub in _playerSubs) {
       sub.cancel();
     }

@@ -20,6 +20,7 @@ import 'dart:convert';
 import 'services/equalizer.dart';
 import 'services/play_log.dart';
 import 'services/player_widget.dart';
+import 'services/usb_audio.dart';
 import 'services/scrobbler.dart';
 import 'services/subsonic.dart';
 import 'services/desktop_audio_platform.dart';
@@ -222,6 +223,7 @@ class KashouApp extends StatelessWidget {
             MediaControls.instance.attach(audio);
             PlayLog.instance.attach(audio);
             PlayerWidget.instance.attach(audio);
+            UsbAudio.instance.attach();
             return audio;
           },
           update: (context, settings, audio) {

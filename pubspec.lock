@@ -596,7 +596,7 @@ packages:
     description:
       path: just_audio
       ref: hires
-      resolved-ref: "30ddfa0efc234a2a3014d12f5a626d9ea0aeeca2"
+      resolved-ref: "eeba19c9259491aa263837366bc72fbd614fd209"
       url: "https://github.com/primalkz/just_audio.git"
     source: git
     version: "0.10.6+hires.1"
