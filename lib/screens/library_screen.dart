@@ -4,7 +4,6 @@ import '../widgets/app_search_field.dart';
 import '../widgets/player_nav_bar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../widgets/app_scaffold.dart';
 import 'package:path_provider/path_provider.dart';
@@ -40,6 +39,7 @@ import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/round_glass_button.dart';
 import '../widgets/stream_song_row.dart';
+import '../widgets/dpad_focus.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -56,9 +56,6 @@ class _LibraryScreenState extends State<LibraryScreen>
   int _lastChip = 0;
   String _sortMode = 'added';
   List<String> _tabOrder = List.of(_defaultTabs);
-
-  // roomy desktop windows get a wider centered column than phones/tablets
-  static const double _desktopContentWidth = 1200;
 
   // desktop lists/grids get a draggable scrollbar, so each tab keeps a
   // controller; mobile stays controller-less
@@ -231,7 +228,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     if (!isDesktop) return child;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final extra = constraints.maxWidth - _desktopContentWidth;
+        final extra = constraints.maxWidth - kPageMaxWidth;
         if (extra <= 0) return child;
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: extra / 2),
@@ -242,128 +239,83 @@ class _LibraryScreenState extends State<LibraryScreen>
   }
 
   Widget _buildSearchBar(BuildContext context) {
-    if (usesLiquidGlass(context)) {
-      return _centeredContent(
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: searchFieldHeight,
-                  child: AppSearchField(
-                    controller: _searchController,
-                    placeholder: 'Search library...',
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (isDesktop)
-                RoundGlassButton(
-                  size: searchFieldHeight,
-                  icon: const AppIcon(CupertinoIcons.refresh),
-                  semanticLabel: 'Rescan library',
-                  onPressed: () => Provider.of<LibraryProvider>(
-                    context,
-                    listen: false,
-                  ).scanLibrary(force: true),
-                ),
-              if (isDesktop) const SizedBox(width: 8),
-              Builder(
-                builder: (buttonContext) => RoundGlassButton(
-                  size: searchFieldHeight,
-                  icon: const AppIcon(CupertinoIcons.ellipsis),
-                  semanticLabel: 'Library options',
-                  onPressed: () {
-                    final box = buttonContext.findRenderObject() as RenderBox?;
-                    _showLibraryOptions(
-                      context,
-                      anchor: box == null
-                          ? null
-                          : box.localToGlobal(Offset.zero) & box.size,
-                    );
-                  },
-                ),
-              ),
-              if (!isWideLayout) ...[
-                const SizedBox(width: 8),
-                RoundGlassButton(
-                  size: searchFieldHeight,
-                  icon: const AppIcon(CupertinoIcons.settings),
-                  semanticLabel: 'Settings',
-                  onPressed: () => Navigator.pushNamed(context, '/settings'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return _centeredContent(
-      Padding(
-        padding: EdgeInsets.fromLTRB(16, isDesktop ? 16 : 8, 16, 8),
-        child: searchRow(
-            context,
-            SizedBox(
-              height: 48,
+    final glass = usesLiquidGlass(context);
+    final field = DpadFocus(
+      child: glass
+          ? AppSearchField(
+              controller: _searchController,
+              placeholder: 'Search library',
+              onChanged: (_) => setState(() {}),
+            )
+          : SizedBox(
+              height: isDesktop ? 40 : 48,
               child: TextField(
                 controller: _searchController,
                 style: Theme.of(context).textTheme.bodyLarge,
                 decoration: searchDecoration(
                   context,
                   'Search library',
-                  suffix: AnimatedSwitcher(
-                    duration: EMotion.fast,
-                    child: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const AppIcon(Icons.close_rounded),
-                            tooltip: 'Clear search',
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : _buildSearchActions(context),
-                  ),
+                  suffix: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const AppIcon(Icons.close_rounded),
+                          tooltip: 'Clear search',
+                          onPressed: () => setState(_searchController.clear),
+                        ),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
             ),
-            settings: _searchController.text.isEmpty),
+    );
+    final actions = [
+      if (isWideLayout)
+        _barAction(Icons.refresh_rounded, 'Rescan library',
+            (_) => context.read<LibraryProvider>().scanLibrary(force: true)),
+      _barAction(Icons.more_vert_rounded, 'Library options', (button) {
+        final box = button.findRenderObject() as RenderBox?;
+        _showLibraryOptions(
+          context,
+          anchor:
+              box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        );
+      }),
+      if (!isWideLayout)
+        _barAction(Icons.settings_outlined, 'Settings',
+            (_) => Navigator.pushNamed(context, '/settings')),
+    ];
+    if (isWideLayout) {
+      return _centeredContent(
+          TitleBar(title: 'Library', field: field, actions: actions));
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(glass ? 20 : 16, 8, glass ? 20 : 16, 8),
+      child: Row(
+        children: [
+          Expanded(child: field),
+          for (final action in actions) ...[
+            SizedBox(width: glass ? 8 : 4),
+            action,
+          ],
+        ],
       ),
     );
   }
 
-  Widget _buildSearchActions(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (isDesktop)
-          IconButton(
-            icon: const AppIcon(Icons.refresh_rounded),
-            tooltip: 'Rescan library',
-            onPressed: () => Provider.of<LibraryProvider>(
-              context,
-              listen: false,
-            ).scanLibrary(force: true),
-          ),
-        Builder(
-          builder: (buttonContext) => IconButton(
-            icon: const AppIcon(Icons.more_vert_rounded),
-            tooltip: 'Library options',
-            onPressed: () {
-              final box = buttonContext.findRenderObject() as RenderBox?;
-              _showLibraryOptions(
-                context,
-                anchor: box == null
-                    ? null
-                    : box.localToGlobal(Offset.zero) & box.size,
-              );
-            },
-          ),
-        ),
-      ],
+  Widget _barAction(
+      IconData icon, String label, ValueChanged<BuildContext> onPressed) {
+    return Builder(
+      builder: (button) => usesLiquidGlass(context)
+          ? RoundGlassButton(
+              size: searchFieldHeight,
+              icon: AppIcon(icon),
+              semanticLabel: label,
+              onPressed: () => onPressed(button),
+            )
+          : IconButton(
+              icon: AppIcon(icon),
+              tooltip: label,
+              onPressed: () => onPressed(button),
+            ),
     );
   }
 
@@ -428,7 +380,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
     return AppScaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: scheme.surface,
+      backgroundColor: isTv || isDesktop ? Colors.transparent : scheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -479,20 +431,21 @@ class _LibraryScreenState extends State<LibraryScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                                  child: Text(
-                                    'Library',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.5,
-                                        ),
+                                if (!isWideLayout)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        20, 8, 20, 12),
+                                    child: Text(
+                                      'Library',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.5,
+                                          ),
+                                    ),
                                   ),
-                                ),
                                 if (!usesLiquidGlass(context))
                                   SingleChildScrollView(
                                     scrollDirection: Axis.horizontal,
@@ -1509,7 +1462,7 @@ class _ChipTabsHeaderDelegate extends SliverPersistentHeaderDelegate {
   Widget build(
       BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: Theme.of(context).colorScheme.surface,
+      color: isTv || isDesktop ? null : Theme.of(context).colorScheme.surface,
       child: child,
     );
   }

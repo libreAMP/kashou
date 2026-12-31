@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../utils/platform.dart';
 import 'loading_indicator.dart';
 
 class M3ERefresh extends StatefulWidget {
@@ -51,7 +52,7 @@ class _M3ERefreshState extends State<M3ERefresh> {
   }
 
   bool _onNotification(ScrollNotification n) {
-    if (_busy) return false;
+    if (_busy || n.depth != 0) return false;
 
     if (n is ScrollStartNotification) {
       if (n.dragDetails != null) _dragging = true;
@@ -106,17 +107,21 @@ class _M3ERefreshState extends State<M3ERefresh> {
       children: [
         NotificationListener<ScrollNotification>(
           onNotification: _onNotification,
-          child: CustomScrollView(
-            controller: widget.controller,
-            physics: widget.physics ??
-                const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics()),
-            slivers: [
-              if (widget.padding != null)
-                SliverPadding(padding: widget.padding!, sliver: _body)
-              else
-                _body,
-            ],
+          child: ClipRect(
+            clipper: isTv ? const _BleedRight() : null,
+            child: CustomScrollView(
+              clipBehavior: isTv ? Clip.none : Clip.hardEdge,
+              controller: widget.controller,
+              physics: widget.physics ??
+                  const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics()),
+              slivers: [
+                if (widget.padding != null)
+                  SliverPadding(padding: widget.padding!, sliver: _body)
+                else
+                  _body,
+              ],
+            ),
           ),
         ),
         if (visible)
@@ -165,4 +170,15 @@ class _M3ERefreshState extends State<M3ERefresh> {
   Widget get _body => SliverList(
         delegate: SliverChildListDelegate(widget.slivers),
       );
+}
+
+class _BleedRight extends CustomClipper<Rect> {
+  const _BleedRight();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-20, 0, size.width + 28, size.height);
+
+  @override
+  bool shouldReclip(_BleedRight old) => false;
 }

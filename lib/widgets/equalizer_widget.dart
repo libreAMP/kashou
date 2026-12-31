@@ -13,6 +13,7 @@ import '../services/equalizer.dart';
 import '../services/headphones.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
+import '../utils/platform.dart';
 import '../utils/toast.dart';
 import 'adaptive_controls.dart';
 import 'app_icon.dart';
@@ -26,6 +27,36 @@ import 'm3e_list.dart';
 import 'morph_shape.dart';
 import 'settings_tiles.dart';
 import 'sheet_handle.dart';
+
+void showEqualizer(BuildContext context) {
+  if (isDesktop) {
+    showWideDialog(
+      context,
+      (dialogContext) => SizedBox(
+        width: double.infinity,
+        height: MediaQuery.of(dialogContext).size.height * 0.8,
+        child: const EqualizerWidget(),
+      ),
+      maxWidth: 560,
+    );
+    return;
+  }
+  showAppSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      return DraggableScrollableSheet(
+        initialChildSize: 0.9,
+        minChildSize: 0.5,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) {
+          return EqualizerWidget(controller: scrollController);
+        },
+      );
+    },
+  );
+}
 
 class EqualizerWidget extends StatefulWidget {
   const EqualizerWidget({super.key, this.controller});

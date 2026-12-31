@@ -25,7 +25,7 @@ void showTrackOptionsSheet(BuildContext context, Track track,
     showM3EMenu(
       context,
       globalPosition: anchor,
-      children: _menuRows(context, track, isOnline, playlistId),
+      children: trackMenuRows(context, track, playlistId),
     );
     return;
   }
@@ -218,11 +218,12 @@ String? _videoId(Track track) {
   return null;
 }
 
-List<Widget> _menuRows(
-    BuildContext context, Track track, bool isOnline, String? playlistId) {
+List<Widget> trackMenuRows(BuildContext context, Track track,
+    [String? playlistId]) {
   final rows = <Widget>[];
   var previous = '';
-  for (final action in _trackActions(context, track, isOnline, playlistId)) {
+  for (final action
+      in _trackActions(context, track, track.isOnline, playlistId)) {
     if (previous.isNotEmpty && action.icon == Icons.person_rounded) {
       rows.add(const M3EMenuSeparator());
     }

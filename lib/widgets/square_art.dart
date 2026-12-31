@@ -7,6 +7,10 @@ import '../services/subsonic.dart';
 import '../theme/radii.dart';
 import 'app_icon.dart';
 
+String bigThumb(String url) => url
+    .replaceFirst(RegExp(r'=w\d+-h\d+[^/]*$'), '=w1200-h1200-l90-rj')
+    .replaceFirst(RegExp(r'=s\d+[^/]*$'), '=s1200');
+
 // no size means fill the parent width
 class SquareArt extends StatelessWidget {
   final String? url;

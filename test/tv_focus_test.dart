@@ -103,7 +103,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 2; i++) {
         await press(LogicalKeyboardKey.arrowDown);
       }
       await press(LogicalKeyboardKey.enter);

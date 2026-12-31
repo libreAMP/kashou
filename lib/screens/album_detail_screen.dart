@@ -524,7 +524,7 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
                 ),
               ),
               Text(
-                _formatDuration(track.duration),
+                clock(track.duration),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme
@@ -543,12 +543,6 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         ),
       ),
     );
-  }
-
-  String _formatDuration(Duration duration) {
-    final minutes = duration.inMinutes;
-    final seconds = duration.inSeconds.remainder(60);
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   void _playAll(BuildContext context) {

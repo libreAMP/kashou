@@ -7,7 +7,14 @@ import 'platform.dart';
 
 // full-height sheet on mobile, centered dialog on desktop
 Future<void> openNowPlaying(BuildContext context) {
-  if (isDesktop || isTv) {
+  if (isTv) {
+    return Navigator.of(context).push<void>(PageRouteBuilder(
+      transitionsBuilder: (_, anim, __, child) =>
+          FadeTransition(opacity: anim, child: child),
+      pageBuilder: (_, __, ___) => const NowPlayingScreen(),
+    ));
+  }
+  if (isDesktop) {
     return showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.65),

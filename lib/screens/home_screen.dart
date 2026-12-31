@@ -18,6 +18,10 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'search_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/empty_shape.dart';
+import '../widgets/shelf_row.dart';
+import '../widgets/art_card.dart';
+import '../widgets/dpad_focus.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/round_glass_button.dart';
 
@@ -59,7 +63,8 @@ class HomeScreen extends StatelessWidget {
 
     return AppScaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: colorScheme.surface,
+      backgroundColor:
+          isTv || isDesktop ? Colors.transparent : colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -96,6 +101,20 @@ class HomeScreen extends StatelessWidget {
                         ),
                       );
                     }
+                    if (isWideLayout &&
+                        library.allTracks.isEmpty &&
+                        !library.isScanning) {
+                      return EmptyShape(
+                        icon: Icons.library_music_rounded,
+                        title: 'No music here yet',
+                        body: 'Pick the folder where you keep your songs',
+                        action: FilledButton(
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/settings'),
+                          child: const Text('Open settings'),
+                        ),
+                      );
+                    }
                     return M3ERefresh(
                       onRefresh: () => library.scanLibrary(force: true),
                       padding: EdgeInsets.fromLTRB(0, 4, 0,
@@ -125,100 +144,110 @@ class HomeScreen extends StatelessWidget {
         child: child,
       );
 
+  void _openSearch(BuildContext context) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 280),
+        reverseTransitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, animation, __) => const SearchScreen(),
+        transitionsBuilder: (_, animation, __, child) {
+          final move = Tween(
+            begin: const Offset(0, 0.03),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ));
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(position: move, child: child),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildSearchBar(BuildContext context) {
-    void openSearch() {
-      Navigator.push(
-        context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 280),
-          reverseTransitionDuration: const Duration(milliseconds: 220),
-          pageBuilder: (_, animation, __) => const SearchScreen(),
-          transitionsBuilder: (_, animation, __, child) {
-            final move = Tween(
-              begin: const Offset(0, 0.03),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-            ));
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: move, child: child),
-            );
-          },
-        ),
-      );
-    }
+    void rescan() => context.read<LibraryProvider>().scanLibrary(force: true);
 
     if (usesLiquidGlass(context)) {
       return _centeredContent(
         ValueListenableBuilder(
           valueListenable: _query,
-          builder: (context, query, _) => Padding(
-            padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: AppSearchField(
-                    controller: _searchText,
-                    focusNode: _searchFocus,
-                    placeholder: 'Search your music',
-                    onChanged: (v) => _query.value = v,
-                    showsCancelButton: query != null,
-                    onCancel: _closeSearch,
-                  ),
+          builder: (context, query, _) {
+            final field = DpadFocus(
+              child: AppSearchField(
+                controller: _searchText,
+                focusNode: _searchFocus,
+                placeholder: 'Search your music',
+                onChanged: (v) => _query.value = v,
+                showsCancelButton: query != null,
+                onCancel: _closeSearch,
+              ),
+            );
+            if (isWideLayout) {
+              return TitleBar(title: 'Local', field: field, actions: [
+                RoundGlassButton(
+                  size: searchFieldHeight,
+                  icon: const AppIcon(CupertinoIcons.refresh),
+                  semanticLabel: 'Refresh library',
+                  onPressed: rescan,
                 ),
-                if (query == null) const SizedBox(width: 8),
-                if (isWideLayout && query == null)
-                  RoundGlassButton(
-                    size: searchFieldHeight,
-                    icon: const AppIcon(CupertinoIcons.refresh),
-                    semanticLabel: 'Refresh library',
-                    onPressed: () => Provider.of<LibraryProvider>(
-                      context,
-                      listen: false,
-                    ).scanLibrary(force: true),
-                  ),
-                if (!isWideLayout && query == null)
-                  RoundGlassButton(
-                    size: searchFieldHeight,
-                    icon: const AppIcon(CupertinoIcons.settings),
-                    semanticLabel: 'Settings',
-                    onPressed: () => Navigator.pushNamed(context, '/settings'),
-                  ),
-              ],
-            ),
-          ),
+              ]);
+            }
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Row(
+                children: [
+                  Expanded(child: field),
+                  if (query == null) ...[
+                    const SizedBox(width: 8),
+                    RoundGlassButton(
+                      size: searchFieldHeight,
+                      icon: const AppIcon(CupertinoIcons.settings),
+                      semanticLabel: 'Settings',
+                      onPressed: () =>
+                          Navigator.pushNamed(context, '/settings'),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
       );
     }
-    return _centeredContent(Padding(
-      padding: EdgeInsets.fromLTRB(16, isWideLayout ? 16 : 8, 16, 8),
-      child: searchRow(
-          context,
-          SizedBox(
-            height: 48,
-            child: TextField(
-              readOnly: true,
-              onTap: openSearch,
-              style: Theme.of(context).textTheme.bodyLarge,
-              decoration: searchDecoration(
-                context,
-                'Search your music',
-                suffix: isWideLayout
-                    ? IconButton(
-                        icon: const AppIcon(Icons.refresh_rounded),
-                        tooltip: 'Refresh library',
-                        onPressed: () => Provider.of<LibraryProvider>(
-                          context,
-                          listen: false,
-                        ).scanLibrary(force: true),
-                      )
-                    : null,
-              ),
-            ),
-          )),
-    ));
+    final field = Actions(
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _openSearch(context)),
+      },
+      child: DpadFocus(
+        child: SizedBox(
+          height: isDesktop ? 40 : 48,
+          child: TextField(
+            readOnly: true,
+            onTap: () => _openSearch(context),
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: searchDecoration(context, 'Search your music'),
+          ),
+        ),
+      ),
+    );
+    if (isWideLayout) {
+      return _centeredContent(TitleBar(title: 'Local', field: field, actions: [
+        IconButton(
+          icon: const AppIcon(Icons.refresh_rounded),
+          tooltip: 'Refresh library',
+          onPressed: rescan,
+        ),
+      ]));
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: searchRow(context, field),
+    );
   }
 
   Widget _buildQuickActions(BuildContext context) {
@@ -418,35 +447,9 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // desktop shelves become full width grids
+  double get _cardWidth => isWideLayout ? ArtCard.defaultWidth : 118;
+
   Widget _buildTrackCardShelf(BuildContext context, List<Track> tracks) {
-    if (isDesktop) {
-      return _padded(
-        context,
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final columns = (constraints.maxWidth / 140).floor().clamp(4, 12);
-            final cellWidth =
-                (constraints.maxWidth - (columns - 1) * 12) / columns;
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                // art is square plus two text lines
-                childAspectRatio: cellWidth / (cellWidth + 48),
-              ),
-              itemCount: tracks.length,
-              itemBuilder: (context, index) =>
-                  _buildTrackCard(context, tracks[index]),
-            );
-          },
-        ),
-      );
-    }
     return _buildShelf(
       context,
       count: tracks.length,
@@ -459,15 +462,10 @@ class HomeScreen extends StatelessWidget {
     required int count,
     required Widget Function(int index) item,
   }) {
-    return SizedBox(
-      height: 160,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: count,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) => item(index),
-      ),
+    return ShelfRow(
+      count: count,
+      height: isWideLayout ? ArtCard.heightFor() : 160,
+      item: (_, i) => item(i),
     );
   }
 
@@ -549,40 +547,12 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (isDesktop)
-              _padded(
-                context,
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns =
-                        (constraints.maxWidth / 180).floor().clamp(3, 8);
-                    final cellWidth =
-                        (constraints.maxWidth - (columns - 1) * 12) / columns;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: EdgeInsets.zero,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        // art is square plus two text lines
-                        childAspectRatio: cellWidth / (cellWidth + 48),
-                      ),
-                      itemCount: albums.length,
-                      itemBuilder: (context, index) =>
-                          AlbumCard(album: albums[index]),
-                    );
-                  },
-                ),
-              )
-            else
-              _buildShelf(
-                context,
-                count: albums.length,
-                item: (index) => SizedBox(
-                    width: 118, child: AlbumCard(album: albums[index])),
-              ),
+            _buildShelf(
+              context,
+              count: albums.length,
+              item: (index) => SizedBox(
+                  width: _cardWidth, child: AlbumCard(album: albums[index])),
+            ),
           ],
         );
       },
@@ -615,7 +585,7 @@ class HomeScreen extends StatelessWidget {
         );
 
     return M3ECoverCard(
-      width: isDesktop ? null : 118,
+      width: _cardWidth,
       art: track.albumArt != null
           ? Image.memory(
               track.albumArt!,
@@ -657,16 +627,17 @@ class HomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
-          child: Text(
-            'Local',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                ),
+        if (!isWideLayout)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
+            child: Text(
+              'Local',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+            ),
           ),
-        ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

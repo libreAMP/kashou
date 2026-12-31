@@ -98,6 +98,24 @@ Future<T?> showAppDialog<T>({
   );
 }
 
+// desktop presents what mobile shows as bottom sheets in a dialog instead
+Future<T?> showWideDialog<T>(BuildContext context, WidgetBuilder builder,
+    {double maxWidth = 480}) {
+  return showAppDialog<T>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth,
+          maxHeight: MediaQuery.of(dialogContext).size.height * 0.85,
+        ),
+        child: Builder(builder: builder),
+      ),
+    ),
+  );
+}
+
 ThemeData _alertTheme(ThemeData t) {
   final scheme = t.colorScheme;
   const text = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);

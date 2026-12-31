@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../services/lyrics_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
 import 'loading_indicator.dart';
 
 class LyricsView extends StatefulWidget {
@@ -221,70 +222,78 @@ class _LyricRow extends StatelessWidget {
             height: 1.25,
             letterSpacing: -0.4);
     final time = calm ? Duration.zero : const Duration(milliseconds: 400);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
-        child: AnimatedScale(
-          scale: active || calm ? 1 : 0.95,
-          alignment: Alignment.centerLeft,
-          duration: time,
-          curve: Curves.easeOutCubic,
-          child: TweenAnimationBuilder(
-            tween: Tween<double>(end: blur),
+    return FocusableActionDetector(
+      enabled: isTv,
+      actions: {
+        ActivateIntent:
+            CallbackAction<ActivateIntent>(onInvoke: (_) => onTap()),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+          child: AnimatedScale(
+            scale: active || calm ? 1 : 0.95,
+            alignment: Alignment.centerLeft,
             duration: time,
-            builder: (context, blur, child) => ImageFiltered(
-              enabled: blur > 0.05,
-              imageFilter: ui.ImageFilter.blur(
-                  sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal),
-              child: child,
-            ),
-            child: RepaintBoundary(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Stack(
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: Text(
-                          line.text,
-                          style: style.copyWith(
-                              color: scheme.onSurface.withValues(alpha: 0.35)),
+            curve: Curves.easeOutCubic,
+            child: TweenAnimationBuilder(
+              tween: Tween<double>(end: blur),
+              duration: time,
+              builder: (context, blur, child) => ImageFiltered(
+                enabled: blur > 0.05,
+                imageFilter: ui.ImageFilter.blur(
+                    sigmaX: blur, sigmaY: blur, tileMode: TileMode.decal),
+                child: child,
+              ),
+              child: RepaintBoundary(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Stack(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: Text(
+                            line.text,
+                            style: style.copyWith(
+                                color:
+                                    scheme.onSurface.withValues(alpha: 0.35)),
+                          ),
                         ),
-                      ),
-                      Positioned.fill(
-                        child: TweenAnimationBuilder(
-                          tween: Tween<double>(end: active ? 1 : 0),
-                          duration: time,
-                          builder: (context, lit, _) => lit == 0
-                              ? const SizedBox.shrink()
-                              : CustomPaint(
-                                  painter: LyricSweepPainter(
-                                    line: line,
-                                    style: style.copyWith(color: bright),
-                                    scaler: MediaQuery.textScalerOf(context),
-                                    direction: Directionality.of(context),
-                                    lit: lit,
-                                    now: now,
+                        Positioned.fill(
+                          child: TweenAnimationBuilder(
+                            tween: Tween<double>(end: active ? 1 : 0),
+                            duration: time,
+                            builder: (context, lit, _) => lit == 0
+                                ? const SizedBox.shrink()
+                                : CustomPaint(
+                                    painter: LyricSweepPainter(
+                                      line: line,
+                                      style: style.copyWith(color: bright),
+                                      scaler: MediaQuery.textScalerOf(context),
+                                      direction: Directionality.of(context),
+                                      lit: lit,
+                                      now: now,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  if (latin != null)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(latin!,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(
-                                    color: scheme.onSurface.withValues(
-                                        alpha: active ? 0.8 : 0.35)))),
-                ])),
+                      ],
+                    ),
+                    if (latin != null)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(latin!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                      color: scheme.onSurface.withValues(
+                                          alpha: active ? 0.8 : 0.35)))),
+                  ])),
+            ),
           ),
         ),
       ),

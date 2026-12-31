@@ -11,6 +11,8 @@ import 'now_playing_bars.dart';
 import 'quality_tag.dart';
 import 'scrolling_text.dart';
 import 'app_icon.dart';
+import 'tv_spot.dart';
+import 'dpad_focus.dart';
 
 class StreamSongRow extends StatelessWidget {
   const StreamSongRow({
@@ -42,96 +44,115 @@ class StreamSongRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final spot = (art: artwork, title: title, subtitle: subtitle);
     if (usesLiquidGlass(context)) {
-      return GlassSongRow(
-        leading: MorphArt(
-            art: artwork, current: isCurrent, playing: playing, size: 48),
-        title: title,
-        subtitle: subtitle,
-        current: isCurrent,
-        onTap: onTap,
-        onMore: onLongPress ?? onSecondaryTap,
+      return SpotFocus(
+        spot: spot,
+        child: GlassSongRow(
+          leading: MorphArt(
+              art: artwork, current: isCurrent, playing: playing, size: 48),
+          title: title,
+          subtitle: subtitle,
+          current: isCurrent,
+          onTap: onTap,
+          onMore: onLongPress ?? onSecondaryTap,
+        ),
       );
     }
     final radius = isDesktop
         ? BorderRadius.circular(10)
         : groupedRadius(slot, count, lifted: isCurrent);
 
-    return Material(
-      color: isCurrent
-          ? scheme.secondaryContainer
-          : (isDesktop ? Colors.transparent : scheme.surfaceContainerLow),
-      borderRadius: radius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: radius,
-        hoverColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        onTap: onTap,
-        onLongPress: onLongPress,
-        onSecondaryTap: onSecondaryTap,
-        child: Padding(
-          padding:
-              EdgeInsets.symmetric(horizontal: 8, vertical: isDesktop ? 4 : 6),
-          child: Row(
-            children: [
-              MorphArt(art: artwork, current: isCurrent, playing: playing),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ScrollingText(
-                      text: title,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontSize: isDesktop ? 14.5 : 15,
-                        height: 1.25,
-                        color: isCurrent ? scheme.onSecondaryContainer : null,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: isDesktop ? 12.5 : 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Tooltip(
-                message: playing ? 'Pause' : 'Play',
-                child: MorphShape(
-                  from: MaterialShapes.circle,
-                  to: MaterialShapes.cookie9Sided,
-                  morphed: playing,
-                  spin: playing,
-                  size: isDesktop ? 34 : 40,
-                  color: isCurrent ? scheme.primary : scheme.secondaryContainer,
-                  onTap: onTap,
-                  child: AnimatedSwitcher(
-                    duration: EMotion.medium,
-                    transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: Tween<double>(begin: 0.6, end: 1).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: AppIcon(
-                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      key: ValueKey(playing),
-                      color: isCurrent
-                          ? scheme.onPrimary
-                          : scheme.onSecondaryContainer,
-                      size: isDesktop ? 18 : 21,
+    return SpotFocus(
+      spot: spot,
+      child: DpadMenu(
+        onMenu: onLongPress,
+        child: Material(
+          color: isCurrent
+              ? scheme.secondaryContainer
+              : (isDesktop ? Colors.transparent : scheme.surfaceContainerLow),
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            borderRadius: radius,
+            hoverColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTap: onSecondaryTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: 8, vertical: isDesktop ? 4 : 6),
+              child: Row(
+                children: [
+                  MorphArt(art: artwork, current: isCurrent, playing: playing),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ScrollingText(
+                          text: title,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: isDesktop ? 14.5 : 15,
+                            height: 1.25,
+                            color:
+                                isCurrent ? scheme.onSecondaryContainer : null,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: isTv ? 14 : (isDesktop ? 12.5 : 12),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  ExcludeFocus(
+                    excluding: isTv,
+                    child: Tooltip(
+                      message: playing ? 'Pause' : 'Play',
+                      child: MorphShape(
+                        from: MaterialShapes.circle,
+                        to: MaterialShapes.cookie9Sided,
+                        morphed: playing,
+                        spin: playing,
+                        size: isDesktop ? 34 : 40,
+                        color: isCurrent
+                            ? scheme.primary
+                            : scheme.secondaryContainer,
+                        onTap: onTap,
+                        child: AnimatedSwitcher(
+                          duration: EMotion.medium,
+                          transitionBuilder: (child, anim) => ScaleTransition(
+                            scale:
+                                Tween<double>(begin: 0.6, end: 1).animate(anim),
+                            child: FadeTransition(opacity: anim, child: child),
+                          ),
+                          child: AppIcon(
+                            playing
+                                ? Icons.pause_rounded
+                                : Icons.play_arrow_rounded,
+                            key: ValueKey(playing),
+                            color: isCurrent
+                                ? scheme.onPrimary
+                                : scheme.onSecondaryContainer,
+                            size: isDesktop ? 18 : 21,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -220,92 +241,106 @@ class GlassSongRow extends StatefulWidget {
 
 class _GlassSongRowState extends State<GlassSongRow> {
   bool _down = false;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapCancel: () => setState(() => _down = false),
-      onTapUp: (_) => setState(() => _down = false),
-      onTap: widget.onTap,
-      onLongPress: widget.onMore,
-      onSecondaryTap: widget.onMore,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        color: _down
-            ? scheme.onSurface.withValues(alpha: 0.08)
-            : Colors.transparent,
-        padding: const EdgeInsets.only(left: 4),
-        child: Row(
-          children: [
-            widget.leading,
-            const SizedBox(width: 12),
-            Expanded(
-              child: Container(
-                height: 64,
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.35),
-                      width: 0.5,
+    return FocusableActionDetector(
+      mouseCursor: SystemMouseCursors.click,
+      onShowHoverHighlight: (h) => setState(() => _hovered = h),
+      actions: {
+        ActivateIntent:
+            CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap()),
+        if (widget.onMore != null)
+          MenuIntent:
+              CallbackAction<MenuIntent>(onInvoke: (_) => widget.onMore!()),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        onLongPress: widget.onMore,
+        onSecondaryTap: widget.onMore,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          decoration: BoxDecoration(
+            color: scheme.onSurface
+                .withValues(alpha: _down ? 0.1 : (_hovered ? 0.06 : 0)),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          padding: const EdgeInsets.only(left: 4),
+          child: Row(
+            children: [
+              widget.leading,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  height: 64,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.35),
+                        width: 0.5,
+                      ),
                     ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Flexible(
-                                child: Text(widget.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: text.bodyLarge?.copyWith(
-                                        fontSize: glassTitleSize,
-                                        color: widget.current
-                                            ? scheme.primary
-                                            : scheme.onSurface))),
-                            if (widget.tag case final tag?) QualityTag(tag)
-                          ]),
-                          const SizedBox(height: 2),
-                          Text(widget.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodyMedium?.copyWith(
-                                  fontSize: glassSubtitleSize,
-                                  color: scheme.onSurfaceVariant)),
-                        ],
-                      ),
-                    ),
-                    if (widget.onMore != null)
-                      Builder(
-                        builder: (b) => CupertinoButton(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          minimumSize: const Size(40, 44),
-                          onPressed: () {
-                            final box = b.findRenderObject() as RenderBox?;
-                            if (widget.onMoreAt != null && box != null) {
-                              widget.onMoreAt!(box.localToGlobal(
-                                  box.size.bottomRight(Offset.zero)));
-                            } else {
-                              widget.onMore!();
-                            }
-                          },
-                          child: AppIcon(CupertinoIcons.ellipsis,
-                              size: 20, color: scheme.onSurfaceVariant),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Flexible(
+                                  child: Text(widget.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.bodyLarge?.copyWith(
+                                          fontSize: glassTitleSize,
+                                          color: widget.current
+                                              ? scheme.primary
+                                              : scheme.onSurface))),
+                              if (widget.tag case final tag?) QualityTag(tag)
+                            ]),
+                            const SizedBox(height: 2),
+                            Text(widget.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyMedium?.copyWith(
+                                    fontSize: glassSubtitleSize,
+                                    color: scheme.onSurfaceVariant)),
+                          ],
                         ),
                       ),
-                  ],
+                      if (widget.onMore != null && !isTv)
+                        Builder(
+                          builder: (b) => CupertinoButton(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(40, 44),
+                            onPressed: () {
+                              final box = b.findRenderObject() as RenderBox?;
+                              if (widget.onMoreAt != null && box != null) {
+                                widget.onMoreAt!(box.localToGlobal(
+                                    box.size.bottomRight(Offset.zero)));
+                              } else {
+                                widget.onMore!();
+                              }
+                            },
+                            child: AppIcon(CupertinoIcons.ellipsis,
+                                size: 20, color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -22,7 +22,7 @@ class KashouAppearance extends ThemeExtension<KashouAppearance> {
       t < 0.5 ? this : (other ?? this);
 }
 
-const double kPageMaxWidth = 1100;
+const double kPageMaxWidth = 1600;
 
 double get glassTitleSize => isDesktop ? 14 : 16;
 double get glassSubtitleSize => isDesktop ? 12 : 14;
@@ -210,6 +210,15 @@ ThemeData buildKashouTheme(
       titleLarge: boldText.titleLarge?.copyWith(fontSize: 18),
     );
   }
+  if (isTv) {
+    boldText = boldText.copyWith(
+      headlineSmall: boldText.headlineSmall?.copyWith(fontSize: 22),
+      titleSmall: boldText.titleSmall?.copyWith(fontSize: 16),
+      bodySmall: boldText.bodySmall?.copyWith(fontSize: 14),
+      labelMedium: boldText.labelMedium?.copyWith(fontSize: 14),
+      labelSmall: boldText.labelSmall?.copyWith(fontSize: 14),
+    );
+  }
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -275,7 +284,7 @@ ThemeData buildKashouTheme(
               backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
               foregroundColor: scheme.primary,
               elevation: 0,
-              textStyle: TextStyle(
+              textStyle: boldText.labelLarge?.copyWith(
                   fontSize: glassTitleSize, fontWeight: FontWeight.w600),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),

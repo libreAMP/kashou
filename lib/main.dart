@@ -50,6 +50,8 @@ import 'screens/stream_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_scaffold.dart';
+import 'widgets/app_search_field.dart';
+import 'widgets/tv_spot.dart';
 import 'widgets/player_nav_bar.dart';
 import 'widgets/transport_shortcuts.dart';
 import 'widgets/tv_focus_ring.dart';
@@ -391,6 +393,10 @@ class KashouApp extends StatelessWidget {
                         MediaQuery.sizeOf(context).shortestSide >= 600;
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
+                        padding: isTv
+                            ? const EdgeInsets.symmetric(
+                                horizontal: 28, vertical: 27)
+                            : null,
                         disableAnimations: themeProvider.reduceAnimations ||
                             MediaQuery.disableAnimationsOf(context),
                         navigationMode: isTv
@@ -481,6 +487,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   late final AnimationController _sheetController;
   bool _sheetOpen = false;
   bool get _isSheetOpen => _sheetOpen;
+  final _rail = FocusNode();
 
   static const List<Widget> _screens = [
     StreamScreen(),
@@ -598,6 +605,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   void dispose() {
     _sheetController.dispose();
+    _rail.dispose();
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     audioProvider.removeListener(_onAudioProviderChange);
     super.dispose();
@@ -686,6 +694,54 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void _onNowPlayingCollapseDragEnd(double velocity) => _settlePlayer(
       velocity > 300 || _sheetController.value < 0.65 ? 0 : 1, velocity);
 
+  void _openSearch() {
+    streamSearching.value = true;
+    _onItemTapped(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) => searchAsked.value++);
+  }
+
+  Widget _buildTv(Widget body, Widget rail, Widget dock, bool hasTrack) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_rail, streamSearching]),
+      builder: (context, child) {
+        final searching = _selectedIndex == 0 && streamSearching.value;
+        return PopScope(
+          canPop: _rail.hasFocus && !searching,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop || searching) return;
+            _rail.traversalDescendants.first.requestFocus();
+          },
+          child: child!,
+        );
+      },
+      child: MediaQuery.removePadding(
+        context: context,
+        removeLeft: true,
+        removeTop: true,
+        removeRight: true,
+        removeBottom: true,
+        child: AppScaffold(
+          resizeToAvoidBottomInset: false,
+          toastGap: hasTrack ? 116 : 27,
+          body: Stack(
+            children: [
+              const Positioned.fill(child: SpotBackdrop()),
+              Positioned.fill(
+                left: 92,
+                top: 27,
+                right: 28,
+                bottom: hasTrack ? 104 : 0,
+                child: body,
+              ),
+              Positioned(left: 112, right: 48, bottom: 20, child: dock),
+              Positioned(left: 0, top: 0, bottom: 0, child: rail),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   static const List<NavItem> _navItems = [
     NavItem(
       Icons.music_note_outlined,
@@ -718,16 +774,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
 
     if (isWideLayout) {
-      final content = Row(
-        textDirection: TextDirection.rtl,
-        children: [
-          Expanded(child: body),
-          PlayerNavRail(
-            items: _navItems,
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: _onItemTapped,
-          ),
-        ],
+      final rail = PlayerNavRail(
+        items: _navItems,
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _onItemTapped,
+        onSearch: _openSearch,
+        focusNode: _rail,
       );
       final dock = Consumer<AudioProvider>(
         builder: (context, audioProvider, child) {
@@ -743,17 +795,39 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           );
         },
       );
+      if (isTv) return _buildTv(body, rail, dock, hasTrack);
       final scaffold = AppScaffold(
         resizeToAvoidBottomInset: false,
         toastGap: hasTrack ? 92 : 10,
         body: usesLiquidGlass(context)
-            ? Stack(
+            ? Row(
+                textDirection: TextDirection.rtl,
                 children: [
-                  Positioned.fill(child: content),
-                  Positioned(left: 0, right: 0, bottom: 0, child: dock),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: body),
+                        Positioned(left: 0, right: 0, bottom: 0, child: dock),
+                      ],
+                    ),
+                  ),
+                  rail,
                 ],
               )
-            : Column(children: [Expanded(child: content), dock]),
+            : Column(
+                children: [
+                  Expanded(
+                    child: Row(
+                      textDirection: TextDirection.rtl,
+                      children: [
+                        Expanded(child: body),
+                        rail,
+                      ],
+                    ),
+                  ),
+                  dock,
+                ],
+              ),
       );
       if (!isDesktop) return scaffold;
       final audio = context.read<AudioProvider>();

@@ -13,10 +13,12 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'glass_surface.dart';
 import 'mini_player.dart';
+import 'dpad_focus.dart';
 import 'app_icon.dart';
 
 // 64 bar plus 8 padding each side then the 64 player
 double contentBottomInset(BuildContext context, {required bool playing}) {
+  if (isTv) return 24;
   final safe = MediaQuery.of(context).padding.bottom;
   if (usesLiquidGlass(context) && !isDesktop) {
     return safe + 80 + (playing ? 74 : 0) + 8;
@@ -576,11 +578,15 @@ class PlayerNavRail extends StatefulWidget {
     required this.items,
     required this.selectedIndex,
     required this.onDestinationSelected,
+    this.onSearch,
+    this.focusNode,
   });
 
   final List<NavItem> items;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+  final VoidCallback? onSearch;
+  final FocusNode? focusNode;
 
   @override
   State<PlayerNavRail> createState() => _PlayerNavRailState();
@@ -594,8 +600,123 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
 
   bool get _showExtended => _extended || _focusInside;
 
+  List<Widget> get _pages => [
+        for (final (i, item) in widget.items.indexed)
+          _RailTile(
+            icon: item.icon,
+            selectedIcon: item.selectedIcon,
+            label: item.label,
+            selected: i == widget.selectedIndex,
+            extended: _showExtended,
+            onTap: () => widget.onDestinationSelected(i),
+          ),
+      ];
+
+  List<Widget> get _system => [
+        _RailTile(
+          icon: Icons.download_outlined,
+          selectedIcon: Icons.download_rounded,
+          label: 'Downloads',
+          selected: false,
+          extended: _showExtended,
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const DownloadsScreen())),
+        ),
+        _RailTile(
+          icon: Icons.settings_outlined,
+          selectedIcon: Icons.settings_rounded,
+          label: 'Settings',
+          selected: false,
+          extended: _showExtended,
+          onTap: () => Navigator.pushNamed(context, '/settings'),
+        ),
+      ];
+
+  Widget _toggle(bool glass, ColorScheme scheme) => SizedBox(
+        height: glass ? 36 : 48,
+        width: 44,
+        child: Center(
+          child: glass
+              ? Tooltip(
+                  message:
+                      _showExtended ? 'Collapse sidebar' : 'Expand sidebar',
+                  child: CupertinoButton(
+                    padding: const EdgeInsets.all(6),
+                    minimumSize: Size.zero,
+                    onPressed: () => setState(() => _extended = !_extended),
+                    child: AppIcon(CupertinoIcons.sidebar_left,
+                        size: 18, color: scheme.onSurfaceVariant),
+                  ),
+                )
+              : IconButton(
+                  icon: AppIcon(
+                    _showExtended
+                        ? Icons.menu_open_rounded
+                        : Icons.menu_rounded,
+                  ),
+                  tooltip:
+                      _showExtended ? 'Collapse sidebar' : 'Expand sidebar',
+                  onPressed: () => setState(() => _extended = !_extended),
+                ),
+        ),
+      );
+
+  void _onFocus(bool focused) {
+    setState(() => _focusInside = focused);
+    if (!focused || !isTv) return;
+    widget.focusNode?.traversalDescendants
+        .elementAt(widget.selectedIndex + 1)
+        .requestFocus();
+  }
+
+  Widget _focusWatch(Widget child) => Focus(
+        focusNode: widget.focusNode,
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: _onFocus,
+        child: child,
+      );
+
+  Widget _buildTv(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return AnimatedContainer(
+      duration: EMotion.medium,
+      curve: EMotion.standard,
+      width: _focusInside ? 340 : 96,
+      padding: EdgeInsets.fromLTRB(38, 27, _focusInside ? 100 : 10, 27),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          stops: const [0, 0.72, 1],
+          colors: _focusInside
+              ? [surface, surface.withValues(alpha: 0.97), surface.withAlpha(0)]
+              : List.filled(3, surface.withAlpha(0)),
+        ),
+      ),
+      child: _focusWatch(
+        Column(
+          spacing: 6,
+          children: [
+            _RailTile(
+              icon: Icons.search_rounded,
+              selectedIcon: Icons.search_rounded,
+              label: 'Search',
+              selected: false,
+              extended: _showExtended,
+              onTap: widget.onSearch ?? () {},
+            ),
+            ..._pages,
+            const Spacer(),
+            ..._system,
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (isTv) return _buildTv(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final surfaceColor = Color.alphaBlend(
@@ -603,129 +724,31 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
       scheme.surfaceContainerLow,
     );
 
+    final glass = usesLiquidGlass(context);
+    final width = _showExtended ? 210.0 : 64.0;
     final rail = AnimatedContainer(
       duration: EMotion.medium,
       curve: EMotion.standard,
-      width: _showExtended ? 210.0 : 64.0,
+      width: width,
       decoration: BoxDecoration(
         color: usesLiquidGlass(context) ? Colors.transparent : surfaceColor,
       ),
-      child: Focus(
-        canRequestFocus: false,
-        includeSemantics: false,
-        onFocusChange: (focused) {
-          if (focused == _focusInside) return;
-          setState(() => _focusInside = focused);
-        },
-        child: SafeArea(
+      child: _focusWatch(
+        SafeArea(
           right: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  height: 48,
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 44,
-                        child: Center(
-                          child: usesLiquidGlass(context)
-                              ? Tooltip(
-                                  message: _showExtended
-                                      ? 'Collapse sidebar'
-                                      : 'Expand sidebar',
-                                  child: CupertinoButton(
-                                    padding: const EdgeInsets.all(6),
-                                    minimumSize: Size.zero,
-                                    onPressed: () =>
-                                        setState(() => _extended = !_extended),
-                                    child: AppIcon(CupertinoIcons.sidebar_left,
-                                        size: 18,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant),
-                                  ),
-                                )
-                              : IconButton(
-                                  icon: AppIcon(
-                                    _showExtended
-                                        ? Icons.menu_open_rounded
-                                        : Icons.menu_rounded,
-                                  ),
-                                  tooltip: _showExtended
-                                      ? 'Collapse sidebar'
-                                      : 'Expand sidebar',
-                                  onPressed: () =>
-                                      setState(() => _extended = !_extended),
-                                ),
-                        ),
-                      ),
-                      Expanded(
-                        child: ClipRect(
-                          child: AnimatedOpacity(
-                            duration: EMotion.fast,
-                            opacity: _showExtended ? 1.0 : 0.0,
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.only(left: 4, right: 12),
-                              child: Text(
-                                'Kashou',
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.clip,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
+                _toggle(glass, scheme),
+                const SizedBox(height: 4),
                 _buildSectionHeader(context, 'Discover'),
-                for (var i = 0; i < widget.items.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 2),
-                  _RailTile(
-                    icon: widget.items[i].icon,
-                    selectedIcon: widget.items[i].selectedIcon,
-                    label: widget.items[i].label,
-                    selected: i == widget.selectedIndex,
-                    extended: _showExtended,
-                    onTap: () => widget.onDestinationSelected(i),
-                  ),
-                ],
+                Column(spacing: 2, children: _pages),
+                const SizedBox(height: 8),
                 const Spacer(),
                 _buildSectionHeader(context, 'System'),
-                _RailTile(
-                  icon: Icons.download_outlined,
-                  selectedIcon: Icons.download_rounded,
-                  label: 'Downloads',
-                  selected: false,
-                  extended: _showExtended,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const DownloadsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 2),
-                _RailTile(
-                  icon: Icons.settings_outlined,
-                  selectedIcon: Icons.settings_rounded,
-                  label: 'Settings',
-                  selected: false,
-                  extended: _showExtended,
-                  onTap: () => Navigator.pushNamed(context, '/settings'),
-                ),
+                Column(spacing: 2, children: _system),
               ],
             ),
           ),
@@ -734,16 +757,17 @@ class _PlayerNavRailState extends State<PlayerNavRail> {
     );
     if (!usesLiquidGlass(context)) return rail;
     final dark = theme.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(28);
+    final gap = isDesktop ? 8.0 : 12.0;
+    final radius = BorderRadius.circular(isDesktop ? 18 : 28);
     return Padding(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(gap),
       child: ClipRRect(
         borderRadius: radius,
         child: BackdropFilter(
           filter: ui.ImageFilter.compose(
             outer: ui.ImageFilter.blur(sigmaX: 56, sigmaY: 56),
             inner: ui.ImageFilter.matrix((Matrix4.diagonal3Values(-1, 1, 1)
-                  ..setTranslationRaw(_showExtended ? 468 : 176, 0, 0))
+                  ..setTranslationRaw(2 * (width + 2 * gap), 0, 0))
                 .storage),
           ),
           child: ColoredBox(
@@ -817,20 +841,25 @@ class _RailTileState extends State<_RailTile> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final glass = usesLiquidGlass(context);
-    final fg = glass
-        ? (widget.selected ? scheme.primary : scheme.onSurface)
+    final lit = _focused && isTv;
+    final fg = lit
+        ? scheme.surface
+        : glass
+            ? (widget.selected ? scheme.primary : scheme.onSurface)
+            : widget.selected
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant;
+    final bg = lit
+        ? scheme.onSurface
         : widget.selected
-            ? scheme.onPrimaryContainer
-            : scheme.onSurfaceVariant;
-    final bg = widget.selected
-        ? (glass
-            ? _bubbleFill(theme.brightness == Brightness.dark)
-            : scheme.primaryContainer)
-        : (_focused
-            ? scheme.primary.withValues(alpha: 0.16)
-            : (_hovered
-                ? scheme.onSurface.withValues(alpha: glass ? 0.05 : 0.08)
-                : Colors.transparent));
+            ? (glass
+                ? _bubbleFill(theme.brightness == Brightness.dark)
+                : scheme.primaryContainer)
+            : (_focused
+                ? scheme.primary.withValues(alpha: 0.16)
+                : (_hovered
+                    ? scheme.onSurface.withValues(alpha: glass ? 0.05 : 0.08)
+                    : Colors.transparent));
 
     final content = AnimatedContainer(
       duration: EMotion.fast,
@@ -838,9 +867,9 @@ class _RailTileState extends State<_RailTile> {
       height: isDesktop ? (glass ? 36 : 42) : 48,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(glass ? 18 : 21),
+        borderRadius: BorderRadius.circular(isTv ? 24 : (glass ? 18 : 21)),
         border: Border.all(
-          color: _focused ? scheme.primary : Colors.transparent,
+          color: _focused && !isTv ? scheme.primary : Colors.transparent,
           width: 2,
         ),
       ),
@@ -848,7 +877,7 @@ class _RailTileState extends State<_RailTile> {
         children: [
           // 44 tile minus the focus ring
           SizedBox(
-            width: 40,
+            width: isTv ? 44 : 40,
             child: Center(
               child: AppIcon(
                 glass
@@ -857,7 +886,7 @@ class _RailTileState extends State<_RailTile> {
                         ? widget.selectedIcon
                         : widget.icon,
                 color: fg,
-                size: glass ? 18 : (widget.selected ? 22 : 20),
+                size: isTv ? 24 : (glass ? 18 : (widget.selected ? 22 : 20)),
               ),
             ),
           ),
@@ -874,8 +903,8 @@ class _RailTileState extends State<_RailTile> {
                     softWrap: false,
                     overflow: TextOverflow.clip,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: glass ? 13.5 : 14,
-                      color: glass
+                      fontSize: isTv ? 16 : (glass ? 13.5 : 14),
+                      color: glass || lit
                           ? fg
                           : widget.selected
                               ? scheme.onSurface
@@ -900,7 +929,7 @@ class _RailTileState extends State<_RailTile> {
     );
 
     // the tooltip rides inside so the focus node survives the rail widening
-    if (!widget.extended) {
+    if (!widget.extended && !isTv) {
       row = Tooltip(
         message: widget.label,
         waitDuration: const Duration(milliseconds: 300),
@@ -909,7 +938,7 @@ class _RailTileState extends State<_RailTile> {
     }
 
     final clickable = FocusableActionDetector(
-      onShowFocusHighlight: (f) => setState(() => _focused = f && !isTv),
+      onShowFocusHighlight: (f) => setState(() => _focused = f),
       mouseCursor: SystemMouseCursors.click,
       actions: {
         ActivateIntent: CallbackAction<ActivateIntent>(
@@ -923,7 +952,7 @@ class _RailTileState extends State<_RailTile> {
         child: row,
       ),
     );
-    return clickable;
+    return OwnFocusLook(child: clickable);
   }
 }
 
@@ -943,6 +972,11 @@ class PlayerDockBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
+    final mini = MiniPlayer(
+      embedded: true,
+      onTap: onPlayerTap,
+      onDismiss: onPlayerDismiss,
+    );
     return ClipRect(
       child: AnimatedAlign(
         alignment: Alignment.bottomCenter,
@@ -951,44 +985,46 @@ class PlayerDockBar extends StatelessWidget {
         curve: EMotion.standard,
         child: usesLiquidGlass(context)
             ? Padding(
-                padding: EdgeInsets.fromLTRB(
-                    16, 4, 16, 14 + MediaQuery.viewPaddingOf(context).bottom),
+                padding: isTv
+                    ? EdgeInsets.zero
+                    : EdgeInsets.fromLTRB(16, 4, 16,
+                        14 + MediaQuery.viewPaddingOf(context).bottom),
                 child: Center(
+                  heightFactor: 1,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
+                    constraints: const BoxConstraints(maxWidth: 1040),
                     child: GlassSurface(
                       borderRadius: BorderRadius.circular(22),
                       shadow: true,
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(22),
-                        child: MiniPlayer(
-                          embedded: true,
-                          onTap: onPlayerTap,
-                          onDismiss: onPlayerDismiss,
-                        ),
+                        child: mini,
                       ),
                     ),
                   ),
                 ),
               )
-            : Container(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  border: Border(
-                    top: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.3),
+            : isTv
+                ? Material(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(rLg),
+                    clipBehavior: Clip.antiAlias,
+                    child: mini,
+                  )
+                : Container(
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      border: Border(
+                        top: BorderSide(
+                          color: scheme.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: mini,
                     ),
                   ),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: MiniPlayer(
-                    embedded: true,
-                    onTap: onPlayerTap,
-                    onDismiss: onPlayerDismiss,
-                  ),
-                ),
-              ),
       ),
     );
   }
@@ -999,6 +1035,7 @@ IconData _cupertinoFor(String label, {bool filled = false}) => switch (label) {
       'Local' => filled ? CupertinoIcons.folder_fill : CupertinoIcons.folder,
       'Library' =>
         filled ? CupertinoIcons.music_albums_fill : CupertinoIcons.music_albums,
+      'Search' => CupertinoIcons.search,
       'Downloads' => CupertinoIcons.arrow_down_circle,
       'Settings' => CupertinoIcons.gear,
       _ => CupertinoIcons.circle,

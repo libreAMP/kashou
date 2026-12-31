@@ -69,13 +69,10 @@ class BarPage extends StatelessWidget {
     return AppScaffold(
       body: SafeArea(
         bottom: false,
-        minimum: isTv
-            ? const EdgeInsets.symmetric(horizontal: 48, vertical: 27)
-            : EdgeInsets.zero,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 10, 20, 6),
+              padding: EdgeInsets.fromLTRB(isTv ? 0 : 4, 10, 20, 6),
               child: Row(
                 children: [
                   const BackChip(),

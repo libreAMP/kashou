@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../utils/platform.dart';
 import 'app_icon.dart';
 
+final searchAsked = ValueNotifier(0);
+
 double get searchFieldHeight => isDesktop ? 34 : 44;
 
 class AppSearchField extends StatelessWidget {

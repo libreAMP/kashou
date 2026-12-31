@@ -7,6 +7,7 @@ import '../providers/settings_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
+import '../widgets/m3e_button_group.dart';
 import '../widgets/dpad_focus.dart';
 import '../widgets/m3e_select.dart';
 import '../widgets/page_frame.dart';
@@ -68,44 +69,30 @@ class PersonalizationScreen extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: usesLiquidGlass(context)
-                      ? GlassSegmentedControl(
-                          segments: const [
-                            GlassSegment(label: 'Light'),
-                            GlassSegment(label: 'Dark'),
-                            GlassSegment(label: 'Auto'),
+                child: usesLiquidGlass(context) && !isTv
+                    ? GlassSegmentedControl(
+                        segments: const [
+                          GlassSegment(label: 'Light'),
+                          GlassSegment(label: 'Dark'),
+                          GlassSegment(label: 'Auto'),
+                        ],
+                        height: 36,
+                        selectedIndex: _themeModes.indexOf(theme.themeMode),
+                        onSegmentSelected: (index) =>
+                            theme.setThemeMode(_themeModes[index]),
+                      )
+                    : Center(
+                        child: M3EButtonGroup(
+                          labels: const ['Light', 'Dark', 'Auto'],
+                          icons: const [
+                            Icons.light_mode,
+                            Icons.dark_mode,
+                            Icons.brightness_auto,
                           ],
-                          height: 36,
-                          selectedIndex: _themeModes.indexOf(theme.themeMode),
-                          onSegmentSelected: (index) =>
-                              theme.setThemeMode(_themeModes[index]),
-                        )
-                      : SegmentedButton<ThemeMode>(
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeMode.light,
-                              label: Text('Light'),
-                              icon: AppIcon(Icons.light_mode),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.dark,
-                              label: Text('Dark'),
-                              icon: AppIcon(Icons.dark_mode),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.system,
-                              label: Text('Auto'),
-                              icon: AppIcon(Icons.brightness_auto),
-                            ),
-                          ],
-                          selected: {theme.themeMode},
-                          onSelectionChanged: (Set<ThemeMode> selection) {
-                            theme.setThemeMode(selection.first);
-                          },
+                          selected: _themeModes.indexOf(theme.themeMode),
+                          onSelected: (i) => theme.setThemeMode(_themeModes[i]),
                         ),
-                ),
+                      ),
               ),
               if (theme.themeMode != ThemeMode.light)
                 SettingsSwitchTile(

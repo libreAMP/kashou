@@ -12,15 +12,16 @@ class ArtCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onPlay;
   final VoidCallback? onLongPress;
+  final VoidCallback? onSecondaryTap;
   final bool playing;
   final double? width;
   final bool emphasized;
 
   static const double _artGap = 6;
-  static const double _titleLine = 19;
-  static const double _subLine = 17;
+  static double get _titleLine => isTv ? 23 : 19;
+  static double get _subLine => isTv ? 21 : 17;
 
-  static double get defaultWidth => isTv ? 210.0 : (isDesktop ? 180.0 : 152.0);
+  static double get defaultWidth => isTv ? 150.0 : (isDesktop ? 180.0 : 152.0);
 
   static double heightFor([double? artWidth, bool emphasized = false]) {
     final base = artWidth ?? defaultWidth;
@@ -36,6 +37,7 @@ class ArtCard extends StatelessWidget {
     this.subtitle,
     this.onPlay,
     this.onLongPress,
+    this.onSecondaryTap,
     this.playing = false,
     this.width,
     this.emphasized = false,
@@ -52,6 +54,7 @@ class ArtCard extends StatelessWidget {
       onTap: onTap,
       onPlay: onPlay,
       onLongPress: onLongPress,
+      onSecondaryTap: onSecondaryTap,
       playing: playing,
       width: cardWidth,
       radius: rLg,

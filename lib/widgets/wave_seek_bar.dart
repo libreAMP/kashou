@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../services/waveform.dart';
 import '../theme/app_theme.dart';
+import 'dpad_focus.dart';
 
 class WaveSeekBar extends StatefulWidget {
   const WaveSeekBar({
@@ -105,28 +106,32 @@ class _WaveSeekBarState extends State<WaveSeekBar>
       decreasedValue: percent(nudged(-10000) / top),
       onIncrease: () => widget.onSeek?.call(nudged(10000)),
       onDecrease: () => widget.onSeek?.call(nudged(-10000)),
-      child: LayoutBuilder(
-        builder: (context, box) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _move(d.localPosition.dx, box.maxWidth),
-          onTapUp: (_) => _end(),
-          onTapCancel: () => _end(seek: false),
-          onHorizontalDragStart: (d) => _move(d.localPosition.dx, box.maxWidth),
-          onHorizontalDragUpdate: (d) =>
-              _move(d.localPosition.dx, box.maxWidth),
-          onHorizontalDragEnd: (_) => _end(),
-          onHorizontalDragCancel: () => _end(seek: false),
-          child: RepaintBoundary(
-            child: CustomPaint(
-              size: Size(box.maxWidth, 48),
-              painter: _WavePainter(
-                levels: levels,
-                value: value,
-                finger: _at,
-                rise: _grow,
-                touch: _touch,
-                active: widget.active,
-                inactive: widget.inactive,
+      child: DpadSlider(
+        onStep: (by) => widget.onSeek?.call(nudged(by * 10000)),
+        child: LayoutBuilder(
+          builder: (context, box) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (d) => _move(d.localPosition.dx, box.maxWidth),
+            onTapUp: (_) => _end(),
+            onTapCancel: () => _end(seek: false),
+            onHorizontalDragStart: (d) =>
+                _move(d.localPosition.dx, box.maxWidth),
+            onHorizontalDragUpdate: (d) =>
+                _move(d.localPosition.dx, box.maxWidth),
+            onHorizontalDragEnd: (_) => _end(),
+            onHorizontalDragCancel: () => _end(seek: false),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size(box.maxWidth, 48),
+                painter: _WavePainter(
+                  levels: levels,
+                  value: value,
+                  finger: _at,
+                  rise: _grow,
+                  touch: _touch,
+                  active: widget.active,
+                  inactive: widget.inactive,
+                ),
               ),
             ),
           ),

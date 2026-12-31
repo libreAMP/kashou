@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -8,6 +10,7 @@ import '../utils/platform.dart';
 
 import '../theme/radii.dart';
 import 'app_icon.dart';
+import 'app_search_field.dart';
 import 'morph_shape.dart';
 
 class SectionHeader extends StatelessWidget {
@@ -43,6 +46,82 @@ class SectionHeader extends StatelessWidget {
         ),
         if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ],
+    );
+  }
+}
+
+class TitleBar extends StatefulWidget {
+  const TitleBar({
+    super.key,
+    required this.title,
+    required this.field,
+    this.actions = const [],
+  });
+
+  final String title;
+  final Widget field;
+  final List<Widget> actions;
+
+  @override
+  State<TitleBar> createState() => _TitleBarState();
+}
+
+class _TitleBarState extends State<TitleBar> {
+  final _field = FocusNode(canRequestFocus: false, skipTraversal: true);
+  bool _typing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    searchAsked.addListener(_focusField);
+  }
+
+  @override
+  void dispose() {
+    searchAsked.removeListener(_focusField);
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _focusField() {
+    if (!Visibility.of(context)) return;
+    final node = _field.traversalDescendants.first..requestFocus();
+    FocusTraversalGroup.of(context).invalidateScopeData(node.nearestScope!);
+    Actions.maybeInvoke(node.context!, const ActivateIntent());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = MediaQuery.sizeOf(context).width * 0.4;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Focus(
+            focusNode: _field,
+            onFocusChange: (typing) => setState(() => _typing = typing),
+            child: AnimatedContainer(
+              duration: EMotion.medium,
+              curve: EMotion.standard,
+              width: math.min(room, _typing ? 420 : 260),
+              child: widget.field,
+            ),
+          ),
+          for (final action in widget.actions) ...[
+            const SizedBox(width: 8),
+            action,
+          ],
+        ],
+      ),
     );
   }
 }

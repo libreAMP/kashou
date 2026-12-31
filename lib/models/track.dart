@@ -4,6 +4,18 @@ import 'dart:typed_data';
 String khz(int rate) =>
     '${(rate / 1000).toStringAsFixed(rate % 1000 == 0 ? 0 : 1)} kHz';
 
+String clock(Duration duration) {
+  String twoDigits(int n) => n.toString().padLeft(2, '0');
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes.remainder(60);
+  final seconds = duration.inSeconds.remainder(60);
+
+  if (hours > 0) {
+    return '$hours:${twoDigits(minutes)}:${twoDigits(seconds)}';
+  }
+  return '$minutes:${twoDigits(seconds)}';
+}
+
 class Track {
   final String id;
   final String title;
@@ -60,6 +72,10 @@ class Track {
     }
     return uri.queryParameters['v'];
   }
+
+  String? get artUrl => isServer || videoId == null
+      ? thumbnailUrl
+      : 'https://i.ytimg.com/vi/$videoId/mqdefault.jpg';
 
   Track({
     required this.id,

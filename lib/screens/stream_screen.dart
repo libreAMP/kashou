@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import '../widgets/app_search_field.dart';
 import '../widgets/player_nav_bar.dart';
@@ -37,6 +38,8 @@ import 'mood_category_screen.dart';
 import 'section_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/shelf_row.dart';
+import '../widgets/tv_spot.dart';
 import '../widgets/empty_shape.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
@@ -72,6 +75,8 @@ class StreamScreen extends StatefulWidget {
   State<StreamScreen> createState() => _StreamScreenState();
 }
 
+final streamSearching = ValueNotifier(false);
+
 // wide desktop windows get a centered column instead of a stretched phone layout
 const double _maxContentWidth = kPageMaxWidth;
 
@@ -88,7 +93,7 @@ class _StreamScreenState extends State<StreamScreen>
   bool _isLoading = true;
   bool _isSearching = false;
   bool _songsExpanded = false;
-  bool _exploreOpen = false;
+  bool get _exploreOpen => streamSearching.value;
   String _currentQuery = '';
   String? _error;
   String _searchFilter = 'All';
@@ -110,12 +115,9 @@ class _StreamScreenState extends State<StreamScreen>
     super.initState();
     // scrolling closes the keyboard, keep explore open anyway
     _searchFocus.addListener(() {
-      if (_searchFocus.hasFocus && !_exploreOpen) {
-        setState(() => _exploreOpen = true);
-      } else if (mounted) {
-        setState(() {});
-      }
+      if (_searchFocus.hasFocus) streamSearching.value = true;
     });
+    streamSearching.addListener(_onSearching);
     _loadDiscover();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -160,6 +162,7 @@ class _StreamScreenState extends State<StreamScreen>
       _audioProvider?.removeListener(_audioListener!);
       _audioListener = null;
     }
+    streamSearching.removeListener(_onSearching);
     _searchDebounceTimer?.cancel();
     _searchController.dispose();
     _searchFocus.dispose();
@@ -267,6 +270,15 @@ class _StreamScreenState extends State<StreamScreen>
     }
   }
 
+  Future<List<Map<String, dynamic>>> _songsIn(Map<String, dynamic> playlist) {
+    final id = playlist['playlistId'] as String;
+    return switch (playlist['type']) {
+      'mix' => context.read<RecommendationProvider>().mixSongs(playlist),
+      'album' => _ytm.getAlbumSongs(id),
+      _ => _ytm.getPlaylistSongs(id),
+    };
+  }
+
   void _openPlaylist(Map<String, dynamic> playlist) {
     final id = playlist['playlistId'] as String?;
     if (id == null) return;
@@ -281,16 +293,11 @@ class _StreamScreenState extends State<StreamScreen>
       return;
     }
     final isAlbum = playlist['type'] == 'album';
-    final isMix = playlist['type'] == 'mix';
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => SectionPage(
         title: playlist['title'] as String? ?? (isAlbum ? 'Album' : 'Playlist'),
         cover: playlist['thumbnail'] as String?,
-        itemsFuture: isMix
-            ? context.read<RecommendationProvider>().mixSongs(playlist)
-            : isAlbum
-                ? _ytm.getAlbumSongs(id)
-                : _ytm.getPlaylistSongs(id),
+        itemsFuture: _songsIn(playlist),
         isListView: true,
       ),
     ));
@@ -367,10 +374,12 @@ class _StreamScreenState extends State<StreamScreen>
     return null;
   }
 
+  void _onSearching() => setState(() {});
+
   void _closeSearch() {
     _searchController.clear();
     _searchFocus.unfocus();
-    setState(() => _exploreOpen = false);
+    streamSearching.value = false;
     _search('');
   }
 
@@ -379,16 +388,18 @@ class _StreamScreenState extends State<StreamScreen>
     super.build(context);
     context.select<LibraryProvider, int>((l) => l.dislikes.length);
     final scheme = Theme.of(context).colorScheme;
-    final searchActive = _exploreOpen || _currentQuery.isNotEmpty;
+    final searchActive =
+        Visibility.of(context) && (_exploreOpen || _currentQuery.isNotEmpty);
 
     // back leaves search first
     return PopScope(
       canPop: !searchActive && !SheetScope.of(context),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _closeSearch();
+        if (!didPop && searchActive) _closeSearch();
       },
       child: AppScaffold(
-        backgroundColor: scheme.surface,
+        backgroundColor:
+            isTv || isDesktop ? Colors.transparent : scheme.surface,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -444,58 +455,70 @@ class _StreamScreenState extends State<StreamScreen>
 
   Widget _buildSearchBar(BuildContext context) {
     final searching = _exploreOpen || _currentQuery.isNotEmpty;
+    if (isTv && !searching) {
+      return Container(
+        height: 84,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        alignment: Alignment.centerLeft,
+        child: const SpotTitle(idle: 'Discover'),
+      );
+    }
     if (usesLiquidGlass(context)) {
       return _buildGlassSearchBar(context, searching);
     }
 
-    return _centeredContent(
-      Padding(
-        padding: EdgeInsets.fromLTRB(16, isWideLayout ? 16 : 8, 16, 8),
-        child: searchRow(
+    final field = DpadFocus(
+      child: SizedBox(
+        height: isDesktop ? 40 : 48,
+        child: TextField(
+          controller: _searchController,
+          focusNode: _searchFocus,
+          onChanged: _onSearchChanged,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (q) {
+            context.read<SettingsProvider>().addSearchTerm(q);
+            _search(q);
+          },
+          style: Theme.of(context).textTheme.bodyLarge,
+          decoration: searchDecoration(
             context,
-            DpadFocus(
-              child: SizedBox(
-                height: 48,
-                child: TextField(
-                  controller: _searchController,
-                  focusNode: _searchFocus,
-                  onChanged: _onSearchChanged,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (q) {
-                    context.read<SettingsProvider>().addSearchTerm(q);
-                    _search(q);
-                  },
-                  style: Theme.of(context).textTheme.bodyLarge,
-                  decoration: searchDecoration(
-                    context,
-                    'Search songs, artists',
-                    suffix: AnimatedSwitcher(
-                      duration: EMotion.fast,
-                      child: searching
-                          ? IconButton(
-                              icon: const AppIcon(Icons.close_rounded),
-                              tooltip: 'Close search',
-                              onPressed: _closeSearch,
-                            )
-                          : _buildSearchActions(context),
-                    ),
+            'Search songs, artists',
+            suffix: !searching && isWideLayout
+                ? null
+                : AnimatedSwitcher(
+                    duration: EMotion.fast,
+                    child: searching
+                        ? IconButton(
+                            icon: const AppIcon(Icons.close_rounded),
+                            tooltip: 'Close search',
+                            onPressed: _closeSearch,
+                          )
+                        : _buildSearchActions(context),
                   ),
-                ),
-              ),
-            ),
-            settings: !searching),
+          ),
+        ),
       ),
+    );
+    if (isWideLayout) {
+      return _centeredContent(TitleBar(
+        title: searching ? 'Search' : 'Discover',
+        field: field,
+        actions: [
+          IconButton(
+            icon: const AppIcon(Icons.refresh_rounded),
+            tooltip: 'Refresh',
+            onPressed: () => _loadDiscover(refresh: true),
+          ),
+        ],
+      ));
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: searchRow(context, field, settings: !searching),
     );
   }
 
   Widget _buildSearchActions(BuildContext context) {
-    if (isWideLayout) {
-      return IconButton(
-        icon: const AppIcon(Icons.refresh_rounded),
-        tooltip: 'Refresh',
-        onPressed: () => _loadDiscover(refresh: true),
-      );
-    }
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -523,77 +546,77 @@ class _StreamScreenState extends State<StreamScreen>
   }
 
   Widget _buildGlassSearchBar(BuildContext context, bool searching) {
-    return _centeredContent(
-      Padding(
-        padding: EdgeInsets.fromLTRB(20, isWideLayout ? 16 : 8, 20, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: DpadFocus(
-                child: SizedBox(
-                  height: searchFieldHeight,
-                  child: AppSearchField(
-                    controller: _searchController,
-                    focusNode: _searchFocus,
-                    placeholder: 'Search songs, artists',
-                    onChanged: _onSearchChanged,
-                    onSubmitted: (query) {
-                      context.read<SettingsProvider>().addSearchTerm(query);
-                      _search(query);
-                    },
-                    showsCancelButton: searching,
-                    onCancel: _closeSearch,
-                  ),
-                ),
-              ),
-            ),
-            if (!searching) ...[
-              const SizedBox(width: 8),
-              if (isWideLayout)
-                RoundGlassButton(
-                  size: searchFieldHeight,
-                  icon: const AppIcon(CupertinoIcons.refresh),
-                  semanticLabel: 'Refresh',
-                  onPressed: () => _loadDiscover(refresh: true),
-                ),
-              if (!isWideLayout)
-                ListenableBuilder(
-                  listenable: DownloadManager.instance,
-                  builder: (context, _) {
-                    final active = DownloadManager.instance.jobs
-                        .where(
-                          (job) =>
-                              job.status != 'done' && job.status != 'failed',
-                        )
-                        .length;
-                    return M3EBadge(
-                      count: active,
-                      child: RoundGlassButton(
-                        size: searchFieldHeight,
-                        icon: const AppIcon(CupertinoIcons.arrow_down_to_line),
-                        semanticLabel: 'Downloads',
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DownloadsScreen(),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              if (!isWideLayout) ...[
-                const SizedBox(width: 8),
-                RoundGlassButton(
-                  size: searchFieldHeight,
-                  icon: const AppIcon(CupertinoIcons.settings),
-                  semanticLabel: 'Settings',
-                  onPressed: () => Navigator.pushNamed(context, '/settings'),
-                ),
-              ],
-            ],
-          ],
+    final field = DpadFocus(
+      child: SizedBox(
+        height: searchFieldHeight,
+        child: AppSearchField(
+          controller: _searchController,
+          focusNode: _searchFocus,
+          placeholder: 'Search songs, artists',
+          onChanged: _onSearchChanged,
+          onSubmitted: (query) {
+            context.read<SettingsProvider>().addSearchTerm(query);
+            _search(query);
+          },
+          showsCancelButton: searching,
+          onCancel: _closeSearch,
         ),
+      ),
+    );
+    if (isWideLayout) {
+      return _centeredContent(TitleBar(
+        title: searching ? 'Search' : 'Discover',
+        field: field,
+        actions: [
+          RoundGlassButton(
+            size: searchFieldHeight,
+            icon: const AppIcon(CupertinoIcons.refresh),
+            semanticLabel: 'Refresh',
+            onPressed: () => _loadDiscover(refresh: true),
+          ),
+        ],
+      ));
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: Row(
+        children: [
+          Expanded(child: field),
+          if (!searching) ...[
+            const SizedBox(width: 8),
+            ListenableBuilder(
+              listenable: DownloadManager.instance,
+              builder: (context, _) {
+                final active = DownloadManager.instance.jobs
+                    .where(
+                      (job) => job.status != 'done' && job.status != 'failed',
+                    )
+                    .length;
+                return M3EBadge(
+                  count: active,
+                  child: RoundGlassButton(
+                    size: searchFieldHeight,
+                    icon: const AppIcon(CupertinoIcons.arrow_down_to_line),
+                    semanticLabel: 'Downloads',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const DownloadsScreen(),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 8),
+            RoundGlassButton(
+              size: searchFieldHeight,
+              icon: const AppIcon(CupertinoIcons.settings),
+              semanticLabel: 'Settings',
+              onPressed: () => Navigator.pushNamed(context, '/settings'),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -832,16 +855,17 @@ class _StreamScreenState extends State<StreamScreen>
       onRefresh: () => _loadDiscover(refresh: true),
       padding: EdgeInsets.fromLTRB(0, 4, 0, bottom),
       slivers: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-          child: Text(
-            'Discover',
-            style: Theme.of(context)
-                .textTheme
-                .headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+        if (!isWideLayout)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Text(
+              'Discover',
+              style: Theme.of(context)
+                  .textTheme
+                  .headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
+            ),
           ),
-        ),
         Consumer<RecommendationProvider>(
           builder: (context, rec, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -890,7 +914,7 @@ class _StreamScreenState extends State<StreamScreen>
     if (songs) return _buildQuickPicks({...shelf, 'items': items});
     if (shelf['kind'] == 'artists') return _buildArtistShelf(shelf);
     final title = shelf['title'] as String? ?? '';
-    final hasMore = items.length > (isWideLayout ? 6 : 10);
+    final hasMore = items.length > 10;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -914,64 +938,18 @@ class _StreamScreenState extends State<StreamScreen>
                 : null,
           ),
         ),
-        if (isWideLayout)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth - 40;
-              final columns = (availableWidth / 170).floor().clamp(4, 6);
-              final cardWidth = (availableWidth - (columns - 1) * 16) / columns;
-              final rowCount = items.length <= columns ? 1 : 2;
-              final maxItems = columns * rowCount;
-              final displayItems = items.take(maxItems).toList();
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 20,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: cardWidth / ArtCard.heightFor(cardWidth),
-                  ),
-                  itemCount: displayItems.length,
-                  itemBuilder: (_, i) => ArtCard(
-                    thumbnail: displayItems[i]['thumbnail'] as String?,
-                    title: displayItems[i]['title'] as String? ?? '',
-                    subtitle: displayItems[i]['subtitle'] as String?,
-                    onTap: () => _openPlaylist(displayItems[i]),
-                    width: cardWidth,
-                    emphasized: false,
-                  ),
+        ShelfRow(
+          count: math.min(items.length, 11),
+          height: ArtCard.heightFor(),
+          item: (_, i) => i == 10
+              ? _buildViewAllCard(title, items)
+              : ArtCard(
+                  thumbnail: items[i]['thumbnail'] as String?,
+                  title: items[i]['title'] as String? ?? '',
+                  subtitle: items[i]['subtitle'] as String?,
+                  onTap: () => _openPlaylist(items[i]),
                 ),
-              );
-            },
-          )
-        else
-          SizedBox(
-            height: ArtCard.heightFor(),
-            child: RepaintBoundary(
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: items.length > 10 ? 11 : items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) {
-                  if (items.length > 10 && i == 10) {
-                    return _buildViewAllCard(title, items);
-                  }
-                  return ArtCard(
-                    thumbnail: items[i]['thumbnail'] as String?,
-                    title: items[i]['title'] as String? ?? '',
-                    subtitle: items[i]['subtitle'] as String?,
-                    onTap: () => _openPlaylist(items[i]),
-                  );
-                },
-              ),
-            ),
-          ),
+        ),
         SizedBox(height: isDesktop ? 36 : 16),
       ],
     );
@@ -986,7 +964,6 @@ class _StreamScreenState extends State<StreamScreen>
     final headerThumb = shelf['headerThumb'] as String?;
     final title = shelf['title'] as String? ?? 'Similar artists';
     final cardSize = isDesktop ? 160.0 : 120.0;
-    final cardHeight = cardSize + 48.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1046,44 +1023,13 @@ class _StreamScreenState extends State<StreamScreen>
             ],
           ),
         ),
-        if (isWideLayout)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth - 40;
-              final columns = (availableWidth / 170).floor().clamp(4, 6);
-              final cardWidth = (availableWidth - (columns - 1) * 16) / columns;
-              final displayItems = items.take(columns).toList();
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final a in displayItems)
-                      _buildArtistItem(a, cardWidth),
-                  ],
-                ),
-              );
-            },
-          )
-        else
-          SizedBox(
-            height: cardHeight,
-            child: RepaintBoundary(
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: items.length > 10 ? 11 : items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) {
-                  if (items.length > 10 && i == 10) {
-                    return _buildViewAllCard(title, items, isCircular: true);
-                  }
-                  return _buildArtistItem(items[i], cardSize);
-                },
-              ),
-            ),
-          ),
+        ShelfRow(
+          count: math.min(items.length, 11),
+          height: cardSize + 48,
+          item: (_, i) => i == 10
+              ? _buildViewAllCard(title, items, isCircular: true)
+              : _buildArtistItem(items[i], cardSize),
+        ),
         SizedBox(height: isDesktop ? 36 : 16),
       ],
     );
@@ -1134,7 +1080,7 @@ class _StreamScreenState extends State<StreamScreen>
   Widget _buildViewAllCard(String title, List<Map<String, dynamic>> items,
       {bool isCircular = false}) {
     final scheme = Theme.of(context).colorScheme;
-    final cardW = isDesktop ? 192.0 : 148.0;
+    final cardW = isDesktop || isTv ? ArtCard.defaultWidth : 148.0;
     return InkWell(
       borderRadius: BorderRadius.circular(rMd),
       onTap: () => Navigator.push(
@@ -1267,10 +1213,6 @@ class _StreamScreenState extends State<StreamScreen>
 
   Widget _buildRecCarousel(String title, List<Map<String, dynamic>> items) {
     final hasMore = items.length > 10;
-    final playback =
-        context.select<AudioProvider, ({String? id, bool playing})>(
-      (audio) => (id: audio.currentTrack?.id, playing: audio.isPlaying),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1294,71 +1236,26 @@ class _StreamScreenState extends State<StreamScreen>
                 : null,
           ),
         ),
-        if (isWideLayout)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final availableWidth = constraints.maxWidth - 40;
-              final columns = (availableWidth / 170).floor().clamp(4, 6);
-              final cardWidth = (availableWidth - (columns - 1) * 16) / columns;
-              final rowCount = items.length <= columns ? 1 : 2;
-              final maxItems = columns * rowCount;
-              final displayItems = items.take(maxItems).toList();
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 20,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: cardWidth / ArtCard.heightFor(cardWidth),
-                  ),
-                  itemCount: displayItems.length,
-                  itemBuilder: (_, i) => ArtCard(
-                    thumbnail: _videoThumb(displayItems[i]),
-                    title: displayItems[i]['title'] as String? ?? '',
-                    subtitle: displayItems[i]['channel'] as String?,
-                    onTap: () => _playVideo(displayItems[i]),
-                    onPlay: () => _playVideo(displayItems[i]),
-                    onLongPress: () => _showSongSheet(displayItems[i]),
-                    playing: playback.playing &&
-                        playback.id == displayItems[i]['id'],
-                    width: cardWidth,
-                    emphasized: false,
-                  ),
-                ),
-              );
-            },
-          )
-        else
-          SizedBox(
+        Selector<AudioProvider, String?>(
+          selector: (_, audio) =>
+              audio.isPlaying ? audio.currentTrack?.id : null,
+          builder: (context, playing, _) => ShelfRow(
+            count: math.min(items.length, 11),
             height: ArtCard.heightFor(),
-            child: RepaintBoundary(
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: items.length > 10 ? 11 : items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) {
-                  if (items.length > 10 && i == 10) {
-                    return _buildViewAllCard(title, items);
-                  }
-                  return ArtCard(
+            item: (_, i) => i == 10
+                ? _buildViewAllCard(title, items)
+                : ArtCard(
                     thumbnail: _videoThumb(items[i]),
                     title: items[i]['title'] as String? ?? '',
                     subtitle: items[i]['channel'] as String?,
                     onTap: () => _playVideo(items[i]),
                     onPlay: () => _playVideo(items[i]),
                     onLongPress: () => _showSongSheet(items[i]),
-                    playing: playback.playing && playback.id == items[i]['id'],
-                  );
-                },
-              ),
-            ),
+                    onSecondaryTap: () => _showSongSheet(items[i]),
+                    playing: items[i]['id'] == playing,
+                  ),
           ),
+        ),
         SizedBox(height: isDesktop ? 36 : 16),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
 
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
@@ -25,6 +26,9 @@ class AppScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final body = isTv
+        ? SafeArea(top: false, bottom: false, child: this.body)
+        : this.body;
     if (!usesLiquidGlass(context) || _AppScaffoldScope.exists(context)) {
       return Scaffold(
         body: body,

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
 import 'app_icon.dart';
 import 'round_glass_button.dart';
 
@@ -10,6 +11,7 @@ class BackChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isTv) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     if (usesLiquidGlass(context)) {
       return Padding(
