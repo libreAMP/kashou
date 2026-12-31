@@ -1,8 +1,13 @@
+// ignore_for_file: experimental_member_use
+
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kashou/services/audio_output.dart';
 import 'package:kashou/services/equalizer.dart';
 import 'package:kashou/services/headphones.dart';
 import 'package:kashou/widgets/eq_graph.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _autoEq = '''
 Preamp: -6.3 dB
@@ -23,6 +28,42 @@ void main() {
     expect(at(105), closeTo(3.286, 0.05));
     expect(at(1000), closeTo(6.002, 0.05));
     expect(at(10000), closeTo(-1.976, 0.05));
+  });
+
+  test('each output keeps its own sound', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({
+      'eq_settings_v2':
+          '{"on":true,"bands":[],"preset":"Mine","saved":{},"bass":0,"treble":0,'
+              '"width":1,"crossfeed":0,"headphoneFilters":[]}'
+    });
+    final eq = Equalizer.instance..useOutput('Speaker');
+    await eq.reload();
+    expect((eq.output, eq.preset), ('Speaker', 'Mine'));
+    eq.usePreset('Rock');
+    eq.useOutput('Buds');
+    expect(eq.preset, 'Rock');
+    eq.usePreset('Jazz');
+    eq.useOutput('Speaker');
+    expect(eq.preset, 'Rock');
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    eq.output = 'Buds';
+    await eq.reload();
+    expect((eq.output, eq.preset), ('Buds', 'Jazz'));
+    eq.perOutput = false;
+    eq.useOutput('Speaker');
+    expect(eq.preset, 'Jazz');
+  });
+
+  test('music goes to headphones before the speaker', () {
+    AudioDevice out(AudioDeviceType type, String name) => AudioDevice(
+        id: '$type', name: name, isInput: false, isOutput: true, type: type);
+    final speaker = out(AudioDeviceType.builtInSpeaker, 'Pixel');
+    final ear = out(AudioDeviceType.builtInEarpiece, 'Pixel');
+    expect(outputName({ear, speaker}), 'Speaker');
+    expect(outputName({speaker, out(AudioDeviceType.bluetoothA2dp, 'Buds')}),
+        'Buds');
+    expect(outputName({}), isNull);
   });
 
   test('windows only gets the equalizer filter', () {

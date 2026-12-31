@@ -182,6 +182,10 @@ class Equalizer extends ChangeNotifier {
   String? headphone;
   List<EqFilter> headphoneFilters = [];
   bool _comparing = false;
+  bool perOutput = true;
+  String? output;
+  Map<String, dynamic> _outputs = {};
+  bool _loaded = false;
 
   static bool get hasStereo => !Platform.isWindows;
 
@@ -216,6 +220,7 @@ class Equalizer extends ChangeNotifier {
 
   Future<void> reload() async {
     final prefs = await SharedPreferences.getInstance();
+    final connected = output;
     try {
       if (prefs.getString(_key) case final raw?) {
         _read(jsonDecode(raw) as Map<String, dynamic>);
@@ -232,20 +237,47 @@ class Equalizer extends ChangeNotifier {
     } catch (e) {
       debugPrint('Equalizer settings failed: $e');
     }
+    _loaded = true;
+    if (connected != null) useOutput(connected);
     _push();
     notifyListeners();
+  }
+
+  void useOutput(String name) {
+    if (name == output) return;
+    if (!_loaded) {
+      output = name;
+      return;
+    }
+    if (perOutput) {
+      if (output case final old?) _outputs[old] = _sound;
+      if (_outputs[name] case final Map<String, dynamic> sound) {
+        _readSound(sound);
+      }
+    }
+    output = name;
+    _push();
+    notifyListeners();
+    _save();
   }
 
   static List<EqFilter> _list(dynamic json) =>
       [for (final f in json as List) EqFilter.fromJson(f as List)];
 
   void _read(Map<String, dynamic> m) {
-    on = m['on'] as bool;
-    bands = _list(m['bands']);
-    preset = m['preset'] as String?;
     saved = {
       for (final e in (m['saved'] as Map).entries) '${e.key}': _list(e.value)
     };
+    perOutput = m['perOutput'] as bool? ?? true;
+    output = m['output'] as String?;
+    _outputs = {...?m['outputs'] as Map<String, dynamic>?};
+    _readSound(m);
+  }
+
+  void _readSound(Map<String, dynamic> m) {
+    on = m['on'] as bool;
+    bands = _list(m['bands']);
+    preset = m['preset'] as String?;
     bass = (m['bass'] as num).toDouble();
     treble = (m['treble'] as num).toDouble();
     width = (m['width'] as num).toDouble();
@@ -309,23 +341,31 @@ class Equalizer extends ChangeNotifier {
 
   bool get comparing => _comparing;
 
+  static List<List<double>> _pack(List<EqFilter> l) =>
+      [for (final f in l) f.toJson()];
+
+  Map<String, dynamic> get _sound => {
+        'on': on,
+        'bands': _pack(bands),
+        'preset': preset,
+        'bass': bass,
+        'treble': treble,
+        'width': width,
+        'crossfeed': crossfeed,
+        'preamp': manualPreamp,
+        'headphone': headphone,
+        'headphoneFilters': _pack(headphoneFilters),
+      };
+
   Future<void> _save() async {
-    List<List<double>> pack(List<EqFilter> l) =>
-        [for (final f in l) f.toJson()];
     (await SharedPreferences.getInstance()).setString(
         _key,
         jsonEncode({
-          'on': on,
-          'bands': pack(bands),
-          'preset': preset,
-          'saved': saved.map((k, v) => MapEntry(k, pack(v))),
-          'bass': bass,
-          'treble': treble,
-          'width': width,
-          'crossfeed': crossfeed,
-          'preamp': manualPreamp,
-          'headphone': headphone,
-          'headphoneFilters': pack(headphoneFilters),
+          ..._sound,
+          'saved': saved.map((k, v) => MapEntry(k, _pack(v))),
+          'perOutput': perOutput,
+          'output': output,
+          'outputs': _outputs,
         }));
   }
 

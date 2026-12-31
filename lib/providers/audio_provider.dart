@@ -11,7 +11,9 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import '../models/track.dart';
+import '../services/audio_output.dart';
 import '../services/audio_service.dart' as audio_svc;
+import '../services/equalizer.dart';
 import '../services/subsonic.dart';
 import '../services/ytdl_service.dart';
 import '../providers/settings_provider.dart';
@@ -711,6 +713,8 @@ class AudioProvider extends ChangeNotifier {
         androidAudioFocusGainType: AndroidAudioFocusGainType.gain,
         androidWillPauseWhenDucked: true,
       ));
+
+      outputNames(session).listen(Equalizer.instance.useOutput);
 
       // Listen for interruptions (calls, other apps, Android Auto disconnect, etc.)
       session.interruptionEventStream.listen((event) {
