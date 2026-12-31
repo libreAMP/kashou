@@ -36,7 +36,7 @@ class StreamSongRow extends StatelessWidget {
   final bool playing;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
-  final VoidCallback? onSecondaryTap;
+  final ValueChanged<Offset>? onSecondaryTap;
   final int slot;
   final int count;
 
@@ -55,7 +55,8 @@ class StreamSongRow extends StatelessWidget {
           subtitle: subtitle,
           current: isCurrent,
           onTap: onTap,
-          onMore: onLongPress ?? onSecondaryTap,
+          onMore: onLongPress,
+          onMoreAt: onSecondaryTap,
         ),
       );
     }
@@ -78,7 +79,9 @@ class StreamSongRow extends StatelessWidget {
             hoverColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
             onTap: onTap,
             onLongPress: onLongPress,
-            onSecondaryTap: onSecondaryTap,
+            onSecondaryTapUp: onSecondaryTap == null
+                ? null
+                : (d) => onSecondaryTap!(d.globalPosition),
             child: Padding(
               padding: EdgeInsets.symmetric(
                   horizontal: 8, vertical: isDesktop ? 4 : 6),
@@ -222,6 +225,8 @@ class GlassSongRow extends StatefulWidget {
     required this.onTap,
     this.current = false,
     this.tag,
+    this.index,
+    this.cells = const [],
     this.onMore,
     this.onMoreAt,
   });
@@ -231,6 +236,8 @@ class GlassSongRow extends StatefulWidget {
   final String title;
   final String subtitle;
   final String? tag;
+  final int? index;
+  final List<Widget> cells;
   final bool current;
   final VoidCallback onTap;
   final VoidCallback? onMore;
@@ -264,7 +271,11 @@ class _GlassSongRowState extends State<GlassSongRow> {
         onTapUp: (_) => setState(() => _down = false),
         onTap: widget.onTap,
         onLongPress: widget.onMore,
-        onSecondaryTap: widget.onMore,
+        onSecondaryTapUp: widget.onMore == null
+            ? null
+            : (d) => widget.onMoreAt != null
+                ? widget.onMoreAt!(d.globalPosition)
+                : widget.onMore!(),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           decoration: BoxDecoration(
@@ -275,11 +286,19 @@ class _GlassSongRowState extends State<GlassSongRow> {
           padding: const EdgeInsets.only(left: 4),
           child: Row(
             children: [
+              if (widget.index != null)
+                SizedBox(
+                  width: 28,
+                  child: Text('${widget.index}',
+                      textAlign: TextAlign.center,
+                      style: text.labelMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ),
               widget.leading,
               const SizedBox(width: 12),
               Expanded(
                 child: Container(
-                  height: 64,
+                  height: widget.cells.isEmpty ? 64 : 54,
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
@@ -291,6 +310,7 @@ class _GlassSongRowState extends State<GlassSongRow> {
                   child: Row(
                     children: [
                       Expanded(
+                        flex: 5,
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,16 +327,19 @@ class _GlassSongRowState extends State<GlassSongRow> {
                                               : scheme.onSurface))),
                               if (widget.tag case final tag?) QualityTag(tag)
                             ]),
-                            const SizedBox(height: 2),
-                            Text(widget.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyMedium?.copyWith(
-                                    fontSize: glassSubtitleSize,
-                                    color: scheme.onSurfaceVariant)),
+                            if (widget.cells.isEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(widget.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.bodyMedium?.copyWith(
+                                      fontSize: glassSubtitleSize,
+                                      color: scheme.onSurfaceVariant)),
+                            ],
                           ],
                         ),
                       ),
+                      ...widget.cells,
                       if (widget.onMore != null && !isTv)
                         Builder(
                           builder: (b) => CupertinoButton(

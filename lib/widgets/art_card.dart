@@ -12,7 +12,7 @@ class ArtCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onPlay;
   final VoidCallback? onLongPress;
-  final VoidCallback? onSecondaryTap;
+  final ValueChanged<Offset>? onSecondaryTap;
   final bool playing;
   final double? width;
   final bool emphasized;

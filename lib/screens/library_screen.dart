@@ -27,6 +27,7 @@ import '../widgets/sheet_handle.dart';
 import '../utils/app_messenger.dart';
 import '../utils/platform.dart';
 import '../providers/audio_provider.dart';
+import '../widgets/song_columns.dart';
 import '../widgets/track_list_item.dart';
 import '../widgets/album_card.dart';
 import '../widgets/artist_card.dart';
@@ -564,11 +565,20 @@ class _LibraryScreenState extends State<LibraryScreen>
     );
   }
 
+  Widget _songRow(List<Track> tracks, int i, SongColumns? columns) {
+    final row = TrackListItem(
+        track: tracks[i], slot: i, count: tracks.length, columns: columns);
+    if (i > 0 || columns == null) return row;
+    return Column(children: [SongHeader(columns: columns), row]);
+  }
+
   Widget _trackGroup(List<Track> tracks) {
-    final rows = <Widget>[];
+    final columns = songColumns(context, tracks);
+    final rows = <Widget>[if (columns != null) SongHeader(columns: columns)];
     for (var i = 0; i < tracks.length; i++) {
       if (i > 0) rows.add(const SizedBox(height: 2));
-      rows.add(TrackListItem(track: tracks[i], slot: i, count: tracks.length));
+      rows.add(TrackListItem(
+          track: tracks[i], slot: i, count: tracks.length, columns: columns));
     }
     return Column(children: rows);
   }
@@ -606,17 +616,14 @@ class _LibraryScreenState extends State<LibraryScreen>
       );
     }
 
+    final columns = songColumns(context, tracks);
     return _wrapTabScrollable(
       controller,
       ListView.builder(
         controller: controller,
         padding: EdgeInsets.fromLTRB(_rowInset, 0, _rowInset, bottomPadding),
         itemCount: tracks.length,
-        itemBuilder: (context, index) => TrackListItem(
-          track: tracks[index],
-          slot: index,
-          count: tracks.length,
-        ),
+        itemBuilder: (context, index) => _songRow(tracks, index, columns),
       ),
     );
   }
@@ -721,6 +728,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             body: 'songs you download play here without internet',
           );
         }
+        final columns = songColumns(context, tracks);
         return _wrapTabScrollable(
           controller,
           ListView.builder(
@@ -728,11 +736,7 @@ class _LibraryScreenState extends State<LibraryScreen>
             padding:
                 EdgeInsets.fromLTRB(_rowInset, 8, _rowInset, bottomPadding),
             itemCount: tracks.length,
-            itemBuilder: (context, index) => TrackListItem(
-              track: tracks[index],
-              slot: index,
-              count: tracks.length,
-            ),
+            itemBuilder: (context, index) => _songRow(tracks, index, columns),
           ),
         );
       },

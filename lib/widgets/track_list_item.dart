@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import '../utils/platform.dart';
 import 'quality_tag.dart';
+import 'song_columns.dart';
 import 'square_art.dart';
 import 'track_options_sheet.dart';
 import 'stream_song_row.dart';
@@ -20,6 +21,7 @@ class TrackListItem extends StatefulWidget {
   final List<Track>? playlist;
   final String? playlistId;
 
+  final SongColumns? columns;
   final int slot;
   final int count;
 
@@ -29,6 +31,7 @@ class TrackListItem extends StatefulWidget {
     this.index,
     this.playlist,
     this.playlistId,
+    this.columns,
     this.slot = -1,
     this.count = 0,
   });
@@ -53,19 +56,22 @@ class _TrackListItemState extends State<TrackListItem> {
         final (isCurrent, isPlaying) = state;
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
+        final cells = widget.columns == null
+            ? const <Widget>[]
+            : songCells(context, widget.columns!, widget.track);
+        void more([Offset? at]) => showTrackOptionsSheet(context, widget.track,
+            playlistId: widget.playlistId, anchor: at);
         if (usesLiquidGlass(context)) {
           return GlassSongRow(
             leading: _artwork(theme, isPlaying, isCurrent),
+            index: widget.columns == null ? null : widget.index,
             title: widget.track.title,
-            tag: widget.track.losslessTag,
+            cells: cells,
+            tag: cells.isEmpty ? widget.track.losslessTag : null,
             subtitle: _subtitle(widget.track),
             current: isCurrent,
-            onMore: () => showTrackOptionsSheet(context, widget.track,
-                playlistId: widget.playlistId),
-            onMoreAt: isDesktop
-                ? (at) => showTrackOptionsSheet(context, widget.track,
-                    playlistId: widget.playlistId, anchor: at)
-                : null,
+            onMore: more,
+            onMoreAt: isDesktop ? more : null,
             onTap: () => audio.playTrack(widget.track,
                 playlist: widget.playlist ??
                     Provider.of<LibraryProvider>(context, listen: false)
@@ -79,8 +85,7 @@ class _TrackListItemState extends State<TrackListItem> {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 1),
           child: DpadMenu(
-            onMenu: () => showTrackOptionsSheet(context, widget.track,
-                playlistId: widget.playlistId),
+            onMenu: more,
             child: Material(
               color: widget.slot < 0
                   ? Colors.transparent
@@ -98,12 +103,9 @@ class _TrackListItemState extends State<TrackListItem> {
                   audio.playTrack(widget.track,
                       playlist: widget.playlist ?? library.allTracks);
                 },
-                onLongPress: () => showTrackOptionsSheet(context, widget.track,
-                    playlistId: widget.playlistId),
-                onSecondaryTapUp: isDesktop
-                    ? (_) => showTrackOptionsSheet(context, widget.track,
-                        playlistId: widget.playlistId)
-                    : null,
+                onLongPress: more,
+                onSecondaryTapUp:
+                    isDesktop ? (d) => more(d.globalPosition) : null,
                 borderRadius: radius,
                 hoverColor:
                     colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
@@ -147,6 +149,7 @@ class _TrackListItemState extends State<TrackListItem> {
                       _artwork(theme, isPlaying, isCurrent),
                       const SizedBox(width: 12),
                       Expanded(
+                        flex: 5,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -168,23 +171,27 @@ class _TrackListItemState extends State<TrackListItem> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               )),
-                              if (widget.track.losslessTag case final tag?)
+                              if (widget.track.losslessTag case final tag?
+                                  when cells.isEmpty)
                                 QualityTag(tag)
                             ]),
-                            const SizedBox(height: 2),
-                            Text(
-                              _subtitle(widget.track),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontSize: isTv ? 14 : (isDesktop ? 12.5 : 12),
-                                height: 1.3,
+                            if (cells.isEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                _subtitle(widget.track),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: isTv ? 14 : (isDesktop ? 12.5 : 12),
+                                  height: 1.3,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            ],
                           ],
                         ),
                       ),
+                      ...cells,
                       const SizedBox(width: 4),
                       if (!isTv)
                         AnimatedOpacity(
@@ -192,10 +199,7 @@ class _TrackListItemState extends State<TrackListItem> {
                           opacity: isDesktop && !isCurrent ? 0.5 : 0.85,
                           child: IconButton(
                             tooltip: 'More options',
-                            onPressed: () {
-                              showTrackOptionsSheet(context, widget.track,
-                                  playlistId: widget.playlistId);
-                            },
+                            onPressed: more,
                             icon: AppIcon(
                               Icons.more_vert_rounded,
                               size: 20,

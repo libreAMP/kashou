@@ -14,6 +14,7 @@ import '../theme/radii.dart';
 import '../utils/platform.dart';
 import '../widgets/back_chip.dart';
 import '../widgets/collection_header.dart';
+import '../widgets/song_columns.dart';
 import '../widgets/square_art.dart';
 import '../widgets/track_list_item.dart';
 import '../widgets/track_options_sheet.dart';
@@ -107,9 +108,9 @@ class _TrackListPageState extends State<TrackListPage> {
           .read<AudioProvider>()
           .playTrack(track, playlist: widget.tracks),
       // right-click mirrors the long-press options menu on desktop
-      onSecondaryTap: isDesktop
-          ? () => showTrackOptionsSheet(context, track,
-              playlistId: widget.playlistId)
+      onSecondaryTapUp: isDesktop
+          ? (d) => showTrackOptionsSheet(context, track,
+              playlistId: widget.playlistId, anchor: d.globalPosition)
           : null,
       onLongPress: isDesktop
           ? () => showTrackOptionsSheet(context, track,
@@ -154,6 +155,7 @@ class _TrackListPageState extends State<TrackListPage> {
     final width = MediaQuery.sizeOf(context).width;
     final hPad =
         isDesktop ? math.max(0.0, (width - _desktopMaxContentWidth) / 2) : 0.0;
+    final columns = songColumns(context, widget.tracks);
     return Selector<AudioProvider, bool>(
       selector: (_, audio) => audio.currentTrack != null,
       builder: (context, hasPlayer, _) => AppScaffold(
@@ -200,6 +202,16 @@ class _TrackListPageState extends State<TrackListPage> {
                     : _mobileHeader(context),
               ),
             ),
+            if (columns != null && !_grid)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                    hPad + (usesLiquidGlass(context) ? 16 : 12),
+                    12,
+                    hPad + (usesLiquidGlass(context) ? 16 : 12),
+                    0),
+                sliver: SliverToBoxAdapter(
+                    child: SongHeader(columns: columns, numbered: true)),
+              ),
             if (_grid)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(20 + hPad, 8, 20 + hPad, 32),
@@ -234,6 +246,7 @@ class _TrackListPageState extends State<TrackListPage> {
                     (context, index) => TrackListItem(
                       track: widget.tracks[index],
                       index: index + 1,
+                      columns: columns,
                       playlist: widget.tracks,
                       playlistId: widget.playlistId,
                     ),

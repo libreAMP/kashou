@@ -39,6 +39,7 @@ import 'section_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
 import '../widgets/feature_card.dart';
+import '../widgets/m3e_menu.dart';
 import '../widgets/shelf_row.dart';
 import '../widgets/tv_spot.dart';
 import '../widgets/empty_shape.dart';
@@ -290,6 +291,25 @@ class _StreamScreenState extends State<StreamScreen>
     if (songs.isEmpty) return showToast('Couldnt load that playlist');
     if (shuffle) songs.shuffle();
     _playQuickPicks(songs);
+  }
+
+  void _playlistMenu(Map<String, dynamic> playlist, Offset at) {
+    M3EMenuRow row(String label, IconData icon, VoidCallback run) => M3EMenuRow(
+          item: M3EMenuItem(
+            label: label,
+            icon: icon,
+            onTap: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              run();
+            },
+          ),
+        );
+    showM3EMenu(context, globalPosition: at, children: [
+      row('Play', Icons.play_arrow_rounded, () => _playPlaylist(playlist)),
+      row('Shuffle', Icons.shuffle_rounded,
+          () => _playPlaylist(playlist, shuffle: true)),
+      row('Open', Icons.queue_music_rounded, () => _openPlaylist(playlist)),
+    ]);
   }
 
   Widget _buildFeature(List<Map<String, dynamic>> shelves) {
@@ -991,6 +1011,11 @@ class _StreamScreenState extends State<StreamScreen>
                   title: items[i]['title'] as String? ?? '',
                   subtitle: items[i]['subtitle'] as String?,
                   onTap: () => _openPlaylist(items[i]),
+                  onSecondaryTap: isDesktop &&
+                          items[i]['playlistId'] != null &&
+                          items[i]['type'] != 'artist'
+                      ? (at) => _playlistMenu(items[i], at)
+                      : null,
                 ),
         ),
         SizedBox(height: isDesktop ? 36 : 16),
@@ -1294,7 +1319,9 @@ class _StreamScreenState extends State<StreamScreen>
                     onTap: () => _playVideo(items[i]),
                     onPlay: () => _playVideo(items[i]),
                     onLongPress: () => _showSongSheet(items[i]),
-                    onSecondaryTap: () => _showSongSheet(items[i]),
+                    onSecondaryTap: (at) => showTrackOptionsSheet(
+                        context, _trackFromVideo(items[i]),
+                        anchor: at),
                     playing: items[i]['id'] == playing,
                   ),
           ),
@@ -1343,7 +1370,10 @@ class _StreamScreenState extends State<StreamScreen>
           count: count,
           onTap: () => isCurrent ? audio.togglePlayPause() : _playVideo(video),
           onLongPress: () => _showSongSheet(video),
-          onSecondaryTap: isDesktop ? () => _showSongSheet(video) : null,
+          onSecondaryTap: isDesktop
+              ? (at) => showTrackOptionsSheet(context, _trackFromVideo(video),
+                  anchor: at)
+              : null,
         );
       },
     );

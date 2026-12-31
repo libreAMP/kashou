@@ -36,7 +36,7 @@ class M3ECoverCard extends StatefulWidget {
   final double? width;
   final double radius;
   final VoidCallback? onLongPress;
-  final VoidCallback? onSecondaryTap;
+  final ValueChanged<Offset>? onSecondaryTap;
 
   @override
   State<M3ECoverCard> createState() => _M3ECoverCardState();
@@ -87,7 +87,7 @@ class _M3ECoverCardState extends State<M3ECoverCard> {
               onLongPress: widget.onLongPress,
               onSecondaryTapUp: widget.onSecondaryTap == null
                   ? null
-                  : (_) => widget.onSecondaryTap!(),
+                  : (d) => widget.onSecondaryTap!(d.globalPosition),
               child: Listener(
                 onPointerDown: (_) => setState(() => _down = true),
                 onPointerUp: (_) => setState(() => _down = false),

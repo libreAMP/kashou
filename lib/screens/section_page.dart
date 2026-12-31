@@ -14,7 +14,9 @@ import '../widgets/collection_header.dart';
 import '../widgets/m3e_cover_card.dart';
 import '../widgets/morph_shape.dart';
 import '../widgets/now_playing_bars.dart';
+import '../widgets/song_columns.dart';
 import '../widgets/square_art.dart';
+import '../widgets/track_list_item.dart';
 import '../widgets/section_header.dart';
 import '../widgets/stream_song_row.dart';
 import '../widgets/page_mini_player.dart';
@@ -480,6 +482,36 @@ class _SectionPageState extends State<SectionPage> {
   }
 
   Widget _buildEnhancedList() {
+    final songs = [
+      for (final item in _filteredItems)
+        if (item['playlistId'] == null && item['type'] != 'artist')
+          _trackFor(item),
+    ];
+    final columns = songs.length == _filteredItems.length
+        ? songColumns(context, songs)
+        : null;
+    if (columns != null) {
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SongHeader(columns: columns, numbered: true),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              itemCount: songs.length,
+              itemBuilder: (context, i) => TrackListItem(
+                track: songs[i],
+                index: i + 1,
+                playlist: songs,
+                columns: columns,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: _filteredItems.length,
@@ -639,7 +671,8 @@ class _SectionPageState extends State<SectionPage> {
         onLongPress:
             song ? () => showTrackOptionsSheet(context, _trackFor(item)) : null,
         onSecondaryTap: song && isDesktop
-            ? () => showTrackOptionsSheet(context, _trackFor(item))
+            ? (at) =>
+                showTrackOptionsSheet(context, _trackFor(item), anchor: at)
             : null,
       );
     }

@@ -451,8 +451,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         borderRadius: BorderRadius.circular(rLg),
         onTap: () => _playTrack(context, index),
         onLongPress: () => _showTrackOptions(context, track),
-        onSecondaryTap:
-            isDesktop ? () => _showTrackOptions(context, track) : null,
+        onSecondaryTapUp: isDesktop
+            ? (d) => _showTrackOptions(context, track, d.globalPosition)
+            : null,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
           child: Row(
@@ -653,8 +654,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
     ];
   }
 
-  void _showTrackOptions(BuildContext context, Track track) {
+  void _showTrackOptions(BuildContext context, Track track, [Offset? at]) {
     showTrackOptionsSheet(context, track,
+        anchor: at,
         playlistId: widget.type == CollectionType.playlist
             ? widget.playlist?.id
             : null);

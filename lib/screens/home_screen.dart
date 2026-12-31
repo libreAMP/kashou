@@ -613,8 +613,9 @@ class HomeScreen extends StatelessWidget {
           audio.playTrack(track);
         }
       },
-      onSecondaryTap:
-          isDesktop ? () => showTrackOptionsSheet(context, track) : null,
+      onSecondaryTap: isDesktop
+          ? (at) => showTrackOptionsSheet(context, track, anchor: at)
+          : null,
     );
   }
 
