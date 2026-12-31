@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/platform.dart';
 
 // most saturated pixel makes a livelier seed than a plain average
 Future<Color?> dominantColor(Uint8List bytes) async {
@@ -49,7 +50,8 @@ class ThemeProvider extends ChangeNotifier {
 
   AppAppearance get appearance => _appearance;
   ThemeMode get themeMode => _themeMode;
-  bool get pureBlack => _pureBlack ?? _appearance == AppAppearance.liquidGlass;
+  bool get pureBlack =>
+      _pureBlack ?? (_appearance == AppAppearance.liquidGlass && !isDesktop);
   bool get reduceAnimations => _reduceAnimations;
   bool get useMaterialYou => _themeSource == 'system';
   String get themeSource => _themeSource;

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/platform.dart';
 
@@ -70,7 +72,7 @@ class AppScaffold extends StatelessWidget {
             ),
             appBar: glassAppBar,
             bottomBar: bottomNavigationBar,
-            background: const _LiquidGlassBackground(),
+            background: const ArtWash(),
             backgroundColor:
                 backgroundColor ?? Theme.of(context).colorScheme.surface,
             statusBarStyle: GlassStatusBarStyle.auto,
@@ -95,11 +97,33 @@ class _AppScaffoldScope extends InheritedWidget {
   bool updateShouldNotify(_AppScaffoldScope oldWidget) => false;
 }
 
-class _LiquidGlassBackground extends StatelessWidget {
-  const _LiquidGlassBackground();
+class ArtWash extends StatelessWidget {
+  const ArtWash({super.key, this.child});
+
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(color: Theme.of(context).colorScheme.surface);
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    final seed = isDesktop
+        ? context.select<ThemeProvider?, Color?>((t) => t?.artSeed)
+        : null;
+    final dark = theme.brightness == Brightness.dark;
+    final tint = seed == null || surface == Colors.black
+        ? surface
+        : Color.alphaBlend(seed.withValues(alpha: dark ? 0.16 : 0.12), surface);
+    return AnimatedContainer(
+      duration: EMotion.slow,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.65],
+          colors: [tint, surface],
+        ),
+      ),
+      child: child ?? const SizedBox.expand(),
+    );
   }
 }

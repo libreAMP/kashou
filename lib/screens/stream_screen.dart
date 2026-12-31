@@ -38,6 +38,7 @@ import 'mood_category_screen.dart';
 import 'section_page.dart';
 import 'youtube_history_screen.dart';
 import '../widgets/section_header.dart';
+import '../widgets/feature_card.dart';
 import '../widgets/shelf_row.dart';
 import '../widgets/tv_spot.dart';
 import '../widgets/empty_shape.dart';
@@ -169,6 +170,8 @@ class _StreamScreenState extends State<StreamScreen>
     super.dispose();
   }
 
+  String? _featured;
+
   Future<void> _loadDiscover({bool refresh = false}) async {
     if (!refresh) {
       setState(() {
@@ -181,6 +184,7 @@ class _StreamScreenState extends State<StreamScreen>
       final audioProvider = Provider.of<AudioProvider>(context, listen: false);
       if (refresh) {
         YtMusicService.clearCache();
+        _featured = null;
       }
       final results = await Future.wait([
         _ytm.getHomeShelves(),
@@ -277,6 +281,43 @@ class _StreamScreenState extends State<StreamScreen>
       'album' => _ytm.getAlbumSongs(id),
       _ => _ytm.getPlaylistSongs(id),
     };
+  }
+
+  Future<void> _playPlaylist(Map<String, dynamic> playlist,
+      {bool shuffle = false}) async {
+    final songs = List.of(await _songsIn(playlist));
+    if (!mounted) return;
+    if (songs.isEmpty) return showToast('Couldnt load that playlist');
+    if (shuffle) songs.shuffle();
+    _playQuickPicks(songs);
+  }
+
+  Widget _buildFeature(List<Map<String, dynamic>> shelves) {
+    final picks = [
+      for (final shelf in shelves)
+        if (shelf['kind'] != 'songs' && shelf['kind'] != 'artists')
+          for (final item in (shelf['items'] as List)
+              .cast<Map<String, dynamic>>()
+              .where((it) => it['playlistId'] != null && it['type'] != 'artist')
+              .take(3))
+            (shelf['title'] as String? ?? 'For you', item),
+    ];
+    if (picks.isEmpty) return const SizedBox.shrink();
+    final (kicker, item) = picks.firstWhere(
+        (p) => p.$2['playlistId'] == _featured,
+        orElse: () => picks[math.Random().nextInt(picks.length)]);
+    _featured = item['playlistId'] as String;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      child: FeatureCard(
+        kicker: kicker,
+        title: item['title'] as String? ?? '',
+        subtitle: item['subtitle'] as String?,
+        thumbnail: item['thumbnail'] as String?,
+        onOpen: () => _openPlaylist(item),
+        onPlay: ({required shuffle}) => _playPlaylist(item, shuffle: shuffle),
+      ),
+    );
   }
 
   void _openPlaylist(Map<String, dynamic> playlist) {
@@ -870,6 +911,8 @@ class _StreamScreenState extends State<StreamScreen>
           builder: (context, rec, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (isDesktop)
+                _buildFeature([...rec.tasteShelves, ..._homeShelves]),
               AnimatedSwitcher(
                 duration: EMotion.medium,
                 switchInCurve: Curves.easeOutCubic,

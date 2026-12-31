@@ -308,6 +308,17 @@ class KashouApp extends StatelessWidget {
                   );
                 }
 
+                if (themeProvider.appearance == AppAppearance.liquidGlass &&
+                    isDesktop) {
+                  darkColorScheme = darkColorScheme.copyWith(
+                    surface: const Color(0xFF161618),
+                    surfaceContainerLow: const Color(0xFF1C1C1E),
+                    surfaceContainer: const Color(0xFF222224),
+                    surfaceContainerHigh: const Color(0xFF2A2A2C),
+                    surfaceContainerHighest: const Color(0xFF363638),
+                  );
+                }
+
                 if (themeProvider.pureBlack) {
                   darkColorScheme = darkColorScheme.copyWith(
                     surface: Colors.black,
@@ -461,7 +472,9 @@ class _ArtSeedWatcherState extends State<_ArtSeedWatcher> {
     final art = context
         .select<AudioProvider, Uint8List?>((p) => p.currentTrack?.albumArt);
     final source = context.select<ThemeProvider, String>((p) => p.themeSource);
-    if (source == 'art' && art != null && !identical(art, _last)) {
+    if ((source == 'art' || isDesktop) &&
+        art != null &&
+        !identical(art, _last)) {
       _last = art;
       _compute(art);
     }
@@ -828,7 +841,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                     child: Row(
                       textDirection: TextDirection.rtl,
                       children: [
-                        Expanded(child: page),
+                        Expanded(child: ArtWash(child: page)),
                         rail,
                       ],
                     ),
