@@ -45,6 +45,7 @@ import '../utils/app_messenger.dart';
 import '../utils/platform.dart';
 import 'artist_screen.dart';
 import '../widgets/app_sheet.dart';
+import '../widgets/audio_path_sheet.dart';
 import '../widgets/app_icon.dart';
 
 class NowPlayingScreen extends StatefulWidget {
@@ -1765,25 +1766,29 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               ),
             ),
             Expanded(
-              child: Center(
-                child: Container(
-                  padding: usesLiquidGlass(context)
-                      ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
-                      : EdgeInsets.zero,
-                  decoration: BoxDecoration(
-                    color: usesLiquidGlass(context)
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : null,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    _trackSourceLabel(audio.currentTrack),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: timeColor,
-                      fontWeight: FontWeight.w600,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _showAudioPath(context),
+                child: Center(
+                  child: Container(
+                    padding: usesLiquidGlass(context)
+                        ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+                        : EdgeInsets.zero,
+                    decoration: BoxDecoration(
+                      color: usesLiquidGlass(context)
+                          ? Colors.white.withValues(alpha: 0.14)
+                          : null,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      _trackSourceLabel(audio.currentTrack),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: timeColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -2209,6 +2214,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       ),
     );
   }
+
+  void _showAudioPath(BuildContext context) =>
+      showAudioPath(context, onEqualizer: () => _showEqualizerSheet(context));
 
   void _showEqualizerSheet(BuildContext context) {
     if (isDesktop) {
@@ -2727,6 +2735,14 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                           onTap: () {
                             Navigator.pop(sheetContext);
                             _openArtist(current);
+                          },
+                        ),
+                        SheetTile(
+                          leading: const AppIcon(Icons.route_rounded),
+                          title: const Text('Audio path'),
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            _showAudioPath(rootContext);
                           },
                         ),
                         SheetTile(
