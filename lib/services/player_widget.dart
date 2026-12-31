@@ -17,7 +17,7 @@ class PlayerWidget {
   Uint8List? _art;
 
   void attach(AudioProvider audio) {
-    if (!Platform.isAndroid) return;
+    if (!Platform.isAndroid && !Platform.isIOS) return;
     _channel.setMethodCallHandler(
         (call) => MediaLibrary.instance.press(call.method));
     audio.addListener(() {

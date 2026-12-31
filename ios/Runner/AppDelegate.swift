@@ -15,6 +15,12 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     Siri.attach(engineBridge.applicationRegistrar.messenger())
     Waveform.attach(engineBridge.applicationRegistrar.messenger())
+    PlayerWidget.attach(engineBridge.applicationRegistrar.messenger())
+  }
+
+  override func applicationWillTerminate(_ application: UIApplication) {
+    PlayerWidget.stop()
+    super.applicationWillTerminate(application)
   }
 
   override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
