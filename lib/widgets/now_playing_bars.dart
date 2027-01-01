@@ -58,14 +58,16 @@ class _NowPlayingBarsState extends State<NowPlayingBars>
         painter: _BarsPainter(0, color, playing: false),
       );
     }
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => CustomPaint(
-        size: size,
-        painter: _BarsPainter(
-          _controller.value,
-          color,
-          playing: widget.playing,
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) => CustomPaint(
+          size: size,
+          painter: _BarsPainter(
+            _controller.value,
+            color,
+            playing: widget.playing,
+          ),
         ),
       ),
     );

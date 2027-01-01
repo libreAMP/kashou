@@ -71,3 +71,11 @@ class PolygonBorder extends ShapeBorder {
   @override
   ShapeBorder scale(double t) => this;
 }
+
+ShapeBorder? plainBorder(RoundedPolygon from, double size, double t) {
+  if (t != 0) return null;
+  if (from == MaterialShapes.circle) return const CircleBorder();
+  if (from != MaterialShapes.square) return null;
+  return RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(size * 0.3));
+}

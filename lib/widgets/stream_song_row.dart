@@ -191,8 +191,9 @@ class MorphArt extends StatelessWidget {
               duration: EMotion.medium,
               child: ColoredBox(
                 color: scheme.primary.withValues(alpha: 0.55),
-                child: const Center(
-                  child: NowPlayingBars(color: Colors.white, size: 18),
+                child: Center(
+                  child: NowPlayingBars(
+                      playing: playing, color: Colors.white, size: 18),
                 ),
               ),
             ),

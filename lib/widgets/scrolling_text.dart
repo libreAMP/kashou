@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 class ScrollingText extends StatefulWidget {
-  const ScrollingText({super.key, required this.text, this.style});
+  const ScrollingText(
+      {super.key, required this.text, this.style, this.rounds = 3});
 
   final String text;
+  final int? rounds;
   final TextStyle? style;
 
   @override
@@ -45,7 +47,9 @@ class _ScrollingTextState extends State<ScrollingText> {
   }
 
   Future<void> _loop() async {
-    while (mounted && _looping && _controller.hasClients) {
+    for (var i = 0;
+        mounted && _looping && _controller.hasClients && i != widget.rounds;
+        i++) {
       final extent = _controller.position.maxScrollExtent;
       if (extent <= 0) break;
       await _controller.animateTo(

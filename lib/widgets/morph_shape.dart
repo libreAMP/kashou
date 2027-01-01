@@ -102,28 +102,30 @@ class _MorphShapeState extends State<MorphShape>
       duration: EMotion.medium,
       curve: EMotion.spring,
       builder: (context, v, _) {
-        final shape = PolygonBorder(widget.from, to: widget.to, t: v);
+        final shape = plainBorder(widget.from, widget.size, v) ??
+            PolygonBorder(widget.from, to: widget.to, t: v);
         return SizedBox.square(
           dimension: widget.size,
           child: Stack(
             children: [
-              Positioned.fill(
-                child: RepaintBoundary(
-                  child: RotationTransition(
-                    turns: _spin,
-                    child: Material(
-                      // material would tween the shape itself and hold the old one
-                      animationDuration: Duration.zero,
-                      color: widget.color ?? Colors.transparent,
-                      shape: shape,
-                      clipBehavior: Clip.antiAlias,
-                      child: widget.onTap == null
-                          ? null
-                          : InkWell(customBorder: shape, onTap: widget.onTap),
+              if (widget.color != null || widget.onTap != null)
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: RotationTransition(
+                      turns: _spin,
+                      child: Material(
+                        // material would tween the shape itself and hold the old one
+                        animationDuration: Duration.zero,
+                        color: widget.color ?? Colors.transparent,
+                        shape: shape,
+                        clipBehavior: Clip.antiAlias,
+                        child: widget.onTap == null
+                            ? null
+                            : InkWell(customBorder: shape, onTap: widget.onTap),
+                      ),
                     ),
                   ),
                 ),
-              ),
               if (widget.child != null)
                 Positioned.fill(
                   child: IgnorePointer(

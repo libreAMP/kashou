@@ -67,6 +67,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.getSize(find.text(long)), before);
     }
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.binding.transientCallbackCount, 0);
     await tester.pumpWidget(const SizedBox());
   });
 }

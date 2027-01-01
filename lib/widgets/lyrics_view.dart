@@ -37,6 +37,7 @@ class _LyricsViewState extends State<LyricsView>
   final _now = ValueNotifier(Duration.zero);
   late final Ticker _ticker = createTicker((_) => _sync());
   Timer? _browse;
+  Timer? _clock;
   bool _browsing = false;
   int _active = -1;
 
@@ -59,14 +60,21 @@ class _LyricsViewState extends State<LyricsView>
   @override
   void dispose() {
     _browse?.cancel();
+    _clock?.cancel();
     _ticker.dispose();
     _now.dispose();
     super.dispose();
   }
 
   void _run() {
-    if (widget.playing && !_ticker.isActive) _ticker.start();
-    if (!widget.playing) _ticker.stop();
+    final sweeps = widget.lyrics?.lines.any((l) => l.words.isNotEmpty) ?? false;
+    _clock?.cancel();
+    if (!widget.playing || !sweeps) _ticker.stop();
+    if (widget.playing && sweeps && !_ticker.isActive) _ticker.start();
+    if (widget.playing && !sweeps) {
+      _clock =
+          Timer.periodic(const Duration(milliseconds: 100), (_) => _sync());
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync();
     });
