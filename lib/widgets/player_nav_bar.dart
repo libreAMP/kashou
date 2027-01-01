@@ -215,7 +215,8 @@ class _PlayerNavBarState extends State<PlayerNavBar>
     );
     return MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,
-        child: Padding(
+        child: BackdropGroup(
+            child: Padding(
           padding: EdgeInsets.only(bottom: bottom + 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -244,7 +245,7 @@ class _PlayerNavBarState extends State<PlayerNavBar>
               ),
             ],
           ),
-        ));
+        )));
   }
 }
 

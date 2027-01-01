@@ -1,10 +1,10 @@
-import 'dart:ui' as ui;
-
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/radii.dart';
 import 'app_icon.dart';
+import 'blurred_art.dart';
 import 'square_art.dart';
 
 class FeatureCard extends StatefulWidget {
@@ -58,17 +58,12 @@ class _FeatureCardState extends State<FeatureCard> {
             fit: StackFit.expand,
             children: [
               const ColoredBox(color: Color(0xFF1C1C1E)),
-              RepaintBoundary(
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(
-                      sigmaX: 40, sigmaY: 40, tileMode: TileMode.clamp),
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    child:
-                        SquareArt(url: widget.thumbnail, size: 200, radius: 0),
-                  ),
+              if (widget.thumbnail case final thumb?)
+                BlurredArt(
+                  image: CachedNetworkImageProvider(thumb),
+                  sigma: 40,
+                  tileMode: TileMode.clamp,
                 ),
-              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

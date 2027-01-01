@@ -121,6 +121,7 @@ class _ArtistCardState extends State<ArtistCard> {
                         ? CachedNetworkImage(
                             imageUrl: _thumbUrl!,
                             fit: BoxFit.cover,
+                            memCacheHeight: decodeHeight(context, c.maxWidth),
                             fadeInDuration: const Duration(milliseconds: 200),
                             fadeOutDuration: Duration.zero,
                             placeholderFadeInDuration: Duration.zero,
@@ -190,6 +191,7 @@ class _ArtistCardState extends State<ArtistCard> {
             ? CachedNetworkImage(
                 imageUrl: _thumbUrl!,
                 fit: BoxFit.cover,
+                memCacheHeight: decodeHeight(context, 136),
                 errorWidget: (_, __, ___) => _fallbackLetter(scheme),
               )
             : _fallbackLetter(scheme),

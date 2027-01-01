@@ -48,7 +48,7 @@ class ArtCard extends StatelessWidget {
     final base = width ?? ArtCard.defaultWidth;
     final cardWidth = (!isDesktop && !isTv && emphasized) ? base * 1.18 : base;
     return M3ECoverCard(
-      art: SquareArt(url: thumbnail, radius: 0),
+      art: SquareArt(url: thumbnail, decodeSize: cardWidth, radius: 0),
       title: title,
       subtitle: subtitle,
       onTap: onTap,

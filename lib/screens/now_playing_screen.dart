@@ -16,7 +16,6 @@ import '../theme/radii.dart';
 import '../widgets/dock_player.dart';
 import '../widgets/equalizer_widget.dart';
 import 'metadata_editor_screen.dart';
-import 'dart:ui';
 import '../services/download_manager.dart';
 import '../services/waveform.dart';
 import '../services/equalizer.dart';
@@ -29,6 +28,7 @@ import '../providers/settings_provider.dart';
 import '../utils/hero_transitions.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adaptive_controls.dart';
+import '../widgets/blurred_art.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/lyric_peek.dart';
 import '../widgets/lyrics_view.dart';
@@ -37,7 +37,7 @@ import '../widgets/pressable.dart';
 import '../widgets/scrolling_text.dart';
 import '../widgets/sheet_handle.dart';
 import '../widgets/queue_sheet.dart';
-import '../widgets/square_art.dart' show bigThumb;
+import '../widgets/square_art.dart' show bigThumb, decodeHeight;
 import '../widgets/squiggly_slider.dart';
 import '../widgets/wave_seek_bar.dart';
 import '../widgets/track_info_sheet.dart';
@@ -133,10 +133,12 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final scheme = Theme.of(context).colorScheme;
     final fallback =
         AppIcon(Icons.music_note, size: 16, color: scheme.onSurfaceVariant);
+    final height = decodeHeight(context, 28);
     if (track.albumArt != null) {
       return Image.memory(
         track.albumArt!,
         fit: BoxFit.cover,
+        cacheHeight: height,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallback,
       );
@@ -145,6 +147,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return CachedNetworkImage(
         imageUrl: _bigThumb(track)!,
         fit: BoxFit.cover,
+        memCacheHeight: height,
         errorWidget: (_, __, ___) => fallback,
       );
     }
@@ -153,6 +156,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return CachedNetworkImage(
         imageUrl: 'https://i.ytimg.com/vi/$id/mqdefault.jpg',
         fit: BoxFit.cover,
+        memCacheHeight: height,
         errorWidget: (_, __, ___) => fallback,
       );
     }
@@ -1015,6 +1019,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     final String? videoId = _extractYouTubeId(track.sourceUrl ?? track.path);
 
     final online = videoId != null;
+    final height = isMobile
+        ? decodeHeight(context, MediaQuery.sizeOf(context).shortestSide)
+        : null;
 
     Widget lowArt() {
       if (online) {
@@ -1031,7 +1038,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           track.albumArt!,
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          cacheWidth: 1200,
+          cacheHeight: height ?? 1200,
           filterQuality: FilterQuality.medium,
         );
       }
@@ -1042,6 +1049,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return CachedNetworkImage(
         imageUrl: _bigThumb(track)!,
         fit: BoxFit.cover,
+        memCacheHeight: height,
         placeholder: (_, __) => buildFallback(),
         errorWidget: (_, __, ___) => lowArt(),
       );
@@ -1051,6 +1059,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       return CachedNetworkImage(
         imageUrl: 'https://i.ytimg.com/vi/$videoId/maxresdefault.jpg',
         fit: BoxFit.cover,
+        memCacheHeight: height,
         placeholder: (_, __) => lowArt(),
         errorWidget: (_, __, ___) => lowArt(),
       );
@@ -1190,10 +1199,15 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     _seekBy(context, _seekBack ? -5 : 5);
   }
 
-  Widget _ambientArt(Track track, String? youtubeThumbnailUrl,
-      {required int? cacheWidth, required BoxFit fit}) {
+  ImageProvider? _backdropImage(Track track) {
+    if (track.albumArt != null) return MemoryImage(track.albumArt!);
+    final url = _buildYoutubeThumbnailUrl(track) ?? _bigThumb(track);
+    return url == null ? null : CachedNetworkImageProvider(url);
+  }
+
+  Widget _fallbackGradient() {
     final colorScheme = Theme.of(context).colorScheme;
-    final fallbackGradient = DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -1207,48 +1221,23 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
         ),
       ),
     );
-
-    if (track.albumArt != null) {
-      return Image.memory(
-        track.albumArt!,
-        fit: fit,
-        cacheWidth: cacheWidth,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => fallbackGradient,
-      );
-    } else if (_bigThumb(track) != null) {
-      return Image.network(
-        _bigThumb(track)!,
-        fit: fit,
-        cacheWidth: cacheWidth,
-        frameBuilder: (context, child, frame, wasSync) =>
-            frame != null || wasSync ? child : fallbackGradient,
-        errorBuilder: (_, __, ___) => fallbackGradient,
-      );
-    } else if (youtubeThumbnailUrl != null) {
-      return Image.network(
-        youtubeThumbnailUrl,
-        fit: fit,
-        frameBuilder: (context, child, frame, wasSync) =>
-            frame != null || wasSync ? child : fallbackGradient,
-        errorBuilder: (_, __, ___) => fallbackGradient,
-      );
-    }
-    return fallbackGradient;
   }
 
   Widget _buildGlassBackdrop(Track track) {
+    final image = _backdropImage(track);
     return Stack(
       fit: StackFit.expand,
       children: [
         Transform.scale(
           scale: 1.6,
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(
-                sigmaX: 70, sigmaY: 70, tileMode: TileMode.mirror),
-            child: _ambientArt(track, _buildYoutubeThumbnailUrl(track),
-                cacheWidth: 200, fit: BoxFit.cover),
-          ),
+          child: image == null
+              ? _fallbackGradient()
+              : BlurredArt(
+                  image: image,
+                  sigma: 70,
+                  tileMode: TileMode.mirror,
+                  placeholder: _fallbackGradient(),
+                ),
         ),
         const DecoratedBox(
           decoration: BoxDecoration(
@@ -1303,23 +1292,6 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
 
   Widget _buildAmbientBackground(BuildContext context, Track track) {
     final colorScheme = Theme.of(context).colorScheme;
-    final String? youtubeThumbnailUrl = _buildYoutubeThumbnailUrl(track);
-
-    Widget fallbackGradient = Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colorScheme.primaryContainer.withValues(alpha: 0.3),
-            colorScheme.surface,
-            colorScheme.tertiaryContainer.withValues(alpha: 0.2),
-          ],
-          stops: const [0.0, 0.5, 1.0],
-        ),
-      ),
-    );
-
     final scrim = Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -1335,33 +1307,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
       ),
     );
 
-    Widget? art;
-    if (track.albumArt != null) {
-      art = Image.memory(
-        track.albumArt!,
-        fit: BoxFit.cover,
-        cacheWidth: 160,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => fallbackGradient,
-      );
-    } else if (youtubeThumbnailUrl != null) {
-      art = Image.network(
-        youtubeThumbnailUrl,
-        fit: BoxFit.cover,
-        cacheWidth: 160,
-        frameBuilder: (context, child, frame, wasSync) =>
-            frame != null || wasSync ? child : fallbackGradient,
-        errorBuilder: (_, __, ___) => fallbackGradient,
-      );
-    }
-    if (art == null) return fallbackGradient;
+    final image = _backdropImage(track);
+    if (image == null) return _fallbackGradient();
     return Stack(
       fit: StackFit.expand,
       children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(
-              sigmaX: 48, sigmaY: 48, tileMode: TileMode.decal),
-          child: art,
+        BlurredArt(
+          image: image,
+          sigma: 48,
+          tileMode: TileMode.decal,
+          placeholder: _fallbackGradient(),
         ),
         scrim,
       ],
@@ -1380,6 +1335,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ScrollingText(
+                rounds: null,
                 text: track.title,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w800,
@@ -1472,6 +1428,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ScrollingText(
+                  rounds: null,
                   text: track.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,

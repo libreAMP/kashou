@@ -1,8 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/blurred_art.dart';
 import 'package:material_new_shapes/material_new_shapes.dart';
 import 'package:provider/provider.dart';
-import 'dart:ui';
 import '../models/album.dart';
 import '../models/playlist.dart';
 import '../models/track.dart';
@@ -286,9 +287,15 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         // Blurred background
         if (_artwork != null)
           ClipRect(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-              child: _buildArtwork(fullSize: true, opacity: 0.3),
+            child: Opacity(
+              opacity: 0.3,
+              child: BlurredArt(
+                image: _artwork is String
+                    ? CachedNetworkImageProvider(_artwork)
+                    : MemoryImage(_artwork) as ImageProvider,
+                sigma: 20,
+                tileMode: TileMode.decal,
+              ),
             ),
           ),
 

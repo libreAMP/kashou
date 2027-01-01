@@ -21,6 +21,7 @@ import '../models/track.dart';
 import 'app_sheet.dart';
 import 'app_icon.dart';
 import 'm3e_progress.dart';
+import 'square_art.dart' show decodeHeight;
 
 class MiniPlayer extends StatefulWidget {
   final VoidCallback onTap;
@@ -240,7 +241,7 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
                           child: SizedBox(
                             width: 46,
                             height: 46,
-                            child: _miniArt(track, colorScheme),
+                            child: _miniArt(context, track, colorScheme),
                           ),
                         ),
                       ),
@@ -679,11 +680,13 @@ class _MiniPlayerState extends State<MiniPlayer> with TickerProviderStateMixin {
   }
 }
 
-Widget _miniArt(Track track, ColorScheme colorScheme) {
+Widget _miniArt(BuildContext context, Track track, ColorScheme colorScheme) {
+  final height = decodeHeight(context, 46);
   if (track.albumArt != null) {
     return Image.memory(
       track.albumArt!,
       fit: BoxFit.cover,
+      cacheHeight: height,
       gaplessPlayback: true,
       errorBuilder: (_, __, ___) => _artFallback(colorScheme),
     );
@@ -693,6 +696,7 @@ Widget _miniArt(Track track, ColorScheme colorScheme) {
   return CachedNetworkImage(
     imageUrl: thumb,
     fit: BoxFit.cover,
+    memCacheHeight: height,
     fadeInDuration: const Duration(milliseconds: 200),
     fadeOutDuration: Duration.zero,
     placeholderFadeInDuration: Duration.zero,

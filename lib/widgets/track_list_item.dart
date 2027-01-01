@@ -230,6 +230,7 @@ class _TrackListItemState extends State<TrackListItem> {
         child: SquareArt(
           bytes: widget.track.albumArt,
           url: widget.track.thumbnailUrl ?? widget.track.artUrl,
+          decodeSize: 60,
           radius: 0,
         ),
       ),

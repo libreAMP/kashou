@@ -59,7 +59,7 @@ class GlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         child: blur == 0
             ? fill
-            : BackdropFilter(
+            : BackdropFilter.grouped(
                 filter: dark
                     ? blurred
                     : ui.ImageFilter.compose(outer: _vivid, inner: blurred),

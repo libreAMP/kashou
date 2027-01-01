@@ -271,6 +271,7 @@ class _YoutubeHistoryScreenState extends State<YoutubeHistoryScreen> {
         child: Image.memory(
           art,
           fit: BoxFit.cover,
+          cacheHeight: decodeHeight(context, 52),
           gaplessPlayback: true,
           errorBuilder: (_, __, ___) =>
               AppIcon(Icons.music_note, color: colorScheme.onSurfaceVariant),

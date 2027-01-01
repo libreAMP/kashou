@@ -3,6 +3,7 @@ import '../widgets/app_search_field.dart';
 import '../widgets/player_nav_bar.dart';
 import 'package:flutter/material.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/square_art.dart' show decodeHeight;
 import 'package:provider/provider.dart';
 import '../providers/library_provider.dart';
 import '../providers/audio_provider.dart';
@@ -590,6 +591,7 @@ class HomeScreen extends StatelessWidget {
           ? Image.memory(
               track.albumArt!,
               fit: BoxFit.cover,
+              cacheHeight: decodeHeight(context, _cardWidth),
               gaplessPlayback: true,
               errorBuilder: (_, __, ___) => fallback(),
             )
