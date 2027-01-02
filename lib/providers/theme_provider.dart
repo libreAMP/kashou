@@ -131,6 +131,7 @@ class ThemeProvider extends ChangeNotifier {
   }
 
   void setArtSeed(Color? color) {
+    if (color == _artSeed) return;
     _artSeed = color;
     notifyListeners();
   }

@@ -16,8 +16,6 @@ class YoutubeService {
 
   static const Duration _streamExpiration = Duration(hours: 6);
 
-  Future<void> initialize() async {}
-
   Future<YoutubeStreamInfo?> fetchStreams(
     String videoId, {
     bool forceRefresh = false,

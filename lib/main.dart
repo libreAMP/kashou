@@ -37,7 +37,6 @@ import 'providers/theme_provider.dart';
 import 'providers/library_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/recommendation_provider.dart';
-import 'services/youtube/youtube_service.dart';
 import 'services/ytmusic_service.dart';
 import 'services/cast_service.dart';
 import 'screens/splash_screen.dart';
@@ -129,13 +128,9 @@ void main() async {
       tvDetected = await channel.invokeMethod<bool>('isTv') ?? false;
     } catch (_) {}
     if (!tvDetected) {
-      try {
-        await FlutterDisplayMode.setHighRefreshRate();
-      } catch (_) {}
+      FlutterDisplayMode.setHighRefreshRate().ignore();
     }
   }
-
-  await YoutubeService.instance.initialize();
 
   // chromecast only exists on mobile
   if (Platform.isIOS || Platform.isAndroid) {
@@ -169,7 +164,7 @@ void main() async {
     );
   }
 
-  await LiquidGlassWidgets.initialize();
+  LiquidGlassWidgets.initialize().ignore();
   runApp(
     LiquidGlassWidgets.wrap(
       adaptiveQuality: false,
@@ -427,7 +422,8 @@ class KashouApp extends StatelessWidget {
                       child: TvFocusRing(child: WindowDrag(child: child!)),
                     );
                   },
-                  themeAnimationDuration: const Duration(milliseconds: 900),
+                  themeAnimationDuration:
+                      Duration(milliseconds: isMobile ? 300 : 900),
                   themeAnimationCurve: Curves.easeInOutCubic,
                   theme: buildKashouTheme(
                     lightColorScheme,
@@ -504,6 +500,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   bool _showMiniPlayer = true;
   late final AnimationController _sheetController;
   bool _sheetOpen = false;
+  bool _covered = false;
+  final _visited = <int>{};
   bool get _isSheetOpen => _sheetOpen;
   final _rail = FocusNode();
 
@@ -523,7 +521,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     // root PopScope reads this field
     _sheetController.addListener(() {
       final open = _sheetController.value > 0.05;
-      if (open != _sheetOpen) setState(() => _sheetOpen = open);
+      final covered = _sheetController.value == 1;
+      if (open == _sheetOpen && covered == _covered) return;
+      setState(() {
+        _sheetOpen = open;
+        _covered = covered;
+      });
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final audioProvider = Provider.of<AudioProvider>(context, listen: false);
@@ -793,6 +796,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   Widget build(BuildContext context) {
     final hasTrack =
         context.select<AudioProvider, bool>((a) => a.currentTrack != null);
+    _visited.add(_selectedIndex);
     final body = IndexedStack(
       index: _selectedIndex,
       children: [
@@ -801,7 +805,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             opacity: i == _selectedIndex ? 1 : 0,
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeInOut,
-            child: _screens[i],
+            child: TickerMode(
+              enabled: i == _selectedIndex,
+              child:
+                  _visited.contains(i) ? _screens[i] : const SizedBox.expand(),
+            ),
           ),
       ],
     );
@@ -942,10 +950,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           toastGap: hasTrack ? 156 : 82,
           body: Stack(
             children: [
-              body,
+              Offstage(
+                offstage: _covered,
+                child: TickerMode(enabled: !_covered, child: body),
+              ),
               AnimatedBuilder(
                 animation: _sheetController,
-                builder: (context, _) {
+                child: NowPlayingScreen(
+                  onCollapse: _collapseNowPlaying,
+                  onCollapseDragUpdate: _dragPlayer,
+                  onCollapseDragEnd: _onNowPlayingCollapseDragEnd,
+                ),
+                builder: (context, player) {
                   final t = _sheetController.value;
                   if (t == 0) return const SizedBox.shrink();
                   final mq = MediaQuery.of(context);
@@ -957,11 +973,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                         child: SizedBox(
                           height: screenHeight,
                           width: mq.size.width,
-                          child: NowPlayingScreen(
-                            onCollapse: _collapseNowPlaying,
-                            onCollapseDragUpdate: _dragPlayer,
-                            onCollapseDragEnd: _onNowPlayingCollapseDragEnd,
-                          ),
+                          child: player,
                         ),
                       ),
                     ),

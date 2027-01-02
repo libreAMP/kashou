@@ -911,6 +911,7 @@ class _StreamScreenState extends State<StreamScreen>
           onRetry: _loadDiscover);
     }
 
+    final rec = context.watch<RecommendationProvider>();
     final bottom = _bottomInset(context);
     return M3ERefresh(
       onRefresh: () => _loadDiscover(refresh: true),
@@ -927,44 +928,38 @@ class _StreamScreenState extends State<StreamScreen>
                   ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
             ),
           ),
-        Consumer<RecommendationProvider>(
-          builder: (context, rec, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isDesktop)
-                _buildFeature([...rec.tasteShelves, ..._homeShelves]),
-              AnimatedSwitcher(
-                duration: EMotion.medium,
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: rec.recommendations.isEmpty && rec.isLoading
-                    ? const KeyedSubtree(
-                        key: ValueKey('quick_picks_skeleton'),
-                        child: _QuickPicksSkeleton(),
-                      )
-                    : (rec.recommendations.isNotEmpty
-                        ? KeyedSubtree(
-                            key: const ValueKey('quick_picks_content'),
-                            child: _buildQuickPicks({
-                              'title': 'Quick picks',
-                              'items': rec.recommendations,
-                            }),
-                          )
-                        : const SizedBox.shrink(
-                            key: ValueKey('quick_picks_empty'))),
-              ),
-              if (rec.relatedVideos.isNotEmpty)
-                _buildRecCarousel(
-                    'More like what you played', rec.relatedVideos),
-              for (final shelf in rec.tasteShelves) _buildPlaylistShelf(shelf),
-              for (final (i, shelf) in RecommendationProvider.rankShelves(
-                      _homeShelves, rec.topArtists)
-                  .indexed)
-                if (shelf['title'] != 'Quick picks')
-                  FadeRise(index: i, child: _buildPlaylistShelf(shelf)),
-            ],
-          ),
-        ),
+        if (isDesktop) _buildFeature([...rec.tasteShelves, ..._homeShelves]),
+        _Kept(
+            child: AnimatedSwitcher(
+          duration: EMotion.medium,
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: rec.recommendations.isEmpty && rec.isLoading
+              ? const KeyedSubtree(
+                  key: ValueKey('quick_picks_skeleton'),
+                  child: _QuickPicksSkeleton(),
+                )
+              : (rec.recommendations.isNotEmpty
+                  ? KeyedSubtree(
+                      key: const ValueKey('quick_picks_content'),
+                      child: _buildQuickPicks({
+                        'title': 'Quick picks',
+                        'items': rec.recommendations,
+                      }),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('quick_picks_empty'))),
+        )),
+        if (rec.relatedVideos.isNotEmpty)
+          _Kept(
+              child: _buildRecCarousel(
+                  'More like what you played', rec.relatedVideos)),
+        for (final shelf in rec.tasteShelves)
+          _Kept(child: _buildPlaylistShelf(shelf)),
+        for (final (i, shelf)
+            in RecommendationProvider.rankShelves(_homeShelves, rec.topArtists)
+                .indexed)
+          if (shelf['title'] != 'Quick picks')
+            _Kept(child: FadeRise(index: i, child: _buildPlaylistShelf(shelf))),
       ],
     );
   }
@@ -1512,6 +1507,26 @@ class _StreamScreenState extends State<StreamScreen>
   double _bottomInset(BuildContext context) {
     final audio = Provider.of<AudioProvider>(context, listen: false);
     return contentBottomInset(context, playing: audio.currentTrack != null);
+  }
+}
+
+class _Kept extends StatefulWidget {
+  const _Kept({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
