@@ -85,7 +85,7 @@ class _SplashScreenState extends State<SplashScreen>
       await _initializeAudioService();
       await audio.restoreSession(libraryProvider.allTracks);
       // Start library scan
-      unawaited(libraryProvider.scanLibrary(force: true));
+      unawaited(libraryProvider.scanLibrary(force: true, quick: true));
       if (mounted) route('/home');
     } catch (e) {
       debugPrint('Error during initialization: $e');

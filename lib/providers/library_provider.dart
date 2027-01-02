@@ -11,10 +11,17 @@ import '../models/artist.dart';
 import '../models/playlist.dart';
 import '../services/music_scanner_service.dart';
 
-List<Track> _decodeTracks(String raw) => [
-      for (final item in jsonDecode(raw) as List)
-        Track.fromMap(Map<String, dynamic>.from(item as Map)),
-    ];
+List<Track> decodeTracks(String raw) {
+  final covers = <String, Uint8List>{};
+  return [
+    for (final item in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
+      Track.fromMap({
+        ...item,
+        if (item['albumArt'] case final String art)
+          'albumArt': covers.putIfAbsent(art, () => base64Decode(art)),
+      }),
+  ];
+}
 
 String _encodeTracks(List<Track> tracks) =>
     jsonEncode([for (final t in tracks) t.toMap()]);
@@ -96,7 +103,7 @@ class LibraryProvider extends ChangeNotifier {
           ? await file.readAsString()
           : prefs.getString(_libraryCacheKey);
       if (cached != null && cached.isNotEmpty) {
-        _allTracks = await compute(_decodeTracks, cached);
+        _allTracks = await compute(decodeTracks, cached);
         _rebuildCollections();
         _scanProgress = 1.0;
         notifyListeners();
@@ -130,23 +137,24 @@ class LibraryProvider extends ChangeNotifier {
 
     _artists = artistMap.entries.map((entry) {
       final tracks = entry.value;
-      final artistAlbums = <Album>{};
+      final byAlbum = <String, List<Track>>{};
       for (final track in tracks) {
-        final albumTracks =
-            tracks.where((t) => t.album == track.album).toList();
-        artistAlbums.add(Album(
-          id: track.album,
-          name: track.album,
-          artist: entry.key,
-          tracks: albumTracks,
-          albumArt: albumTracks.first.albumArt,
-          year: albumTracks.first.year,
-        ));
+        byAlbum.putIfAbsent(track.album, () => []).add(track);
       }
       return Artist(
         id: entry.key,
         name: entry.key,
-        albums: artistAlbums.toList(),
+        albums: [
+          for (final MapEntry(key: name, value: songs) in byAlbum.entries)
+            Album(
+              id: name,
+              name: name,
+              artist: entry.key,
+              tracks: songs,
+              albumArt: songs.first.albumArt,
+              year: songs.first.year,
+            ),
+        ],
         tracks: tracks,
       );
     }).toList();
@@ -247,7 +255,7 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> scanLibrary({bool force = false}) async {
+  Future<void> scanLibrary({bool force = false, bool quick = false}) async {
     if (_isScanning) return;
     if (!force && _allTracks.isNotEmpty && _scanProgress == 1.0) {
       return;
@@ -257,21 +265,24 @@ class LibraryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (quick) await loaded;
       final scanner = MusicScannerService();
 
-      await for (final progress in scanner.scanMusic()) {
+      final saved = await _libraryFile();
+      final known = quick && await saved.exists() ? _allTracks : <Track>[];
+      await for (final progress in scanner.scanMusic(
+          known: known,
+          since: known.isEmpty ? null : await saved.lastModified())) {
         _scanProgress = progress.progress;
         notifyListeners();
       }
 
       if (scanner.failed) throw Exception('scan failed');
-      _allTracks = await scanner.getAllTracks();
-      _albums = await scanner.getAlbums();
-      _artists = await scanner.getArtists();
-      if (_albums.isEmpty || _artists.isEmpty) {
+      if (scanner.changed) {
+        _allTracks = scanner.tracks;
         _rebuildCollections();
+        await _saveLibraryCache();
       }
-      await _saveLibraryCache();
       _scanProgress = 1.0;
       _isScanning = false;
       notifyListeners();

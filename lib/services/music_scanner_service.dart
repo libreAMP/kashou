@@ -7,8 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image/image.dart' as img;
 import '../models/track.dart';
-import '../models/album.dart';
-import '../models/artist.dart';
 import 'download_store.dart';
 import 'flac_info.dart';
 
@@ -26,12 +24,16 @@ class _ScanMusicParams {
     required this.directoryPaths,
     required this.supportedExtensions,
     required this.artIds,
+    required this.known,
+    required this.since,
   });
 
   final SendPort sendPort;
   final List<String> directoryPaths;
   final List<String> supportedExtensions;
   final Map<String, String> artIds;
+  final Set<String> known;
+  final DateTime? since;
 }
 
 // plugins dont work in the spawned isolate so hand the map over
@@ -63,30 +65,39 @@ Future<void> _scanMusicEntryPoint(_ScanMusicParams params) async {
 
     final total = filePaths.length;
     int current = 0;
-    final List<Map<String, dynamic>> trackMaps = [];
+    var shown = -1;
+    final found = <Object>[];
+    final covers = <(int, int), Uint8List>{};
 
     for (final path in filePaths) {
-      final trackMap = await _parseTrackToMap(path);
+      final since = params.since;
+      var same = false;
+      if (since != null && params.known.contains(path)) {
+        final stat = FileStat.statSync(path);
+        same = stat.modified.isBefore(since) && stat.changed.isBefore(since);
+      }
+      final track = same ? path : await _parseTrack(path, covers);
+      if (track != null) found.add(track);
       current++;
+      final percent = current * 100 ~/ total;
+      if (percent == shown) continue;
+      shown = percent;
       sendPort.send({
         'type': 'progress',
         'current': current,
         'total': total,
         'progress': total == 0 ? 1.0 : current / total,
       });
-
-      if (trackMap != null) {
-        trackMaps.add(trackMap);
-      }
     }
 
-    sendPort.send({'type': 'complete', 'tracks': trackMaps});
+    sendPort.send({'type': 'complete', 'tracks': found});
   } catch (e) {
     sendPort.send({'type': 'error', 'message': e.toString()});
   }
 }
 
-Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
+Future<Track?> _parseTrack(
+    String path, Map<(int, int), Uint8List> covers) async {
   try {
     final file = File(path);
     if (!await file.exists()) return null;
@@ -104,6 +115,11 @@ Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
     if (tag?.pictures != null && tag!.pictures.isNotEmpty) {
       albumArtBytes =
           MusicScannerService._compressAlbumArt(tag.pictures.first.bytes);
+      if (albumArtBytes != null) {
+        albumArtBytes = covers.putIfAbsent(
+            (albumArtBytes.length, Object.hashAll(albumArtBytes)),
+            () => albumArtBytes!);
+      }
     }
     final vid = albumArtBytes == null ? _isolateArtIds[path] : null;
 
@@ -175,7 +191,7 @@ Future<Map<String, dynamic>?> _parseTrackToMap(String path) async {
       codec: codec,
     );
 
-    return track.toMap();
+    return track;
   } catch (e) {
     debugPrint('Error parsing track: $e');
     return null;
@@ -200,17 +216,25 @@ class MusicScannerService {
     'alac',
   ];
 
-  List<Track> _tracks = [];
+  List<Track> tracks = [];
   bool failed = false;
+  bool changed = true;
 
-  Stream<ScanProgress> scanMusic() async* {
-    _tracks.clear();
-    failed = false;
-
+  Stream<ScanProgress> scanMusic(
+      {List<Track> known = const [], DateTime? since}) async* {
     try {
       final directories = await _getMusicDirectories();
       final directoryPaths = directories.map((dir) => dir.path).toList();
 
+      final artIds = await DownloadStore.loadArtIds();
+      final byPath = {
+        for (final t in known)
+          if ((t.codec != 'FLAC' || t.sampleRate != null) &&
+              (t.albumArt != null ||
+                  t.sourceUrl != null ||
+                  artIds[t.path] == null))
+            t.path: t
+      };
       final receivePort = ReceivePort();
       final isolate = await Isolate.spawn<_ScanMusicParams>(
         _scanMusicEntryPoint,
@@ -218,7 +242,9 @@ class MusicScannerService {
           sendPort: receivePort.sendPort,
           directoryPaths: directoryPaths,
           supportedExtensions: supportedExtensions,
-          artIds: await DownloadStore.loadArtIds(),
+          artIds: artIds,
+          known: byPath.keys.toSet(),
+          since: since,
         ),
       );
 
@@ -232,11 +258,11 @@ class MusicScannerService {
                 (total == 0 ? 1.0 : current / total);
             yield ScanProgress(current, total, progress);
           } else if (type == 'complete') {
-            final tracks = (message['tracks'] as List)
-                .cast<Map<String, dynamic>>()
-                .map(Track.fromMap)
-                .toList();
-            _tracks = tracks;
+            final found = message['tracks'] as List;
+            tracks = [for (final t in found) t is Track ? t : byPath[t]!];
+            changed = known.isEmpty ||
+                found.length != known.length ||
+                found.any((t) => t is Track);
             receivePort.close();
           } else if (type == 'error') {
             receivePort.close();
@@ -288,87 +314,11 @@ class MusicScannerService {
     return uniquePaths.map((path) => Directory(path)).toList();
   }
 
-  Future<List<Track>> getAllTracks() async {
-    return _tracks;
-  }
-
-  Future<List<Album>> getAlbums() async {
-    Map<String, List<Track>> albumMap = {};
-
-    for (var track in _tracks) {
-      final key = '${track.album}_${track.artist}';
-      if (!albumMap.containsKey(key)) {
-        albumMap[key] = [];
-      }
-      albumMap[key]!.add(track);
-    }
-
-    return albumMap.entries.map((entry) {
-      final tracks = entry.value;
-      return Album(
-        id: entry.key,
-        name: tracks.first.album,
-        artist: tracks.first.artist,
-        tracks: tracks,
-        albumArt: tracks.first.albumArt,
-        year: tracks.first.year,
-      );
-    }).toList();
-  }
-
-  Future<List<Artist>> getArtists() async {
-    Map<String, List<Track>> artistMap = {};
-
-    for (var track in _tracks) {
-      if (!artistMap.containsKey(track.artist)) {
-        artistMap[track.artist] = [];
-      }
-      artistMap[track.artist]!.add(track);
-    }
-
-    List<Artist> artists = [];
-    for (var entry in artistMap.entries) {
-      final tracks = entry.value;
-      final albums = await _getAlbumsForArtist(entry.key);
-
-      artists.add(
-        Artist(id: entry.key, name: entry.key, albums: albums, tracks: tracks),
-      );
-    }
-
-    return artists;
-  }
-
-  Future<List<Album>> _getAlbumsForArtist(String artistName) async {
-    final artistTracks = _tracks.where((t) => t.artist == artistName).toList();
-    Map<String, List<Track>> albumMap = {};
-
-    for (var track in artistTracks) {
-      if (!albumMap.containsKey(track.album)) {
-        albumMap[track.album] = [];
-      }
-      albumMap[track.album]!.add(track);
-    }
-
-    return albumMap.entries.map((entry) {
-      return Album(
-        id: entry.key,
-        name: entry.key,
-        artist: artistName,
-        tracks: entry.value,
-        albumArt: entry.value.first.albumArt,
-      );
-    }).toList();
-  }
-
   static Uint8List? _compressAlbumArt(Uint8List bytes) {
     try {
+      if (bytes.length < 100000) return bytes;
       final image = img.decodeImage(bytes);
       if (image == null) return bytes;
-
-      if (bytes.length < 100000) {
-        return bytes;
-      }
 
       final resized = img.copyResize(image, width: 500);
       final compressed =

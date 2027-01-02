@@ -170,6 +170,7 @@ class Track {
       path: map['path'] as String,
       duration: Duration(milliseconds: map['duration'] as int),
       albumArt: switch (map['albumArt']) {
+        Uint8List b => b,
         String s => base64Decode(s),
         List l => Uint8List.fromList(l.cast<int>()),
         _ => null,
