@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashou/models/track.dart';
 import 'package:kashou/providers/library_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Track song(String id, List<int> art) => Track(
       id: id,
@@ -29,5 +30,34 @@ void main() {
     expect(one.albumArt, [1, 2]);
     expect(identical(one.albumArt, two.albumArt), isTrue);
     expect(three.albumArt, [3]);
+  });
+
+  test('liked songs take their cover from the library', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (_) async => '/nowhere');
+    final gone = song('gone', [9]);
+    SharedPreferences.setMockInitialValues({
+      'library_cache_v1': jsonEncode([
+        song('1', [1, 2]).toMap()
+      ]),
+      'favorite_tracks_v2': jsonEncode([gone.toMap()]),
+    });
+    var library = LibraryProvider();
+    await library.loaded;
+    await library.toggleFavorite(library.allTracks.single);
+
+    final prefs = await SharedPreferences.getInstance();
+    final saved = jsonDecode(prefs.getString('favorite_tracks_v2')!) as List;
+    expect(saved.map((t) => t['albumArt'] != null), [true, false]);
+
+    library = LibraryProvider();
+    await library.loaded;
+    expect(library.favoriteTracks.map((t) => t.albumArt), [
+      [9],
+      [1, 2]
+    ]);
   });
 }

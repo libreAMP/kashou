@@ -40,6 +40,7 @@ import '../widgets/app_sheet.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/round_glass_button.dart';
 import '../widgets/stream_song_row.dart';
+import '../widgets/square_art.dart';
 import '../widgets/dpad_focus.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -389,8 +390,8 @@ class _LibraryScreenState extends State<LibraryScreen>
             _buildSearchBar(context),
             Expanded(
               child: _centeredContent(
-                Consumer2<LibraryProvider, AudioProvider>(
-                  builder: (context, library, audioProvider, child) {
+                Consumer<LibraryProvider>(
+                  builder: (context, library, child) {
                     if (library.isScanning && library.allTracks.isEmpty) {
                       return Center(
                         child: Column(
@@ -415,8 +416,9 @@ class _LibraryScreenState extends State<LibraryScreen>
 
                     final keyboardHeight =
                         MediaQuery.of(context).viewInsets.bottom;
-                    final showMiniPlayer = audioProvider.currentTrack != null &&
-                        keyboardHeight == 0;
+                    final showMiniPlayer = keyboardHeight == 0 &&
+                        context.select<AudioProvider, bool>(
+                            (a) => a.currentTrack != null);
                     final bottomPadding =
                         contentBottomInset(context, playing: showMiniPlayer);
 
@@ -548,7 +550,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               subtitle: '${onlineTracks.length} tracks',
             ),
             const SizedBox(height: 8),
-            _trackGroup(onlineTracks),
+            ..._trackGroup(onlineTracks),
             if (localTracks.isNotEmpty) const SizedBox(height: 24),
           ],
           if (localTracks.isNotEmpty) ...[
@@ -558,7 +560,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               subtitle: '${localTracks.length} tracks',
             ),
             const SizedBox(height: 8),
-            _trackGroup(localTracks),
+            ..._trackGroup(localTracks),
           ],
         ],
       ),
@@ -572,7 +574,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     return Column(children: [SongHeader(columns: columns), row]);
   }
 
-  Widget _trackGroup(List<Track> tracks) {
+  List<Widget> _trackGroup(List<Track> tracks) {
     final columns = songColumns(context, tracks);
     final rows = <Widget>[if (columns != null) SongHeader(columns: columns)];
     for (var i = 0; i < tracks.length; i++) {
@@ -580,7 +582,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       rows.add(TrackListItem(
           track: tracks[i], slot: i, count: tracks.length, columns: columns));
     }
-    return Column(children: rows);
+    return rows;
   }
 
   Widget _buildSectionHeader(BuildContext context,
@@ -1102,11 +1104,13 @@ class _LibraryScreenState extends State<LibraryScreen>
         ? CachedNetworkImage(
             imageUrl: cover,
             fit: BoxFit.cover,
+            memCacheHeight: decodeHeight(context, 52),
             errorWidget: (_, __, ___) => fallback,
           )
         : Image.file(
             File(cover),
             fit: BoxFit.cover,
+            cacheHeight: decodeHeight(context, 52),
             errorBuilder: (_, __, ___) => fallback,
           );
     return ClipRRect(

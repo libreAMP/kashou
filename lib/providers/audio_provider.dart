@@ -271,7 +271,7 @@ class AudioProvider extends ChangeNotifier {
           _sessionKey,
           jsonEncode({
             'index': _currentIndex,
-            'queue': [for (final t in _queue) t.toMap()..remove('albumArt')],
+            'queue': [for (final t in _queue) t.toMap(art: false)],
           }));
       await _saveSessionPosition();
     });

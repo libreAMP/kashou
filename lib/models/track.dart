@@ -190,7 +190,7 @@ class Track {
     );
   }
 
-  Map<String, dynamic> toMap() {
+  Map<String, dynamic> toMap({bool art = true}) {
     return {
       'id': id,
       'title': title,
@@ -198,7 +198,7 @@ class Track {
       'album': album,
       'path': path,
       'duration': duration.inMilliseconds,
-      'albumArt': albumArt == null ? null : base64Encode(albumArt!),
+      if (art) 'albumArt': albumArt == null ? null : base64Encode(albumArt!),
       'thumbnailUrl': thumbnailUrl,
       'trackNumber': trackNumber,
       'year': year,

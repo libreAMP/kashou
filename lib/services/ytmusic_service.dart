@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,7 +53,7 @@ class YtMusicService {
           )
           .timeout(const Duration(seconds: 12));
       if (res.statusCode != 200) return null;
-      return jsonDecode(res.body) as Map<String, dynamic>;
+      return await compute(jsonDecode, res.body) as Map<String, dynamic>;
     } catch (_) {
       return null;
     }
@@ -241,7 +242,8 @@ class YtMusicService {
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
-      _collect(jsonDecode(res.body), 'musicResponsiveListItemRenderer', rows);
+      _collect(await compute(jsonDecode, res.body),
+          'musicResponsiveListItemRenderer', rows);
       final out = <Map<String, dynamic>>[];
       for (final r in rows) {
         final song = _songFromRow(r);
@@ -282,7 +284,8 @@ class YtMusicService {
       if (res.statusCode != 200) return const [];
 
       final panel = <dynamic>[];
-      _collect(jsonDecode(res.body), 'playlistPanelVideoRenderer', panel);
+      _collect(await compute(jsonDecode, res.body),
+          'playlistPanelVideoRenderer', panel);
       final out = <Map<String, dynamic>>[];
       for (final p in panel) {
         final id = p['videoId'];
@@ -370,7 +373,8 @@ class YtMusicService {
       if (res.statusCode != 200) return null;
 
       final rows = <dynamic>[];
-      _collect(jsonDecode(res.body), 'musicResponsiveListItemRenderer', rows);
+      _collect(await compute(jsonDecode, res.body),
+          'musicResponsiveListItemRenderer', rows);
       for (final r in rows) {
         final bid = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (bid is String && bid.startsWith('UC')) {
@@ -419,7 +423,8 @@ class YtMusicService {
       if (res.statusCode != 200) return null;
 
       final rows = <dynamic>[];
-      _collect(jsonDecode(res.body), 'musicResponsiveListItemRenderer', rows);
+      _collect(await compute(jsonDecode, res.body),
+          'musicResponsiveListItemRenderer', rows);
       for (final r in rows) {
         final bid = r['navigationEndpoint']?['browseEndpoint']?['browseId'];
         if (bid is String && bid.startsWith('UC')) {
@@ -550,7 +555,8 @@ class YtMusicService {
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
-      _collect(jsonDecode(res.body), 'musicResponsiveListItemRenderer', rows);
+      _collect(await compute(jsonDecode, res.body),
+          'musicResponsiveListItemRenderer', rows);
 
       final out = <Map<String, dynamic>>[];
       for (final r in rows) {
@@ -718,7 +724,8 @@ class YtMusicService {
       if (res.statusCode != 200) return const [];
 
       final rows = <dynamic>[];
-      _collect(jsonDecode(res.body), 'musicResponsiveListItemRenderer', rows);
+      _collect(await compute(jsonDecode, res.body),
+          'musicResponsiveListItemRenderer', rows);
 
       final out = <Map<String, dynamic>>[];
       for (final r in rows) {

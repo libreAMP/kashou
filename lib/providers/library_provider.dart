@@ -113,7 +113,13 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
+  void _linkFavorites() {
+    final byId = {for (final t in _allTracks) t.id: t};
+    _favoriteTracks = [for (final t in _favoriteTracks) byId[t.id] ?? t];
+  }
+
   void _rebuildCollections() {
+    _linkFavorites();
     final Map<String, List<Track>> albumMap = {};
     final Map<String, List<Track>> artistMap = {};
 
@@ -184,6 +190,7 @@ class LibraryProvider extends ChangeNotifier {
                 (item) => Track.fromMap(Map<String, dynamic>.from(item as Map)))
             .toList();
         _favoriteIds = {for (final t in _favoriteTracks) t.id};
+        _linkFavorites();
         debugPrint('Loaded ${_favoriteTracks.length} favorite tracks');
         notifyListeners();
       } else {
@@ -244,9 +251,10 @@ class LibraryProvider extends ChangeNotifier {
 
       notifyListeners();
       // Save to storage
+      final known = {for (final t in _allTracks) t.id};
       final payload = jsonEncode([
         for (final t in _favoriteTracks)
-          t.isOnline ? (t.toMap()..remove('albumArt')) : t.toMap(),
+          t.toMap(art: !t.isOnline && !known.contains(t.id)),
       ]);
       await prefs.setString(_favoriteTracksKey, payload);
       debugPrint('Saved ${_favoriteTracks.length} favorites to storage');

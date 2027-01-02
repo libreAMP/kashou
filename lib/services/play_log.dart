@@ -95,7 +95,7 @@ class PlayLog {
     await _writes;
     final file = await _file();
     if (!await file.exists()) return [];
-    return parse(await file.readAsString());
+    return compute(parse, await file.readAsString());
   }
 
   static List<Play> parse(String text) {
