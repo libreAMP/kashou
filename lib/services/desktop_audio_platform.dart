@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:media_kit/media_kit.dart';
 
+import '../utils/platform.dart';
+
 class DesktopAudioPlatform extends JustAudioPlatform {
   final _players = HashMap<String, DesktopMediaKitPlayer>();
   final _disposing = HashMap<String, Future<void>>();
@@ -120,7 +122,7 @@ class DesktopMediaKitPlayer extends AudioPlayerPlatform {
           'crypto',
         ],
         title: 'Kashou',
-        bufferSize: 32 * 1024 * 1024,
+        bufferSize: (lowMemory ? 8 : 32) * 1024 * 1024,
         logLevel: MPVLogLevel.error,
         ready: () async {
           if (_player.platform is NativePlayer) {

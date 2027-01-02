@@ -16,7 +16,19 @@ concurrency:
 
 jobs:
   build-linux:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            appimage: x86_64
+            runner: ubuntu-24.04
+            tool_sha: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          - arch: arm64
+            appimage: aarch64
+            runner: ubuntu-24.04-arm
+            tool_sha: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -30,11 +42,28 @@ jobs:
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev mpv libayatana-appindicator3-dev
 
       - name: Set up Flutter
+        if: matrix.arch == 'x64'
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
           channel: stable
           flutter-version: 3.47.9
           cache: true
+
+      - name: Set up Flutter from git
+        if: matrix.arch == 'arm64'
+        run: |
+          git clone -q --depth 1 -b 3.47.9 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = c197ca5199e9ee5661e865596c9c07294dfab51c
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build audiotags
+        if: matrix.arch == 'arm64'
+        run: |
+          git clone -q --depth 1 -b v1.4.5 https://github.com/erikas-taroza/audiotags.git "$RUNNER_TEMP/audiotags"
+          test "$(git -C "$RUNNER_TEMP/audiotags" rev-parse HEAD)" = beb91082227deaac849e0513e8370118ff3040df
+          cargo build --release --manifest-path "$RUNNER_TEMP/audiotags/rust/Cargo.toml"
+          strip "$RUNNER_TEMP/audiotags/rust/target/release/libaudiotags.so"
+          cp "$RUNNER_TEMP/audiotags/rust/target/release/libaudiotags.so" packages/audiotags/linux/
 
       - name: Enable Linux desktop
         run: flutter config --enable-linux-desktop
@@ -47,33 +76,33 @@ jobs:
 
       - name: Package bundle
         run: |
-          tar -czvf kashou-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+          tar -czvf kashou-linux-${{ matrix.arch }}.tar.gz -C build/linux/${{ matrix.arch }}/release/bundle .
 
       - name: Build AppImage
         run: |
-          curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o appimagetool
-          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool" | sha256sum -c
+          curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${{ matrix.appimage }}.AppImage -o appimagetool
+          echo "${{ matrix.tool_sha }}  appimagetool" | sha256sum -c
           chmod +x appimagetool
           ./appimagetool --appimage-extract
           mkdir -p AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/512x512/apps
-          cp -r build/linux/x64/release/bundle/* AppDir/
-          cp build/linux/x64/release/bundle/com.libreamp.kashou.desktop AppDir/usr/share/applications/
-          cp build/linux/x64/release/bundle/com.libreamp.kashou.png AppDir/usr/share/icons/hicolor/512x512/apps/
+          cp -r build/linux/${{ matrix.arch }}/release/bundle/* AppDir/
+          cp build/linux/${{ matrix.arch }}/release/bundle/com.libreamp.kashou.desktop AppDir/usr/share/applications/
+          cp build/linux/${{ matrix.arch }}/release/bundle/com.libreamp.kashou.png AppDir/usr/share/icons/hicolor/512x512/apps/
           ln -sf com.libreamp.kashou.png AppDir/.DirIcon
           chmod +x AppDir/AppRun
-          ARCH=x86_64 ./squashfs-root/AppRun AppDir Kashou-x86_64.AppImage
+          ARCH=${{ matrix.appimage }} ./squashfs-root/AppRun AppDir Kashou-${{ matrix.appimage }}.AppImage
           rm -rf squashfs-root appimagetool AppDir
 
       - name: Upload Linux bundle
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
-          name: kashou-linux-x64
-          path: kashou-linux-x64.tar.gz
+          name: kashou-linux-${{ matrix.arch }}
+          path: kashou-linux-${{ matrix.arch }}.tar.gz
 
       - name: Upload Linux AppImage
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
-          name: Kashou-x86_64.AppImage
-          path: Kashou-x86_64.AppImage
+          name: Kashou-${{ matrix.appimage }}.AppImage
+          path: Kashou-${{ matrix.appimage }}.AppImage

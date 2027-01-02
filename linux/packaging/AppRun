@@ -4,6 +4,8 @@ HERE="${SELF%/*}"
 export PATH="${HERE}:${PATH}"
 export LD_LIBRARY_PATH="${HERE}/lib:${LD_LIBRARY_PATH}"
 
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+
 TARGET_EXEC="${APPIMAGE:-$HERE/kashou}"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_DIR/applications"

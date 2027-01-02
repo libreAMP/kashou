@@ -12,6 +12,22 @@ final double titleStrip = !kIsWeb && Platform.isMacOS ? 52 : 0;
 
 final bool isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
+final bool lowMemory = _lowMemory();
+
+bool _lowMemory() {
+  if (kIsWeb || !(Platform.isLinux || Platform.isAndroid)) return false;
+  try {
+    return isLowMemory(File('/proc/meminfo').readAsStringSync());
+  } catch (_) {
+    return false;
+  }
+}
+
+bool isLowMemory(String meminfo) {
+  final kb = RegExp(r'MemTotal:\s+(\d+)').firstMatch(meminfo)?[1];
+  return kb != null && int.parse(kb) < 3 * 1024 * 1024;
+}
+
 bool isTablet = false;
 
 bool get isWideLayout => isDesktop || isTv || isTablet;

@@ -109,6 +109,9 @@ StartupWMClass=$id
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (lowMemory) {
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 40 << 20;
+  }
 
   // just_audio has no desktop backend of its own, mpv fills in
   if (Platform.isLinux || Platform.isWindows) {

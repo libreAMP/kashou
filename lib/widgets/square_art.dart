@@ -13,7 +13,7 @@ String bigThumb(String url) => url
     .replaceFirst(RegExp(r'=s\d+[^/]*$'), '=s1200');
 
 int? decodeHeight(BuildContext context, double? size) =>
-    size == null && !isMobile
+    size == null && !isMobile && !lowMemory
         ? null
         : ((size ?? 300) * MediaQuery.devicePixelRatioOf(context)).ceil();
 
